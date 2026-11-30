@@ -1,0 +1,37 @@
+name: Published beta network audit
+on:
+  push:
+    branches: [codex/pdm-audit-20261130]
+    paths:
+      - '.github/workflows/unbound-network-audit.yml'
+      - 'tools/audit/**'
+permissions:
+  contents: read
+jobs:
+  published-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Verify independent public DNS network
+        run: python3 tools/audit/public_dns_probe.py
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: platform-tools emulator platforms;android-36 build-tools;35.0.0 system-images;android-35;google_apis;x86_64
+      - name: Test actual published APK on isolated emulator
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/audit/remote_apk.sh
+      - name: Save audit evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: unbound-network-evidence
+          path: build/audit/
+          retention-days: 7
