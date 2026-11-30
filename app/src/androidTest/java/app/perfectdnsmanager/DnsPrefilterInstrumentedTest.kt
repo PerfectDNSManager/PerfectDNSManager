@@ -28,30 +28,49 @@ class DnsPrefilterInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val repository = DnsPrefilterRepository(context)
+    private fun vpnNetwork(): android.net.Network? {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        return cm.allNetworks.firstOrNull { network ->
+            cm.getNetworkCapabilities(network)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true &&
+                cm.getLinkProperties(network)?.dnsServers?.any { it.hostAddress == "192.0.2.2" } == true
+        }
+    }
     private fun shell(command: String) {
         ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
     }
     private fun waitFor(test: () -> Boolean) {
         val deadline = SystemClock.elapsedRealtime() + 15000
+        var lastFailure: Throwable? = null
         while (SystemClock.elapsedRealtime() < deadline) {
-            if (test()) return
+            try { if (test()) return }
+            catch (error: AssertionError) { lastFailure = error }
+            catch (error: IllegalStateException) { lastFailure = error }
             SystemClock.sleep(100)
         }
-        assertTrue("Timed out waiting for VPN/filter state", test())
+        throw AssertionError("Timed out waiting for VPN/filter state", lastFailure)
     }
     private fun stop() {
         context.startService(Intent(context, DnsVpnService::class.java).setAction(DnsVpnService.ACTION_STOP))
-        waitFor { !DnsVpnService.isVpnRunning }
+        waitFor { !DnsVpnService.isVpnRunning && vpnNetwork() == null }
     }
     private fun start(endpoint: String) {
         androidx.core.content.ContextCompat.startForegroundService(context,
             Intent(context, DnsVpnService::class.java).setAction(DnsVpnService.ACTION_START)
                 .putExtra(DnsVpnService.EXTRA_DNS_PRIMARY, endpoint))
-        waitFor { DnsVpnService.isVpnRunning }
+        waitFor { DnsVpnService.isVpnRunning && vpnNetwork() != null }
+        // NetworkAgent publication precedes per-UID route/socket setup.
+        SystemClock.sleep(500)
     }
     private fun request(host: String, type: Int = Type.A): Message {
         val q = Message.newQuery(Record.newRecord(Name.fromString("$host."), type, DClass.IN))
-        val response = DnsWire.exchange(InetAddress.getByName("192.0.2.2"), q.toWire(), 10000)
+        // Explicitly probe the newly established VPN. During route propagation,
+        // the host network can intercept this reserved address and fake answers.
+        val network = vpnNetwork() ?: error("PDM VPN network is absent")
+        val response = DnsWire.exchange(InetAddress.getByName("192.0.2.2"), q.toWire(), 10000) { socket ->
+            if (Build.VERSION.SDK_INT >= 22) try { network.bindSocket(socket) }
+            catch (error: Exception) { throw AssertionError("Cannot bind DNS probe to VPN $network", error) }
+            true
+        }
         assertNotNull("DNS reply for $host ($type)", response)
         return Message(response!!)
     }

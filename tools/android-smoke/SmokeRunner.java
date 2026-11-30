@@ -42,12 +42,13 @@ public class SmokeRunner extends Instrumentation {
         }
     }
     private void screens() throws Exception {
-        for(String name:new String[]{"MainActivity","SettingsActivity","DnsSelectionActivity","LanguageSelectionActivity"}) {
+        for(String name:new String[]{"MainActivity","SettingsActivity","DnsSelectionActivity","LanguageSelectionActivity",
+                "DomainTesterActivity","DnsSpeedtestActivity","InternetSpeedtestActivity","DnsPrefilterActivity","HowToActivity"}) {
             android.app.Activity activity=startActivitySync(new Intent().setClassName(getTargetContext(),"app.perfectdnsmanager."+name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             check(activity!=null,"Launch "+name);
             runOnMainSync(activity::finish);
         }
-        pass("optimized main, settings, DNS selection and language screens");
+        pass("nine optimized application screens launch and close");
     }
     private void argon() throws Exception {
         Class<?> cls=appClass("app.perfectdnsmanager.util.EncryptedSharer$Companion");

@@ -13,6 +13,25 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MaintenanceInstrumentedTest {
+    @Test fun invalidPersonalProfilesStayOnDiskButNeverReenterSelectionCache() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val manager = app.perfectdnsmanager.data.ProfileManager(context)
+        val prefs = context.getSharedPreferences("dns_profiles_v2", android.content.Context.MODE_PRIVATE)
+        val original = prefs.getString("profiles", null)
+        val valid = app.perfectdnsmanager.data.DnsProfile.getDefaultPresets().first()
+        val hidden = valid.copy(id = 900001, isCustom = true, primary = "invalid endpoint")
+        try {
+            manager.saveProfiles(listOf(valid, hidden))
+            assertEquals(listOf(valid), manager.loadProfiles())
+            manager.addProfile(valid.copy(id = 900002, isCustom = true))
+            assertFalse(manager.loadProfiles().any { it.id == hidden.id })
+            val stored = com.google.gson.JsonParser.parseString(prefs.getString("profiles", "[]")).asJsonArray
+            assertEquals(1, stored.count { it.asJsonObject.get("id").asLong == hidden.id })
+        } finally {
+            manager.resetAll()
+            prefs.edit().apply { if (original == null) remove("profiles") else putString("profiles", original) }.commit()
+        }
+    }
     @Test fun recycledRuleDoesNotTogglePreviousRow() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->

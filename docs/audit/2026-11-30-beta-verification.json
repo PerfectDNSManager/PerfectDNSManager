@@ -1,0 +1,177 @@
+{
+  "beta": "2.4.15-beta.1",
+  "versionCode": 20415,
+  "apkBytes": 21203342,
+  "apkSHA256": "e0e4ef3e6a898760282a42af5f098c1358d4e019b92a1790ba89ed65d092b347",
+  "networkRun": "https://github.com/PerfectDNSManager/PerfectDNSManager/actions/runs/46510873570",
+  "api21Storage": {
+    "packageKiB": 30184,
+    "privateDataIncludingCacheKiB": 88,
+    "cacheSubsetKiB": 4,
+    "optimizedDexKiB": 9864,
+    "totalBytes": 41099264
+  },
+  "unitTests": [
+    {
+      "name": "app.perfectdnsmanager.SharePasswordTest",
+      "tests": "1",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:30.104Z",
+      "hostname": "pd",
+      "time": "0.035"
+    },
+    {
+      "name": "app.perfectdnsmanager.BootstrapAddressesTest",
+      "tests": "3",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:28.882Z",
+      "hostname": "pd",
+      "time": "0.011"
+    },
+    {
+      "name": "app.perfectdnsmanager.ConfigValidationTest",
+      "tests": "6",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:28.896Z",
+      "hostname": "pd",
+      "time": "0.139"
+    },
+    {
+      "name": "app.perfectdnsmanager.TransportValidationTest",
+      "tests": "3",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:30.158Z",
+      "hostname": "pd",
+      "time": "1.515"
+    },
+    {
+      "name": "app.perfectdnsmanager.MigrationTest",
+      "tests": "4",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:29.974Z",
+      "hostname": "pd",
+      "time": "0.027"
+    },
+    {
+      "name": "app.perfectdnsmanager.DnsRewriteIndexTest",
+      "tests": "2",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:29.943Z",
+      "hostname": "pd",
+      "time": "0.009"
+    },
+    {
+      "name": "app.perfectdnsmanager.BenchmarkProfilesTest",
+      "tests": "2",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:28.831Z",
+      "hostname": "pd",
+      "time": "0.046"
+    },
+    {
+      "name": "app.perfectdnsmanager.UnboundProfilesTest",
+      "tests": "4",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:31.681Z",
+      "hostname": "pd",
+      "time": "0.026"
+    },
+    {
+      "name": "app.perfectdnsmanager.ProviderProfilesTest",
+      "tests": "9",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:30.006Z",
+      "hostname": "pd",
+      "time": "0.079"
+    },
+    {
+      "name": "app.perfectdnsmanager.ShareLinksTest",
+      "tests": "2",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:30.090Z",
+      "hostname": "pd",
+      "time": "0.01"
+    },
+    {
+      "name": "app.perfectdnsmanager.DnsMessagesTest",
+      "tests": "6",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:29.047Z",
+      "hostname": "pd",
+      "time": "0.105"
+    },
+    {
+      "name": "app.perfectdnsmanager.SystemDotProfileTest",
+      "tests": "3",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:30.141Z",
+      "hostname": "pd",
+      "time": "0.01"
+    },
+    {
+      "name": "app.perfectdnsmanager.DnsPrefilterTest",
+      "tests": "7",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:29.158Z",
+      "hostname": "pd",
+      "time": "0.781"
+    },
+    {
+      "name": "app.perfectdnsmanager.LogRedactTest",
+      "tests": "2",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:29.956Z",
+      "hostname": "pd",
+      "time": "0.011"
+    },
+    {
+      "name": "app.perfectdnsmanager.AntiDpiPacketsTest",
+      "tests": "2",
+      "skipped": "0",
+      "failures": "0",
+      "errors": "0",
+      "timestamp": "2026-11-30T20:59:28.783Z",
+      "hostname": "pd",
+      "time": "0.044"
+    }
+  ],
+  "independentNetworkResults": {
+    "autonomous": "PASS: actual page size 4096\nPASS: production Argon2 vector\nPASS: native ADB full PeerInfo, input bounds and repeated close\nPASS: legacy configuration import/export through production Gson\nPASS: optimized main, settings, DNS selection and language screens\nPASS: Unbound DNSSEC A/AAAA, bogus signatures rejected and local prefilter A/AAAA\nPASS: optimized VPN unbound://recursive: A, AAAA and HTTPS; IPv6 block disabled\nALL PASSED\n\n",
+    "autonomous_antidpi": "PASS: actual page size 4096\nPASS: optimized anti-DPI: separate UID TCP/TLS/UDP, selected DNS A/AAAA and local prefilter\nALL PASSED\n\n",
+    "forwarding_control": "PASS: actual page size 4096\nPASS: Unbound DNSSEC A/AAAA, bogus signatures rejected and local prefilter A/AAAA\nPASS: optimized VPN unbound://one.one.one.one: A, AAAA and HTTPS; IPv6 block disabled\nALL PASSED\n\n"
+  },
+  "publishedApi36_16KiB": "PASS: actual page size 16384\nPASS: production Argon2 vector\nPASS: native ADB full PeerInfo, input bounds and repeated close\nPASS: legacy configuration import/export through production Gson\nPASS: nine optimized application screens launch and close\nPASS: Unbound DNSSEC A/AAAA, bogus signatures rejected and local prefilter A/AAAA\nPASS: optimized VPN unbound://one.one.one.one: A, AAAA and HTTPS; IPv6 block disabled\nALL PASSED\n\n",
+  "api21RegressionSuite": "\napp.perfectdnsmanager.UpdateProgressInstrumentedTest:..\napp.perfectdnsmanager.LocalizationInstrumentedTest:..\napp.perfectdnsmanager.ProtocolFiltersInstrumentedTest:.\napp.perfectdnsmanager.MaintenanceInstrumentedTest:....\napp.perfectdnsmanager.Ipv6SettingsInstrumentedTest:....\napp.perfectdnsmanager.ProviderNavigationInstrumentedTest:.\napp.perfectdnsmanager.UpdateChannelInstrumentedTest:..\napp.perfectdnsmanager.NativeCompatibilityInstrumentedTest:...\n\nTime: 19.919\n\nOK (20 tests)\n\n\n",
+  "nativeAlignment": "OK lib/arm64-v8a/libadb.so\nOK lib/arm64-v8a/libargon2jni.so\nOK lib/arm64-v8a/libargon2native.so\nOK lib/arm64-v8a/libconscrypt_jni.so\nOK lib/arm64-v8a/libhev-socks5-tunnel.so\nOK lib/arm64-v8a/libpdm_antidpi.so\nOK lib/arm64-v8a/libpdm_unbound.so\nOK lib/armeabi-v7a/libadb.so\nOK lib/armeabi-v7a/libargon2jni.so\nOK lib/armeabi-v7a/libargon2native.so\nOK lib/armeabi-v7a/libconscrypt_jni.so\nOK lib/armeabi-v7a/libhev-socks5-tunnel.so\nOK lib/armeabi-v7a/libpdm_antidpi.so\nOK lib/armeabi-v7a/libpdm_unbound.so\nOK lib/x86/libadb.so\nOK lib/x86/libargon2jni.so\nOK lib/x86/libargon2native.so\nOK lib/x86/libconscrypt_jni.so\nOK lib/x86/libhev-socks5-tunnel.so\nOK lib/x86/libpdm_antidpi.so\nOK lib/x86/libpdm_unbound.so\nOK lib/x86_64/libadb.so\nOK lib/x86_64/libargon2jni.so\nOK lib/x86_64/libargon2native.so\nOK lib/x86_64/libconscrypt_jni.so\nOK lib/x86_64/libhev-socks5-tunnel.so\nOK lib/x86_64/libpdm_antidpi.so\nOK lib/x86_64/libpdm_unbound.so\nPASS: four ABIs preserved; all 64-bit native libraries support 16 KiB alignment\n",
+  "api36BroadSuiteBeforeHarnessFix": "\napp.perfectdnsmanager.AntiDpiInstrumentedTest:..\napp.perfectdnsmanager.DnsIpv6MatrixInstrumentedTest:\napp.perfectdnsmanager.DnsIpv6MatrixInstrumentedTest:\napp.perfectdnsmanager.DnsPrefilterInstrumentedTest:\nError in samePrefilterWorksWithTwoSelectedDohProviders(app.perfectdnsmanager.DnsPrefilterInstrumentedTest):\njava.lang.AssertionError: expected:<3> but was:<0>\n\tat org.junit.Assert.fail(Assert.java:89)\n\tat org.junit.Assert.failNotEquals(Assert.java:835)\n\tat org.junit.Assert.assertEquals(Assert.java:120)\n\tat org.junit.Assert.assertEquals(Assert.java:146)\n\tat app.perfectdnsmanager.DnsPrefilterInstrumentedTest.samePrefilterWorksWithTwoSelectedDohProviders(DnsPrefilterInstrumentedTest.kt:124)\n\nError in fixtureProvesBlockingForwardingLiveExceptionsAndConfigRoundTrip(app.perfectdnsmanager.DnsPrefilterInstrumentedTest):\njava.lang.AssertionError: expected:<0> but was:<3>\n\tat org.junit.Assert.fail(Assert.java:89)\n\tat org.junit.Assert.failNotEquals(Assert.java:835)\n\tat org.junit.Assert.assertEquals(Assert.java:120)\n\tat org.junit.Assert.assertEquals(Assert.java:146)\n\tat app.perfectdnsmanager.DnsPrefilterInstrumentedTest.fixtureProvesBlockingForwardingLiveExceptionsAndConfigRoundTrip(DnsPrefilterInstrumentedTest.kt:98)\n.\nError in unboundVpnPreservesBothFamiliesAndRunsPrefilterBeforeResolution(app.perfectdnsmanager.DnsPrefilterInstrumentedTest):\njava.lang.AssertionError\n\tat org.junit.Assert.fail(Assert.java:87)\n\tat org.junit.Assert.assertTrue(Assert.java:42)\n\tat org.junit.Assert.assertTrue(Assert.java:53)\n\tat app.perfectdnsmanager.DnsPrefilterInstrumentedTest.unboundVpnPreservesBothFamiliesAndRunsPrefilterBeforeResolution(DnsPrefilterInstrumentedTest.kt:144)\n\napp.perfectdnsmanager.DohVpnInstrumentedTest:.\napp.perfectdnsmanager.DonationScreenInstrumentedTest:.\napp.perfectdnsmanager.DoqConcurrencyInstrumentedTest:.\napp.perfectdnsmanager.Ipv6RoutingInstrumentedTest:.\napp.perfectdnsmanager.Ipv6SettingsInstrumentedTest:....\napp.perfectdnsmanager.LocalizationInstrumentedTest:..\napp.perfectdnsmanager.MaintenanceInstrumentedTest:....\napp.perfectdnsmanager.NativeCompatibilityInstrumentedTest:....\napp.perfectdnsmanager.ProtocolFiltersInstrumentedTest:.\napp.perfectdnsmanager.ProviderNavigationInstrumentedTest:.\napp.perfectdnsmanager.StableApkStorageInstrumentedTest:.\napp.perfectdnsmanager.SystemDotMainInstrumentedTest:.\napp.perfectdnsmanager.SystemDotSettingsInstrumentedTest:.\napp.perfectdnsmanager.UpdateChannelInstrumentedTest:..\napp.perfectdnsmanager.UpdateDownloadInstrumentedTest:.\napp.perfectdnsmanager.UpdateProgressInstrumentedTest:..\n\nTime: 217.449\nThere were 3 failures:\n1) samePrefilterWorksWithTwoSelectedDohProviders(app.perfectdnsmanager.DnsPrefilterInstrumentedTest)\njava.lang.AssertionError: expected:<3> but was:<0>\n\tat org.junit.Assert.fail(Assert.java:89)\n\tat org.junit.Assert.failNotEquals(Assert.java:835)\n\tat org.junit.Assert.assertEquals(Assert.java:120)\n\tat org.junit.Assert.assertEquals(Assert.java:146)\n\tat app.perfectdnsmanager.DnsPrefilterInstrumentedTest.samePrefilterWorksWithTwoSelectedDohProviders(DnsPrefilterInstrumentedTest.kt:124)\n2) fixtureProvesBlockingForwardingLiveExceptionsAndConfigRoundTrip(app.perfectdnsmanager.DnsPrefilterInstrumentedTest)\njava.lang.AssertionError: expected:<0> but was:<3>\n\tat org.junit.Assert.fail(Assert.java:89)\n\tat org.junit.Assert.failNotEquals(Assert.java:835)\n\tat org.junit.Assert.assertEquals(Assert.java:120)\n\tat org.junit.Assert.assertEquals(Assert.java:146)\n\tat app.perfectdnsmanager.DnsPrefilterInstrumentedTest.fixtureProvesBlockingForwardingLiveExceptionsAndConfigRoundTrip(DnsPrefilterInstrumentedTest.kt:98)\n3) unboundVpnPreservesBothFamiliesAndRunsPrefilterBeforeResolution(app.perfectdnsmanager.DnsPrefilterInstrumentedTest)\njava.lang.AssertionError\n\tat org.junit.Assert.fail(Assert.java:87)\n\tat org.junit.Assert.assertTrue(Assert.java:42)\n\tat org.junit.Assert.assertTrue(Assert.java:53)\n\tat app.perfectdnsmanager.DnsPrefilterInstrumentedTest.unboundVpnPreservesBothFamiliesAndRunsPrefilterBeforeResolution(DnsPrefilterInstrumentedTest.kt:144)\n\nFAILURES!!!\nTests run: 35,  Failures: 3\n\n\n",
+  "api36PrefilterAndUnboundAfterHarnessFix": "\napp.perfectdnsmanager.DnsPrefilterInstrumentedTest:....\napp.perfectdnsmanager.UnboundInstrumentedTest:...\n\nTime: 29.288\n\nOK (7 tests)\n\n\n",
+  "applicationFixesPublished": false
+}

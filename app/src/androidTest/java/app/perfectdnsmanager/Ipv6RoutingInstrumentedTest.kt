@@ -23,6 +23,7 @@ import java.io.IOException
 @RunWith(AndroidJUnit4::class)
 class Ipv6RoutingInstrumentedTest {
     @Test fun ipv6TrafficPassesWithBlockingOffAndStopsWithBlockingOn() {
+        assumeTrue("This fixture uses activeNetwork (API 23+)", Build.VERSION.SDK_INT >= 23)
         assumeTrue("Disposable emulator required", Build.HARDWARE in listOf("ranchu", "goldfish"))
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext

@@ -21,7 +21,9 @@ class ProfileManager(private val context: Context) {
     fun saveProfiles(profiles: List<DnsProfile>) {
         val json = GSON.toJson(profiles)
         prefs.edit().putString("profiles", json).apply()
-        cache = profiles
+        // Keep invalid personal profiles on disk for recovery, never in the
+        // selectable cache. Otherwise a later edit resurrects hidden entries.
+        cache = profiles.filter(app.perfectdnsmanager.util.ProfileValidation::isUsable)
     }
 
     fun loadProfiles(): List<DnsProfile> {

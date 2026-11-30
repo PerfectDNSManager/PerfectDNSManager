@@ -1,0 +1,47 @@
+{
+  "negative_control": {
+    "udp": {
+      "no_reply": true,
+      "error": "TimeoutError"
+    },
+    "tcp": {
+      "no_reply": true,
+      "error": "TimeoutError"
+    }
+  },
+  "roots": [
+    {
+      "server": "198.41.0.4",
+      "transport": "udp",
+      "rcode": 0,
+      "authoritative": true,
+      "answers": 13,
+      "truncated": false
+    },
+    {
+      "server": "198.41.0.4",
+      "transport": "tcp",
+      "rcode": 0,
+      "authoritative": true,
+      "answers": 13,
+      "truncated": false
+    },
+    {
+      "server": "199.9.14.201",
+      "transport": "udp",
+      "rcode": 0,
+      "authoritative": true,
+      "answers": 13,
+      "truncated": false
+    },
+    {
+      "server": "199.9.14.201",
+      "transport": "tcp",
+      "rcode": 0,
+      "authoritative": true,
+      "answers": 13,
+      "truncated": false
+    }
+  ],
+  "passed": true
+}

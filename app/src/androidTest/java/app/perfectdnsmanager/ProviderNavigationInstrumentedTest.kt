@@ -16,6 +16,7 @@ import org.junit.runner.RunWith
 class ProviderNavigationInstrumentedTest {
     @Test fun dpadKeepsColumnAcrossScrolledRowsAndCanExitToToolbar() {
         val inst = InstrumentationRegistry.getInstrumentation()
+        inst.setInTouchMode(false)
         val ctx = inst.targetContext
         check(ctx.packageName.endsWith(".design"))
         val prefs = ctx.getSharedPreferences("prefs", Context.MODE_PRIVATE)

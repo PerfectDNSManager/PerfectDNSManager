@@ -519,6 +519,7 @@ class DomainTesterActivity : AppCompatActivity() {
         val labelError = getString(R.string.result_error)
 
         testThread = Thread {
+            val worker = Thread.currentThread()
             val entries = loadEntries().filter { it.enabled }
             val sb = StringBuilder()
             for (entry in entries) {
@@ -578,9 +579,14 @@ class DomainTesterActivity : AppCompatActivity() {
                     sb.appendLine(getString(R.string.domain_tester_error_fmt, entry.domain, e.message ?: ""))
                     sb.appendLine()
                 }
-                runOnUiThread { tvResult.text = sb.toString() }
+                val progress = sb.toString()
+                runOnUiThread {
+                    if (!isDestroyed && testThread === worker) tvResult.text = progress
+                }
             }
             runOnUiThread {
+                if (isDestroyed || testThread !== worker) return@runOnUiThread
+                testThread = null
                 isTesting = false
                 btnRunTest.text = getString(R.string.domain_tester_run)
                 btnRunTest.setTextColor(pdmAccentAlt())
@@ -593,9 +599,16 @@ class DomainTesterActivity : AppCompatActivity() {
 
     private fun stopTest() {
         testThread?.interrupt()
+        testThread = null
         isTesting = false
         btnRunTest.text = getString(R.string.domain_tester_run)
         btnRunTest.setTextColor(pdmAccentAlt())
         btnRunTest.setBackgroundResource(R.drawable.pdm_btn_info)
+    }
+
+    override fun onDestroy() {
+        testThread?.interrupt()
+        testThread = null
+        super.onDestroy()
     }
 }
