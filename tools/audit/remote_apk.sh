@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p build/audit "$HOME/.android"
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 bt="$ANDROID_HOME/build-tools/35.0.0"
 gh release download v2.4.15-beta.1 --repo PerfectDNSManager/PerfectDNSManager --pattern 'PerfectDNSManager-v2.4.15-beta.1-release.apk' --dir build/audit
 apk=build/audit/PerfectDNSManager-v2.4.15-beta.1-release.apk
@@ -18,7 +20,7 @@ emu_pid=$!
 python3 tools/antidpi-probe/fixture.py > build/audit/fixture.log 2>&1 &
 fixture_pid=$!
 trap 'adb -s emulator-5562 emu kill || true; kill "$fixture_pid" "$emu_pid" 2>/dev/null || true; rm -f "$apk" "$apk.idsig"' EXIT
-adb -s emulator-5562 wait-for-device
+timeout 120 adb -s emulator-5562 wait-for-device
 for attempt in $(seq 1 120); do
   [ "$(adb -s emulator-5562 shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
   sleep 2
