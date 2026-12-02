@@ -667,56 +667,27 @@
             android:visibility="gone"
             android:layout_marginTop="10dp">
 
-            <!-- Toggle de réception des mises à jour bêta. -->
-            <LinearLayout
-                android:id="@+id/rowBetaUpdates"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="@drawable/focusable_item_background"
-                android:foreground="@drawable/btn_focus_foreground"
-                android:padding="8dp"
-                android:focusable="true"
-                android:clickable="true">
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/beta_updates_label"
-                        android:textColor="@color/pdm_text_primary"
-                        android:textSize="15sp"/>
-                    <TextView
-                        android:id="@+id/tvBetaUpdatesDescription"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/beta_updates_description"
-                        android:textColor="@color/pdm_text_secondary"
-                        android:textSize="12sp"
-                        android:layout_marginTop="2dp"/>
-                </LinearLayout>
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/switchBetaUpdates"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:focusable="false"
-                    android:clickable="false" />
-            </LinearLayout>
-
-            <Button
-                android:id="@+id/btnReturnStable"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/return_stable_title"
-                android:background="@drawable/pdm_btn_info"
-                android:foreground="@drawable/btn_focus_foreground"
-                android:textColor="@color/pdm_accent_alt"
-                android:layout_marginTop="10dp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/app_variants_title" android:textColor="@color/pdm_text_primary" android:textSize="16sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/variant_install_explanation" android:textColor="@color/pdm_text_secondary"
+                android:textSize="12sp" android:layout_marginBottom="8dp" />
+            <Button android:id="@+id/btnInstallLiteStable" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/variant_lite_stable"
+                android:background="@drawable/pdm_btn_info" android:foreground="@drawable/btn_focus_foreground"
+                android:textColor="@color/pdm_accent_alt" android:layout_marginTop="6dp" />
+            <Button android:id="@+id/btnInstallLiteBeta" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/variant_lite_beta"
+                android:background="@drawable/pdm_btn_info" android:foreground="@drawable/btn_focus_foreground"
+                android:textColor="@color/pdm_accent_alt" android:layout_marginTop="6dp" />
+            <Button android:id="@+id/btnInstallAdvancedStable" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/variant_advanced_stable"
+                android:background="@drawable/pdm_btn_info" android:foreground="@drawable/btn_focus_foreground"
+                android:textColor="@color/pdm_accent_alt" android:layout_marginTop="6dp" />
+            <Button android:id="@+id/btnInstallAdvancedBeta" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/variant_advanced_beta"
+                android:background="@drawable/pdm_btn_info" android:foreground="@drawable/btn_focus_foreground"
+                android:textColor="@color/pdm_accent_alt" android:layout_marginTop="6dp" />
 
             <!-- Bouton "Vérifier les mises à jour" plein-largeur. Le numéro de
                  version courant est concaténé au runtime dans SettingsActivity. -->

@@ -1,6 +1,4 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager Lite</string>
-
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
     <string name="add_new_profile">➕ NEW PROFILE</string>
@@ -603,4 +601,12 @@
     <string name="leak_isp_not_detected">Could not detect ISP resolvers</string>
     <string name="leak_active_not_detected">Could not detect active resolvers</string>
     <string name="dns4eu_legal_note">Legal blocks may apply, including to the unfiltered profile.</string>
+    <string name="app_variants_title">PDM versions</string>
+    <string name="variant_current">%1$s — current version</string>
+    <string name="variant_install_explanation">Each version installs separately and keeps its own settings. Only one DNS VPN can be active at a time.</string>
+    <string name="variant_unavailable">This version is currently unavailable. Try again later.</string>
+    <string name="variant_lite_stable">Lite — stable</string>
+    <string name="variant_lite_beta">Lite — beta</string>
+    <string name="variant_advanced_stable">Advanced — stable</string>
+    <string name="variant_advanced_beta">Advanced — beta</string>
 </resources>

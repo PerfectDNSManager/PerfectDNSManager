@@ -51,7 +51,7 @@ class UpdateDownloadInstrumentedTest {
             // Test-only transport replacement: production HTTPS/host/signature checks are unchanged.
             UpdateManager::class.java.getDeclaredField("http\$delegate").apply { isAccessible=true;set(manager,lazyOf(client)) }
             UpdateManager::class.java.declaredMethods.first { it.name=="downloadAndInstallUpdate" }.apply {
-                isAccessible=true;invoke(manager,"https://github.com/PerfectDNSManager/PerfectDNSManager/releases/download/test/test.apk",0L,null)
+                isAccessible=true;invoke(manager,"https://github.com/PerfectDNSManager/PerfectDNSManager/releases/download/test/test.apk",0L,app.perfectdnsmanager.data.AppVariant(BuildConfig.PDM_EDITION,BuildConfig.PDM_CHANNEL))
             }
         }
         fun awaitCondition(check:()->Unit) {

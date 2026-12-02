@@ -1,6 +1,4 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager Lite</string>
-
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
     <string name="add_new_profile">➕ НОВЫЙ ПРОФИЛЬ</string>
@@ -592,4 +590,12 @@
     <string name="leak_isp_not_detected">Не удалось обнаружить резолверы интернет-провайдера</string>
     <string name="leak_active_not_detected">Не удалось обнаружить активные резолверы</string>
     <string name="dns4eu_legal_note">Блокировки по требованиям закона могут применяться даже к профилю без фильтрации.</string>
+    <string name="app_variants_title">Версии PDM</string>
+    <string name="variant_current">%1$s — текущая версия</string>
+    <string name="variant_install_explanation">Каждая версия устанавливается отдельно и хранит собственные настройки. Одновременно может работать только один DNS VPN.</string>
+    <string name="variant_unavailable">Эта версия сейчас недоступна. Повторите попытку позже.</string>
+    <string name="variant_lite_stable">Lite — стабильная</string>
+    <string name="variant_lite_beta">Lite — бета</string>
+    <string name="variant_advanced_stable">Advanced — стабильная</string>
+    <string name="variant_advanced_beta">Advanced — бета</string>
 </resources>

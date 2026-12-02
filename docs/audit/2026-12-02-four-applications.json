@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-02",
+  "device": "Owned API 36 x86_64 emulator, actual 16384-byte pages",
+  "published": false,
+  "variants": {
+    "lite-stable": {
+      "apk": "lite-stable.apk",
+      "sha256": "0580d8c7e319fa2e43da580a48e25d0741f343156b03c2a405acce497e02ae19",
+      "bytes": 17767739,
+      "instrumentation_output": "app.perfectdnsmanager.FourVariantsInstrumentedTest:.\napp.perfectdnsmanager.UpdateChannelInstrumentedTest:...\napp.perfectdnsmanager.UpdateDownloadInstrumentedTest:.\napp.perfectdnsmanager.NativeCompatibilityInstrumentedTest:.\n\nTime: 12.297\n\nOK (6 tests)",
+      "alignment": "OK lib/arm64-v8a/libadb.so\nOK lib/arm64-v8a/libargon2jni.so\nOK lib/arm64-v8a/libargon2native.so\nOK lib/arm64-v8a/libconscrypt_jni.so\nOK lib/armeabi-v7a/libadb.so\nOK lib/armeabi-v7a/libargon2jni.so\nOK lib/armeabi-v7a/libargon2native.so\nOK lib/armeabi-v7a/libconscrypt_jni.so\nOK lib/x86/libadb.so\nOK lib/x86/libargon2jni.so\nOK lib/x86/libargon2native.so\nOK lib/x86/libconscrypt_jni.so\nOK lib/x86_64/libadb.so\nOK lib/x86_64/libargon2jni.so\nOK lib/x86_64/libargon2native.so\nOK lib/x86_64/libconscrypt_jni.so\nPASS: four ABIs preserved; all 64-bit native libraries support 16 KiB alignment"
+    },
+    "lite-beta": {
+      "apk": "lite-beta.apk",
+      "sha256": "4e5705709ac2263b7be6053cd0cbdb309cd6db1d3ba18d408655caf1ecde576f",
+      "bytes": 17767786,
+      "instrumentation_output": "app.perfectdnsmanager.FourVariantsInstrumentedTest:.\napp.perfectdnsmanager.UpdateChannelInstrumentedTest:...\napp.perfectdnsmanager.UpdateDownloadInstrumentedTest:.\napp.perfectdnsmanager.NativeCompatibilityInstrumentedTest:.\n\nTime: 14.536\n\nOK (6 tests)",
+      "alignment": "OK lib/arm64-v8a/libadb.so\nOK lib/arm64-v8a/libargon2jni.so\nOK lib/arm64-v8a/libargon2native.so\nOK lib/arm64-v8a/libconscrypt_jni.so\nOK lib/armeabi-v7a/libadb.so\nOK lib/armeabi-v7a/libargon2jni.so\nOK lib/armeabi-v7a/libargon2native.so\nOK lib/armeabi-v7a/libconscrypt_jni.so\nOK lib/x86/libadb.so\nOK lib/x86/libargon2jni.so\nOK lib/x86/libargon2native.so\nOK lib/x86/libconscrypt_jni.so\nOK lib/x86_64/libadb.so\nOK lib/x86_64/libargon2jni.so\nOK lib/x86_64/libargon2native.so\nOK lib/x86_64/libconscrypt_jni.so\nPASS: four ABIs preserved; all 64-bit native libraries support 16 KiB alignment"
+    },
+    "advanced-stable": {
+      "apk": "advanced-stable.apk",
+      "sha256": "f769f124803445cef52dd17294692f66e79d2a8e4b8c4c501485cd28af08888d",
+      "bytes": 31057419,
+      "instrumentation_output": "app.perfectdnsmanager.FourVariantsInstrumentedTest:.\napp.perfectdnsmanager.UpdateChannelInstrumentedTest:...\napp.perfectdnsmanager.UpdateDownloadInstrumentedTest:.\napp.perfectdnsmanager.NativeCompatibilityInstrumentedTest:.\napp.perfectdnsmanager.UnboundInstrumentedTest:.\n\nTime: 11.96\n\nOK (7 tests)",
+      "alignment": "OK lib/arm64-v8a/libadb.so\nOK lib/arm64-v8a/libargon2jni.so\nOK lib/arm64-v8a/libargon2native.so\nOK lib/arm64-v8a/libconscrypt_jni.so\nOK lib/arm64-v8a/libhev-socks5-tunnel.so\nOK lib/arm64-v8a/libpdm_antidpi.so\nOK lib/arm64-v8a/libpdm_unbound.so\nOK lib/armeabi-v7a/libadb.so\nOK lib/armeabi-v7a/libargon2jni.so\nOK lib/armeabi-v7a/libargon2native.so\nOK lib/armeabi-v7a/libconscrypt_jni.so\nOK lib/armeabi-v7a/libhev-socks5-tunnel.so\nOK lib/armeabi-v7a/libpdm_antidpi.so\nOK lib/armeabi-v7a/libpdm_unbound.so\nOK lib/x86/libadb.so\nOK lib/x86/libargon2jni.so\nOK lib/x86/libargon2native.so\nOK lib/x86/libconscrypt_jni.so\nOK lib/x86/libhev-socks5-tunnel.so\nOK lib/x86/libpdm_antidpi.so\nOK lib/x86/libpdm_unbound.so\nOK lib/x86_64/libadb.so\nOK lib/x86_64/libargon2jni.so\nOK lib/x86_64/libargon2native.so\nOK lib/x86_64/libconscrypt_jni.so\nOK lib/x86_64/libhev-socks5-tunnel.so\nOK lib/x86_64/libpdm_antidpi.so\nOK lib/x86_64/libpdm_unbound.so\nPASS: four ABIs preserved; all 64-bit native libraries support 16 KiB alignment"
+    },
+    "advanced-beta": {
+      "apk": "advanced-beta.apk",
+      "sha256": "a03ec398580e080ff0119b027f7290cd0930d5457a9132ec375854d412587037",
+      "bytes": 31057444,
+      "instrumentation_output": "app.perfectdnsmanager.FourVariantsInstrumentedTest:.\napp.perfectdnsmanager.UpdateChannelInstrumentedTest:...\napp.perfectdnsmanager.UpdateDownloadInstrumentedTest:.\napp.perfectdnsmanager.NativeCompatibilityInstrumentedTest:.\napp.perfectdnsmanager.UnboundInstrumentedTest:.\n\nTime: 13.621\n\nOK (7 tests)",
+      "alignment": "OK lib/arm64-v8a/libadb.so\nOK lib/arm64-v8a/libargon2jni.so\nOK lib/arm64-v8a/libargon2native.so\nOK lib/arm64-v8a/libconscrypt_jni.so\nOK lib/arm64-v8a/libhev-socks5-tunnel.so\nOK lib/arm64-v8a/libpdm_antidpi.so\nOK lib/arm64-v8a/libpdm_unbound.so\nOK lib/armeabi-v7a/libadb.so\nOK lib/armeabi-v7a/libargon2jni.so\nOK lib/armeabi-v7a/libargon2native.so\nOK lib/armeabi-v7a/libconscrypt_jni.so\nOK lib/armeabi-v7a/libhev-socks5-tunnel.so\nOK lib/armeabi-v7a/libpdm_antidpi.so\nOK lib/armeabi-v7a/libpdm_unbound.so\nOK lib/x86/libadb.so\nOK lib/x86/libargon2jni.so\nOK lib/x86/libargon2native.so\nOK lib/x86/libconscrypt_jni.so\nOK lib/x86/libhev-socks5-tunnel.so\nOK lib/x86/libpdm_antidpi.so\nOK lib/x86/libpdm_unbound.so\nOK lib/x86_64/libadb.so\nOK lib/x86_64/libargon2jni.so\nOK lib/x86_64/libargon2native.so\nOK lib/x86_64/libconscrypt_jni.so\nOK lib/x86_64/libhev-socks5-tunnel.so\nOK lib/x86_64/libpdm_antidpi.so\nOK lib/x86_64/libpdm_unbound.so\nPASS: four ABIs preserved; all 64-bit native libraries support 16 KiB alignment"
+    }
+  },
+  "installed_packages": "package:app.perfectdnsmanager.advanced.beta.design.test\npackage:app.perfectdnsmanager\npackage:app.perfectdnsmanager.smoke\npackage:app.perfectdnsmanager.antidpiprobe\npackage:app.perfectdnsmanager.beta.design\npackage:app.perfectdnsmanager.beta.design.test\npackage:app.perfectdnsmanager.advanced.design.test\npackage:app.perfectdnsmanager.design.test\npackage:app.perfectdnsmanager.design\npackage:app.perfectdnsmanager.advanced.beta.design\npackage:app.perfectdnsmanager.advanced.design\n",
+  "initial_failure": "System UI ANR dialog held window focus during first Lite stable download UI test. Dialog dismissed; unchanged complete suite rerun passed for all four applications.",
+  "lite_unit": {
+    "tests": 50,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lite_lint": {
+    "Warning": 340
+  },
+  "advanced_unit": {
+    "tests": 63,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "advanced_lint": {
+    "Warning": 346
+  }
+}

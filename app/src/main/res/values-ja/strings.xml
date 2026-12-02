@@ -1,6 +1,4 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager Lite</string>
-
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
     <string name="add_new_profile">➕ 新規プロファイル</string>
@@ -586,4 +584,12 @@
     <string name="leak_isp_not_detected">インターネット接続事業者のリゾルバーを検出できませんでした</string>
     <string name="leak_active_not_detected">使用中のリゾルバーを検出できませんでした</string>
     <string name="dns4eu_legal_note">フィルタリングなしのプロファイルにも、法令に基づくブロックが適用される場合があります。</string>
+    <string name="app_variants_title">PDM のバージョン</string>
+    <string name="variant_current">%1$s — 現在のバージョン</string>
+    <string name="variant_install_explanation">各バージョンは個別にインストールされ、それぞれの設定を保持します。同時に有効にできる DNS VPN は1つだけです。</string>
+    <string name="variant_unavailable">このバージョンは現在利用できません。しばらくしてから再試行してください。</string>
+    <string name="variant_lite_stable">Lite — 安定版</string>
+    <string name="variant_lite_beta">Lite — ベータ版</string>
+    <string name="variant_advanced_stable">Advanced — 安定版</string>
+    <string name="variant_advanced_beta">Advanced — ベータ版</string>
 </resources>

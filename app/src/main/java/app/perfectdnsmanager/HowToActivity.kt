@@ -18,6 +18,8 @@ class HowToActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_howto)
+        findViewById<TextView>(R.id.tvFirestickInstructions).text =
+            getString(R.string.howto_firestick_desc).replace("app.perfectdnsmanager", packageName)
 
         val btnBack: Button = findViewById(R.id.btnBack)
         val btnOpenDevOptions: Button = findViewById(R.id.btnOpenDevOptions)

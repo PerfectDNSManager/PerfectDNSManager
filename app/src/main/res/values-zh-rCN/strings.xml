@@ -1,6 +1,4 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager Lite</string>
-
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
     <string name="add_new_profile">➕ 新建配置</string>
@@ -586,4 +584,12 @@
     <string name="leak_isp_not_detected">无法检测网络运营商的解析器</string>
     <string name="leak_active_not_detected">无法检测当前解析器</string>
     <string name="dns4eu_legal_note">即使使用无过滤配置，也可能受到法律要求的屏蔽。</string>
+    <string name="app_variants_title">PDM 版本</string>
+    <string name="variant_current">%1$s — 当前版本</string>
+    <string name="variant_install_explanation">各版本独立安装并保存各自的设置。同一时间只能启用一个 DNS VPN。</string>
+    <string name="variant_unavailable">此版本暂时不可用，请稍后重试。</string>
+    <string name="variant_lite_stable">Lite — 稳定版</string>
+    <string name="variant_lite_beta">Lite — 测试版</string>
+    <string name="variant_advanced_stable">Advanced — 稳定版</string>
+    <string name="variant_advanced_beta">Advanced — 测试版</string>
 </resources>

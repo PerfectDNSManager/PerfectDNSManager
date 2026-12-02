@@ -1,6 +1,4 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager Lite</string>
-
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
     <string name="add_new_profile">➕ ملف جديد</string>
@@ -596,4 +594,12 @@
     <string name="leak_isp_not_detected">تعذّر اكتشاف خوادم التحليل لدى مزود الإنترنت</string>
     <string name="leak_active_not_detected">تعذّر اكتشاف خوادم التحليل النشطة</string>
     <string name="dns4eu_legal_note">قد تُطبَّق قيود حجب قانونية حتى على الملف غير المصفّى.</string>
+    <string name="app_variants_title">إصدارات PDM</string>
+    <string name="variant_current">%1$s — الإصدار الحالي</string>
+    <string name="variant_install_explanation">يُثبّت كل إصدار بشكل منفصل ويحتفظ بإعداداته الخاصة. لا يمكن تشغيل أكثر من شبكة DNS VPN واحدة في الوقت نفسه.</string>
+    <string name="variant_unavailable">هذا الإصدار غير متاح حاليًا. حاول مرة أخرى لاحقًا.</string>
+    <string name="variant_lite_stable">Lite — مستقر</string>
+    <string name="variant_lite_beta">Lite — تجريبي</string>
+    <string name="variant_advanced_stable">Advanced — مستقر</string>
+    <string name="variant_advanced_beta">Advanced — تجريبي</string>
 </resources>

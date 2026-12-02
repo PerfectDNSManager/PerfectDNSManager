@@ -23,7 +23,12 @@ val vBuild = (versionProps["VERSION_BUILD"] as? String ?: "21").toInt()
 val vSuffix = (versionProps["VERSION_SUFFIX"] as? String ?: "").trim()
 
 val computedVersionCode = vMajor * 10000 + vMinor * 100 + vBuild
-val computedVersionName = if (vSuffix.isNotEmpty()) "$vMajor.$vMinor.$vBuild-$vSuffix" else "$vMajor.$vMinor.$vBuild"
+// Channel is a package identity, never an update preference.
+val pdmChannel = providers.gradleProperty("pdmChannel").orNull ?: if (vSuffix.startsWith("beta")) "beta" else "stable"
+require(pdmChannel in setOf("stable", "beta")) { "pdmChannel must be stable or beta" }
+val betaChannel = pdmChannel == "beta"
+val channelSuffix = if (betaChannel) vSuffix.takeIf { it.startsWith("beta") } ?: "beta.0" else ""
+val computedVersionName = "$vMajor.$vMinor.$vBuild" + if (channelSuffix.isEmpty()) "" else "-$channelSuffix"
 val buildTimestamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
 
 android {
@@ -31,15 +36,18 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.perfectdnsmanager"
+        applicationId = "app.perfectdnsmanager" + if (betaChannel) ".beta" else ""
         minSdk = 21
         targetSdk = 34
         versionCode = computedVersionCode
         versionName = computedVersionName
 
-        buildConfigField("String", "PDM_BASE_URL", "\"${if (vSuffix.startsWith("beta")) "https://beta.perfectdnsmanager.app" else "https://perfectdnsmanager.app"}\"")
+        buildConfigField("String", "PDM_BASE_URL", "\"${if (betaChannel) "https://beta.perfectdnsmanager.app" else "https://perfectdnsmanager.app"}\"")
         buildConfigField("String", "PDM_EDITION", "\"lite\"")
         manifestPlaceholders["pdmEdition"] = "lite"
+        manifestPlaceholders["pdmChannel"] = pdmChannel
+        buildConfigField("String", "PDM_CHANNEL", "\"$pdmChannel\"")
+        resValue("string", "app_name", "Perfect DNS Manager Lite" + if (betaChannel) " Beta" else "")
         buildConfigField("String", "BUILD_TIMESTAMP", "\"$buildTimestamp\"")
         buildConfigField("String", "VERSION_DISPLAY", "\"v$computedVersionName (build $vBuild — $buildTimestamp)\"")
         buildConfigField("int", "BUILD_NUMBER", "$vBuild")

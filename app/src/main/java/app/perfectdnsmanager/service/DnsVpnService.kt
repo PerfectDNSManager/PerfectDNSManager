@@ -304,7 +304,7 @@ class DnsVpnService : VpnService() {
 
             if (sessionGeneration != generation.get()) { stopVpn(); return }
             val builder = Builder()
-                .setSession("Perfect DNS Manager")
+                .setSession(getString(R.string.app_name))
                 .setMtu(1500)
                 .addAddress("192.0.2.1", 32)
                 .setBlocking(false)
@@ -753,7 +753,7 @@ class DnsVpnService : VpnService() {
                 )
         }
         val notif = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Perfect DNS Manager")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText(getString(R.string.notif_open_app_vpn))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentIntent(PendingIntent.getActivity(this, 1,
@@ -792,7 +792,7 @@ class DnsVpnService : VpnService() {
                 .createNotificationChannel(NotificationChannel(CH_ID, "DNS VPN", NotificationManager.IMPORTANCE_LOW))
         }
         return NotificationCompat.Builder(this, CH_ID)
-            .setContentTitle("Perfect DNS Manager")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText(msg)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentIntent(PendingIntent.getActivity(this, 0,

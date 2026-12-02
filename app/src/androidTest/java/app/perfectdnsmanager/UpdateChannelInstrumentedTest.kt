@@ -1,53 +1,66 @@
 package app.perfectdnsmanager
-
 import android.content.Context
-import android.content.Intent
-import androidx.appcompat.widget.SwitchCompat
+import android.widget.Button
 import androidx.test.core.app.ActivityScenario
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import app.perfectdnsmanager.data.UpdateChannel
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.perfectdnsmanager.data.AppVariant
+import app.perfectdnsmanager.service.UpdateManager
+import okhttp3.*
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 @RunWith(AndroidJUnit4::class)
 class UpdateChannelInstrumentedTest {
-    @Test fun optOutSurvivesBetaInitializationAndSettingsRecreation() {
-        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        val prefs = ctx.getSharedPreferences("prefs", Context.MODE_PRIVATE)
-        prefs.edit().putBoolean("beta_updates_enabled", true).putBoolean("beta_channel_forced", true).commit()
-        UpdateChannel.initialize(prefs, true)
-        ActivityScenario.launch<SettingsActivity>(Intent(ctx, SettingsActivity::class.java)).use { scenario ->
-            scenario.onActivity { a ->
-                assertTrue(a.findViewById<android.view.View>(R.id.rowBetaUpdates).isClickable)
-                a.findViewById<android.view.View>(R.id.rowBetaUpdates).performClick()
-                assertFalse(a.findViewById<SwitchCompat>(R.id.switchBetaUpdates).isChecked)
-                assertFalse(prefs.getBoolean("beta_updates_enabled", true))
-                assertEquals(android.view.View.VISIBLE, a.findViewById<android.view.View>(R.id.btnReturnStable).visibility)
+    @Test fun settingsOffersSeparateApplicationsAndMarksCurrentOne() {
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        val current = AppVariant(BuildConfig.PDM_EDITION, BuildConfig.PDM_CHANNEL)
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.findViewById<android.view.View>(R.id.rowAbout).performClick()
+                val rows = listOf(R.id.btnInstallLiteStable to AppVariant("lite","stable"),
+                    R.id.btnInstallLiteBeta to AppVariant("lite","beta"),
+                    R.id.btnInstallAdvancedStable to AppVariant("advanced","stable"),
+                    R.id.btnInstallAdvancedBeta to AppVariant("advanced","beta"))
+                rows.forEach { (id, variant) -> assertEquals(variant != current, activity.findViewById<Button>(id).isEnabled) }
+                assertEquals(current.packageName(BuildConfig.DEBUG),activity.packageName)
+                val enabled = rows.filter { it.second != current }.map { activity.findViewById<Button>(it.first) }
+                enabled.forEach { assertTrue(it.isShown) }
+                enabled.zipWithNext().forEach { (first, next) -> assertEquals(next.id,first.nextFocusDownId) }
             }
-            UpdateChannel.initialize(prefs, true)
-            scenario.recreate()
-            scenario.onActivity { a -> assertFalse(a.findViewById<SwitchCompat>(R.id.switchBetaUpdates).isChecked) }
-            UpdateChannel.initialize(prefs, false)
-            assertFalse(prefs.getBoolean("beta_updates_enabled", true))
         }
     }
-
-    @Test fun defaultsAndLegacyForcedFlagMigrateWithoutOverwritingChoice() {
+    @Test fun adbHelpUsesThisApplicationsPackage() {
+        ActivityScenario.launch(HowToActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val text = activity.findViewById<android.widget.TextView>(R.id.tvFirestickInstructions).text.toString()
+                assertTrue(text.contains("pm grant ${activity.packageName} android.permission.WRITE_SECURE_SETTINGS"))
+            }
+        }
+    }
+    @Test fun legacyBetaPreferenceCannotRedirectAutomaticUpdates() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        val p = ctx.getSharedPreferences("channel_regression", Context.MODE_PRIVATE)
+        val prefs = ctx.getSharedPreferences("prefs",Context.MODE_PRIVATE)
         try {
-            p.edit().clear().commit(); UpdateChannel.initialize(p, true)
-            assertTrue(p.getBoolean("beta_updates_enabled", false))
-            p.edit().putBoolean("beta_updates_enabled", false).commit(); UpdateChannel.initialize(p, true)
-            assertFalse(p.getBoolean("beta_updates_enabled", true))
-            p.edit().putBoolean("beta_updates_enabled", true).putBoolean("beta_channel_forced", true).commit()
-            UpdateChannel.initialize(p, false)
-            assertFalse(p.getBoolean("beta_updates_enabled", true))
-            assertFalse(p.contains("beta_channel_forced"))
-            p.edit().putBoolean("beta_updates_enabled", true).commit(); UpdateChannel.initialize(p, false)
-            assertTrue(p.getBoolean("beta_updates_enabled", false))
-        } finally { p.edit().clear().commit() }
+            for (legacy in listOf(false,true)) {
+                prefs.edit().putBoolean("beta_updates_enabled",legacy).commit()
+                val latch = CountDownLatch(1)
+                var url = ""
+                val client = OkHttpClient.Builder().addInterceptor { chain ->
+                    url = chain.request().url.toString(); latch.countDown()
+                    Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(404).message("fixture")
+                        .body("{}".toResponseBody()).build()
+                }.build()
+                val manager = UpdateManager(ctx)
+                UpdateManager::class.java.getDeclaredField("http\$delegate").apply { isAccessible=true; set(manager,lazyOf(client)) }
+                manager.checkForUpdateGitHub("PerfectDNSManager/PerfectDNSManager",BuildConfig.VERSION_NAME)
+                assertTrue(latch.await(10,TimeUnit.SECONDS))
+                assertTrue(url.endsWith("/releases/tags/"+AppVariant(BuildConfig.PDM_EDITION,BuildConfig.PDM_CHANNEL).tag))
+                client.dispatcher.executorService.shutdown();client.connectionPool.evictAll()
+            }
+        } finally { prefs.edit().remove("beta_updates_enabled").commit() }
     }
 }

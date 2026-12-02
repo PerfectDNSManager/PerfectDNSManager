@@ -1,6 +1,4 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager Lite</string>
-
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
     <string name="add_new_profile">➕ नई प्रोफ़ाइल</string>
@@ -588,4 +586,12 @@
     <string name="leak_isp_not_detected">इंटरनेट प्रदाता के रिज़ॉल्वर नहीं मिल सके</string>
     <string name="leak_active_not_detected">सक्रिय रिज़ॉल्वर नहीं मिल सके</string>
     <string name="dns4eu_legal_note">बिना फ़िल्टर वाली प्रोफ़ाइल पर भी कानूनी प्रतिबंध लागू हो सकते हैं।</string>
+    <string name="app_variants_title">PDM संस्करण</string>
+    <string name="variant_current">%1$s — मौजूदा संस्करण</string>
+    <string name="variant_install_explanation">हर संस्करण अलग से इंस्टॉल होता है और उसकी सेटिंग अलग रहती हैं। एक समय में केवल एक DNS VPN सक्रिय हो सकता है।</string>
+    <string name="variant_unavailable">यह संस्करण अभी उपलब्ध नहीं है। बाद में फिर कोशिश करें।</string>
+    <string name="variant_lite_stable">Lite — स्थिर</string>
+    <string name="variant_lite_beta">Lite — बीटा</string>
+    <string name="variant_advanced_stable">Advanced — स्थिर</string>
+    <string name="variant_advanced_beta">Advanced — बीटा</string>
 </resources>
