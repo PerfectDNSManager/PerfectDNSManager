@@ -1,3 +1,5 @@
+> Branche **Advanced** — voir [le découpage Lite / Advanced](EDITIONS.md). Aucune nouvelle publication.
+
 <div align="center">
 
 <img src="docs/logo.png" alt="Perfect DNS Manager" width="160">

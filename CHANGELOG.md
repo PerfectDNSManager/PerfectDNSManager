@@ -1,3 +1,8 @@
+## Non publié — séparation Lite / Advanced (2026-12-02)
+
+- Création de la branche Advanced conservant Unbound, ByeDPI, le préfiltre local et les correctifs communs. Aucun changement de canal publié.
+- Noms de l’application et des APK identifiant l’édition.
+
 # Changelog
 
 ## 2.4.15-beta.1 — 28 novembre 2026

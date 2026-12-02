@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager</string>
+    <string name="app_name">Perfect DNS Manager Advanced</string>
 
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
