@@ -38,6 +38,8 @@ android {
         versionName = computedVersionName
 
         buildConfigField("String", "PDM_BASE_URL", "\"${if (vSuffix.startsWith("beta")) "https://beta.perfectdnsmanager.app" else "https://perfectdnsmanager.app"}\"")
+        buildConfigField("String", "PDM_EDITION", "\"lite\"")
+        manifestPlaceholders["pdmEdition"] = "lite"
         buildConfigField("String", "BUILD_TIMESTAMP", "\"$buildTimestamp\"")
         buildConfigField("String", "VERSION_DISPLAY", "\"v$computedVersionName (build $vBuild — $buildTimestamp)\"")
         buildConfigField("int", "BUILD_NUMBER", "$vBuild")

@@ -89,6 +89,11 @@ object ConfigValidation {
         }
         root.get("settings")?.let { value ->
             require(value.isJsonObject) { "Invalid settings" }
+            // Known settings from Advanced are ignored, never applied in Lite.
+            for (key in listOf("show_unbound_dns", "antidpi_enabled")) {
+                value.asJsonObject.get(key)?.let { bool(it) }
+                value.asJsonObject.remove(key)
+            }
             for ((key, v) in value.asJsonObject.entrySet()) {
                 require(key in settingsKeys) { "Unknown setting: $key" }; bool(v)
             }

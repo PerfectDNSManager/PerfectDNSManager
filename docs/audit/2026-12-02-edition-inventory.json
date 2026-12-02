@@ -1,0 +1,983 @@
+{
+  "scope": "Application source and XML resources; hashes describe coverage inventory, not individual manual review attestation",
+  "files": [
+    {
+      "path": "app/src/main/AndroidManifest.xml",
+      "lite": "4ecb97d182ec41c61ee87d89dfb35e41ed950c771abf2934aa59434afc17f163",
+      "advanced": "2376d2ab84df7c24f5780df70014ad31f8837177dbfa30051adf834930e756de",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/aidl/app/perfectdnsmanager/service/IAntiDpiWorker.aidl",
+      "lite": null,
+      "advanced": "561ea5270f310d28e4b4bcfbae94932b4a3c25cb783471cf607bbd2b3cc7c49c",
+      "relationship": "advanced_only"
+    },
+    {
+      "path": "app/src/main/assets/unbound/root-anchors.xml",
+      "lite": null,
+      "advanced": "3ccaab38830025ee0a0f6c1f25769427544f81ea2865aa860468f3ef5278b908",
+      "relationship": "advanced_only"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/DnsPrefilterActivity.kt",
+      "lite": null,
+      "advanced": "2b4f081130b48ae169cdf0f9e6aa8cb7bd351a58675a563afd92cf0dda1eff11",
+      "relationship": "advanced_only"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/DnsProtocolVisibility.kt",
+      "lite": "66d4e3e66771d4a0bfff98acc936511b2654edbbdf2b8dc6bb8382975b82a3ff",
+      "advanced": "25a4b5e4449ff083fa3cfc2bd7656fbc39e61590dcbb20270aea0bca049305e4",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/DnsProviderDetailActivity.kt",
+      "lite": "6c6a347438598b7aec70de0b10345b188e403c4db9fc0969c073e7802a497ce2",
+      "advanced": "c3b1b954196754931876065cdc6606763aa93ba3cc8cb96748f7801cbe517f6c",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/DnsSelectionActivity.kt",
+      "lite": "bcd2f8735f46cdf1fd7a2126403c6d54ffaaf9089433a969dddd000997a0d877",
+      "advanced": "c78caad1e8e3406719038111e17d63ebb34bcf910c9c3428eb5c49291a3bc775",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/DnsSpeedtestActivity.kt",
+      "lite": "45cc6c9fd09ffe7769a7f6cf2059170de0ba314392e6da07c3e9dc79197e447d",
+      "advanced": "45cc6c9fd09ffe7769a7f6cf2059170de0ba314392e6da07c3e9dc79197e447d",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/DomainTesterActivity.kt",
+      "lite": "4b4ec2d63aee516918cfa980b80e334152cc19ca123697ec800994353e17a4dc",
+      "advanced": "4b4ec2d63aee516918cfa980b80e334152cc19ca123697ec800994353e17a4dc",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/HowToActivity.kt",
+      "lite": "6d4c9997d18f46564b378e41534de983270dc8f7e48948bce467dc0c40286272",
+      "advanced": "6d4c9997d18f46564b378e41534de983270dc8f7e48948bce467dc0c40286272",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/InternetSpeedtestActivity.kt",
+      "lite": "b0c8668a991b18bc4b1c3986aea2e8e905033589c1face173f2053fa79a5d589",
+      "advanced": "b0c8668a991b18bc4b1c3986aea2e8e905033589c1face173f2053fa79a5d589",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/LanguageSelectionActivity.kt",
+      "lite": "18add248804bd71cc18940584cc66edf57f8fc258a8da3e057ec85ac81047e0c",
+      "advanced": "18add248804bd71cc18940584cc66edf57f8fc258a8da3e057ec85ac81047e0c",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/MainActivity.kt",
+      "lite": "7e47058406d7bce4c353117f47f467f4f28dfe4eb4cbd72542f834bf50845b2a",
+      "advanced": "f18a6d29dbb7cbd9680c8c044a0eded995f12097648ce72c8560e419a40f779c",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/NotificationActivity.kt",
+      "lite": "2e93c90fa823f54669aa9278ea32c6483bc3afcf35b052ab1d5ac1a1a81b49ec",
+      "advanced": "2e93c90fa823f54669aa9278ea32c6483bc3afcf35b052ab1d5ac1a1a81b49ec",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/PdmApp.kt",
+      "lite": "43ae3aba3a725e8c8ed651e5c13c38e56d8aea037e0b77f247f98dd22c1402d6",
+      "advanced": "797a16e449cbdfaa26523b2a8d364a394538a62ae92d25e0022cf483c3eccf5b",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/SettingsActivity.kt",
+      "lite": "ef67ca71c06ffe0b02fdc39be9c84072f464c6a60b639e4924175af293f88d6f",
+      "advanced": "f0287c64460eb167b3298ef953cca985bb49e4ef8de3727f75cfb057d763ed9a",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/SupportActivity.kt",
+      "lite": "02080adc2c04e291965bf222d029197c39a59e401af8340429b7136d6488063f",
+      "advanced": "02080adc2c04e291965bf222d029197c39a59e401af8340429b7136d6488063f",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/adblib/AndroidBase64.java",
+      "lite": "69df6a3d09289996ce01d547eaae6d8ec8113d6bf0863b31de4c94079cd328dc",
+      "advanced": "69df6a3d09289996ce01d547eaae6d8ec8113d6bf0863b31de4c94079cd328dc",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/BenchmarkProfiles.kt",
+      "lite": "e4aa336b464971b793bde702dac3a0bee1590fe677d7c77977374f1cafc3027c",
+      "advanced": "02dc26c5ffa97137c48f4f4c4d02b08cdb5a525d993cb21e67917638c315ad18",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/ConfigManager.kt",
+      "lite": "a95a894f17284ac2dac2df3e397a7b1c4b72aacecea45875c2d2eef2641d3037",
+      "advanced": "8d81302f4b53c3b1ead8be62483d4c5dab80103d5fcefd67fe750b7be77080f9",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/ConfigValidation.kt",
+      "lite": "b42f6c0187e9daeafc977ed0b91e9be07461967a5a24bd1316881161b668c4a8",
+      "advanced": "5611ecb291f2c40ad22f7320a37b615688634546d7d6634cd2c8b6806fbc55c6",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/ControlDProfiles.kt",
+      "lite": "34487ecc5e133ef66f4ac63c2a9df1bfd64e4fb59fe65905a18a7c7b4b6ab686",
+      "advanced": "dae8b68108bef9bea30f0414f2dab25f20c78973d059e27d36b52385365d2fd6",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/DnsPrefilter.kt",
+      "lite": null,
+      "advanced": "aeddfafe511fb1325064f891f0646a9f288d1497ae773618b7f6cf23ae598c77",
+      "relationship": "advanced_only"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/DnsPrefilterRepository.kt",
+      "lite": null,
+      "advanced": "3c4fa0e455ff609474dd8a60c114609319efb7fef7c47d2dc81a66cd23aa8105",
+      "relationship": "advanced_only"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/DnsProfile.kt",
+      "lite": "8ec7db43e67ef47934b45572edad2f0c7463915b10d5fc71e286f78dc5623a54",
+      "advanced": "813899e0afc9cd928eafe0bfc84eb16c416593879285cbd9b3296fd1acbe5d59",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/DnsRewriteIndex.kt",
+      "lite": "8f0a893c7943f90cbaf47462f060eeeffb10f1d207e78366026a9c9a3e672df3",
+      "advanced": "8f0a893c7943f90cbaf47462f060eeeffb10f1d207e78366026a9c9a3e672df3",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/DnsRewriteRepository.kt",
+      "lite": "530d30f1085979a7419d571b720e85fa68b89151ffda883d8da41c6e3bc8cbab",
+      "advanced": "530d30f1085979a7419d571b720e85fa68b89151ffda883d8da41c6e3bc8cbab",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/DnsRewriteRule.kt",
+      "lite": "f4cebcb960c3ba691f46fca4f702bfc2417569a88a9bea9cd2abf984eafc395b",
+      "advanced": "f4cebcb960c3ba691f46fca4f702bfc2417569a88a9bea9cd2abf984eafc395b",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/DnsType.kt",
+      "lite": "7a0a75a23d8ecaf663be54242a9b5ee1164896564d6f7a0bd159e1ca142bc5bf",
+      "advanced": "1b0de8413983e427f515055f6ee7e781dc859347b99bbb30ba597fff0af42df4",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/EditionUpdatePolicy.kt",
+      "lite": "9dfed63bc3dc339750e8f38ea3cc56f433f1aff5670cf442f8c36edc5ae3a1fc",
+      "advanced": "9dfed63bc3dc339750e8f38ea3cc56f433f1aff5670cf442f8c36edc5ae3a1fc",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/EuropeanDnsPresets.kt",
+      "lite": "2889f57a838639d51c7c635d7672db77a7c9d4bfd029de669f3cf87f0e9fabb3",
+      "advanced": "2889f57a838639d51c7c635d7672db77a7c9d4bfd029de669f3cf87f0e9fabb3",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/Ipv6Settings.kt",
+      "lite": "1b06b15d2cbe232e0da2ee105ca1130f8a0b89c1a5773b65ae8af90ac2f6cd8f",
+      "advanced": "1b06b15d2cbe232e0da2ee105ca1130f8a0b89c1a5773b65ae8af90ac2f6cd8f",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/ProfileCatalog.kt",
+      "lite": "4ef7b960b16c165be676aa961c546fc803c5518a69450a27637eb2fc6d3015d8",
+      "advanced": "4ef7b960b16c165be676aa961c546fc803c5518a69450a27637eb2fc6d3015d8",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/ProfileDocument.kt",
+      "lite": "07317fb178b7e8e81f144ac40ab06db8508fc09498fd2b3bd73723b67f8ab122",
+      "advanced": "07317fb178b7e8e81f144ac40ab06db8508fc09498fd2b3bd73723b67f8ab122",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/ProfileManager.kt",
+      "lite": "0837e1eed3860299025c2f81cc8d488c33b6b27941bfae0cbec30de3121d09b7",
+      "advanced": "0837e1eed3860299025c2f81cc8d488c33b6b27941bfae0cbec30de3121d09b7",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/SystemDotProfile.kt",
+      "lite": "f012598ea5cef4b731f95a5f04bb94ac66d7b0cff435d49f5e5edff5c34ba964",
+      "advanced": "f012598ea5cef4b731f95a5f04bb94ac66d7b0cff435d49f5e5edff5c34ba964",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/UnboundMode.kt",
+      "lite": null,
+      "advanced": "d998c89de670e10b931193e352cad98c48a1282dea4284130283b66d9e567f09",
+      "relationship": "advanced_only"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/data/UpdateChannel.kt",
+      "lite": "68eb9a31ee33b289191757ce2dbf239ddaac508f37a5438a865cf398396cf342",
+      "advanced": "68eb9a31ee33b289191757ce2dbf239ddaac508f37a5438a865cf398396cf342",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/service/AdbDnsManager.kt",
+      "lite": "9a677c9cf2d7b3168e4481b908687e1d4e60277081f4e0ffc6597e8e92fc4ca4",
+      "advanced": "9a677c9cf2d7b3168e4481b908687e1d4e60277081f4e0ffc6597e8e92fc4ca4",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/service/AdbPairingManager.kt",
+      "lite": "4b02ac16af6290b4a901e6c565733e8b209a7c41aebd4151b0cefecc2e0f340c",
+      "advanced": "4b02ac16af6290b4a901e6c565733e8b209a7c41aebd4151b0cefecc2e0f340c",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/service/AntiDpiSession.kt",
+      "lite": null,
+      "advanced": "3b9a0762f5b0e46382ecb206bd3097a8510945bbfa9e6626ced1e7b88ac265a5",
+      "relationship": "advanced_only"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/service/AntiDpiWorkerService.kt",
+      "lite": null,
+      "advanced": "2bb9d56f36f67d2173b2e8d08d8f88e3feefadb38094329b8934a1c5a34605ed",
+      "relationship": "advanced_only"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/service/BootReceiver.kt",
+      "lite": "a44c339a54e0bc3001f74c2728c5cb97a00e72753ecbe9bcee98d89682349bb2",
+      "advanced": "a44c339a54e0bc3001f74c2728c5cb97a00e72753ecbe9bcee98d89682349bb2",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/service/DnsVpnService.kt",
+      "lite": "c3225dba95603b21c20ddbf55f0a6560e86402227c00b8bef3812adf2eea9d60",
+      "advanced": "9e7dfa54a4b53be8aee8ae2dd9e507404c05cc4145e7c2e8e8ff82c7ca7b43f4",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/service/DoQClient.kt",
+      "lite": "fc958863128860c22bf594d1e152ad19fdbadfcd4f7992cfc93f21914218206e",
+      "advanced": "fc958863128860c22bf594d1e152ad19fdbadfcd4f7992cfc93f21914218206e",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/service/DotMonitorService.kt",
+      "lite": "98ca58e1d07124ea81c5d02e099d6f6b08c0e46eb5e0c61a0856e2dbd25ed019",
+      "advanced": "98ca58e1d07124ea81c5d02e099d6f6b08c0e46eb5e0c61a0856e2dbd25ed019",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/service/UnboundBackend.kt",
+      "lite": null,
+      "advanced": "fd65839c1475db4b967f265198eca39619883ce99e197c6ff216aec9d55e58c8",
+      "relationship": "advanced_only"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/service/UpdateManager.kt",
+      "lite": "7afb0f8e26b6dc19992659536eb6020f132218f21822ed40e56a2508d9bd6843",
+      "advanced": "7afb0f8e26b6dc19992659536eb6020f132218f21822ed40e56a2508d9bd6843",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/service/UpdateProgressUi.kt",
+      "lite": "12afafb9340958371b2a9c8acb992456bb3ddf35b55ed6fb6c9d85e7df7f7d29",
+      "advanced": "12afafb9340958371b2a9c8acb992456bb3ddf35b55ed6fb6c9d85e7df7f7d29",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/ui/AddProfileDialog.kt",
+      "lite": "99e106374fa7eacde4503ed2fe55b730b87e18e1ae0d547158fd03154d2540ee",
+      "advanced": "36859247859c1ad034065d3a6ccdd9b04137ec6fc29c231a385f048373181884",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/ui/DnsRewriteAdapter.kt",
+      "lite": "2b895be7d67d195584b3c5a90b0381e639e427b578c94556be64a7256cbf904c",
+      "advanced": "2b895be7d67d195584b3c5a90b0381e639e427b578c94556be64a7256cbf904c",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/ui/ProviderAdapter.kt",
+      "lite": "e3fe7848e191c0ec8395e98c08e6bc75407b8195bcd1219661ca8107a00ff142",
+      "advanced": "e3fe7848e191c0ec8395e98c08e6bc75407b8195bcd1219661ca8107a00ff142",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/ui/ProviderLayoutManager.kt",
+      "lite": "d5a58728b5af810d1eb4de276436dec6c938990d27907e513e1bbfe52fdd8947",
+      "advanced": "d5a58728b5af810d1eb4de276436dec6c938990d27907e513e1bbfe52fdd8947",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/AntiDpiPackets.kt",
+      "lite": null,
+      "advanced": "d4b8d5e5ea371f6007c1ab35e38d139b02041d3b4b06e362a20686631ee612ba",
+      "relationship": "advanced_only"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/BlockingAuthoritiesManager.kt",
+      "lite": "2d67ecc14d22c3ecdde1bb3d72d004c42923fed4dee20c56a4c7b5d3035fbf7f",
+      "advanced": "2d67ecc14d22c3ecdde1bb3d72d004c42923fed4dee20c56a4c7b5d3035fbf7f",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/BootstrapAddresses.kt",
+      "lite": "b5833ebb6a53f260604d71161d208eb9bd652778139425ca3f3fcf85597f0acd",
+      "advanced": "b5833ebb6a53f260604d71161d208eb9bd652778139425ca3f3fcf85597f0acd",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/DnsColors.kt",
+      "lite": "dd56c5b8ae243a3d94a5fef0baa9d0c47ac1e5e7ca782be670adaf503a076907",
+      "advanced": "c122b1fc0a674574b4eed9ab0eaef9682a9b1da066e558fac08b2c3b1874a3f8",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/DnsLeakTester.kt",
+      "lite": "bb57dc9696022c1618be613c38a7ecf12943f6212d88b9be8790e8739327e37c",
+      "advanced": "bb57dc9696022c1618be613c38a7ecf12943f6212d88b9be8790e8739327e37c",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/DnsMessages.kt",
+      "lite": "69f10852d4a2e32fa0f53e6aca3c062eff271372fbfa361d6ff44dc585514e37",
+      "advanced": "69f10852d4a2e32fa0f53e6aca3c062eff271372fbfa361d6ff44dc585514e37",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/DnsTester.kt",
+      "lite": "63d222b5a3c8c991239a9f7d933f7175e539b9502e92b330ffa835dbeb08aa02",
+      "advanced": "63d222b5a3c8c991239a9f7d933f7175e539b9502e92b330ffa835dbeb08aa02",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/DnsWire.kt",
+      "lite": "8f36e28e71a28ee39d6044316a40a5c5c3e7a639f0477dec66198caf6f65e915",
+      "advanced": "8f36e28e71a28ee39d6044316a40a5c5c3e7a639f0477dec66198caf6f65e915",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/EncryptedSharer.kt",
+      "lite": "2084d67ebd2da37c9bd4b1f6c39e2839950a6a30a0eaf7afde78e51573bf3d31",
+      "advanced": "2084d67ebd2da37c9bd4b1f6c39e2839950a6a30a0eaf7afde78e51573bf3d31",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/Http.kt",
+      "lite": "b8b19b716911c88dd002ce8c80bcb6b098885456d0d8478249a4df7db5c8afb4",
+      "advanced": "b8b19b716911c88dd002ce8c80bcb6b098885456d0d8478249a4df7db5c8afb4",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/LocalNetworkInfo.kt",
+      "lite": "3f80ecca3bfb3ec34a4aff8ecfa83178756c968fa8695a0e039d0fcea273f03c",
+      "advanced": "3f80ecca3bfb3ec34a4aff8ecfa83178756c968fa8695a0e039d0fcea273f03c",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/LocaleHelper.kt",
+      "lite": "0717c68899e7137ba61ae052cab3d6eef10ae3e440ea9ec95d03908d0c97616e",
+      "advanced": "0717c68899e7137ba61ae052cab3d6eef10ae3e440ea9ec95d03908d0c97616e",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/LogRedact.kt",
+      "lite": "2cf5b2fa1ab704f7d449df5be4d554f9c41d6e517a5444b08d5cb42183540e62",
+      "advanced": "a565dea00037efe043df088bd3d85696c0317b8c03cb786c9163ed32243539fd",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/PhysicalDnsBootstrap.kt",
+      "lite": "55ff9a3005ad8074153adc18ca343d8ce3e18d856abfdc981a63c65eb1b40157",
+      "advanced": "55ff9a3005ad8074153adc18ca343d8ce3e18d856abfdc981a63c65eb1b40157",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/PrivateDnsGuard.kt",
+      "lite": "87d350c4c9117e22e4c25dd0549bafbf53efc7665beb552a365c2a4185096da6",
+      "advanced": "87d350c4c9117e22e4c25dd0549bafbf53efc7665beb552a365c2a4185096da6",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/ProfileValidation.kt",
+      "lite": "c45247e340fec77433030730a08fa9d57a27c49dc5dc325c7d20a3d86690a311",
+      "advanced": "6152d290758c78118ae41ea9dad2c52ac92048bca3c1bd3fb28953e369e9b832",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/SecureReportBuilder.kt",
+      "lite": "cc908722ebc9f0ab4179a1358c4d59a6a94c6278848d144b04943e0e13c48b38",
+      "advanced": "cc908722ebc9f0ab4179a1358c4d59a6a94c6278848d144b04943e0e13c48b38",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/ShareClipboard.kt",
+      "lite": "7b65e7462086b82cd3df3fc42a907df35dca28e709fcb158dae5eafa8e939ab9",
+      "advanced": "7b65e7462086b82cd3df3fc42a907df35dca28e709fcb158dae5eafa8e939ab9",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/ShareLinks.kt",
+      "lite": "aed782839701defde86abf23a6fdea7b59b56dd2d713f4ed3663e68877e6d7e9",
+      "advanced": "aed782839701defde86abf23a6fdea7b59b56dd2d713f4ed3663e68877e6d7e9",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/SharePassword.kt",
+      "lite": "b4b4408fee10db97737eb52a7c2276264ac3d1ff79db455a2093940833bc3d75",
+      "advanced": "b4b4408fee10db97737eb52a7c2276264ac3d1ff79db455a2093940833bc3d75",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/SpeedTester.kt",
+      "lite": "dfd87f0de1604b31bb9194e7ff5d261e2722663f83d8147a88ae05b1a22e36e2",
+      "advanced": "dfd87f0de1604b31bb9194e7ff5d261e2722663f83d8147a88ae05b1a22e36e2",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/StableApkStorage.kt",
+      "lite": "0151a20ee2a61b2ac9064bcc1ae1f5eaeae747371b66e298115873329ff25bc2",
+      "advanced": "0151a20ee2a61b2ac9064bcc1ae1f5eaeae747371b66e298115873329ff25bc2",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/Theme.kt",
+      "lite": "0e5d1ff8c25d0e33125034959b28735f573b13c3485149d64e7170312012f7f4",
+      "advanced": "0e5d1ff8c25d0e33125034959b28735f573b13c3485149d64e7170312012f7f4",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/TlsTrust.kt",
+      "lite": "815a0e7719047a3f1750e8617fb9966d53d77151a83224fe3b4647784debe6d6",
+      "advanced": "815a0e7719047a3f1750e8617fb9966d53d77151a83224fe3b4647784debe6d6",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/TvDialog.kt",
+      "lite": "4043de43a7bee2f228cb663f2b35bab4bd3e2254ec9f3f28c98834d5dc2c5b8a",
+      "advanced": "4043de43a7bee2f228cb663f2b35bab4bd3e2254ec9f3f28c98834d5dc2c5b8a",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/UrlBlockingTester.kt",
+      "lite": "9f7d879811663e0fce2b0589559ccd92a3ccd963deafa9a46f92918fc9eb772b",
+      "advanced": "9f7d879811663e0fce2b0589559ccd92a3ccd963deafa9a46f92918fc9eb772b",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/app/perfectdnsmanager/util/WhoamiClients.kt",
+      "lite": "d53dd8a08913575c49ef4a0cfc157afec348feb4da778e86bc21dd2c42d30493",
+      "advanced": "d53dd8a08913575c49ef4a0cfc157afec348feb4da778e86bc21dd2c42d30493",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/com/cgutman/adblib/AdbBase64.java",
+      "lite": "91950a8cc5aca4d71643fa7a8039a2570906cdf0cdaa49bd11da424d8781fc2c",
+      "advanced": "91950a8cc5aca4d71643fa7a8039a2570906cdf0cdaa49bd11da424d8781fc2c",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/com/cgutman/adblib/AdbConnection.java",
+      "lite": "8a1f21a15d53dc9a59ce3de5a886e2eda6fcfb84a8b42c3513498a9cb75f2042",
+      "advanced": "8a1f21a15d53dc9a59ce3de5a886e2eda6fcfb84a8b42c3513498a9cb75f2042",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/com/cgutman/adblib/AdbCrypto.java",
+      "lite": "d839144d9daa6e8a6e8e3ea6a1fa2ae31f605bebea6658aa8e505277095e2ab2",
+      "advanced": "d839144d9daa6e8a6e8e3ea6a1fa2ae31f605bebea6658aa8e505277095e2ab2",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/com/cgutman/adblib/AdbProtocol.java",
+      "lite": "cea4582c75deab499195720fd578f8c6cba2a4efbff72e7f964e1ae6fdc3acf7",
+      "advanced": "cea4582c75deab499195720fd578f8c6cba2a4efbff72e7f964e1ae6fdc3acf7",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/com/cgutman/adblib/AdbStream.java",
+      "lite": "5726659506695901a9fb13fae5e98220241ac78e9927d07e9b2e4b0656872e61",
+      "advanced": "5726659506695901a9fb13fae5e98220241ac78e9927d07e9b2e4b0656872e61",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/moe/shizuku/manager/adb/AdbClient.kt",
+      "lite": "a83c6689d938dc6d1099b583aff713458b5e7488b9420369ac546e488ede9603",
+      "advanced": "a83c6689d938dc6d1099b583aff713458b5e7488b9420369ac546e488ede9603",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/moe/shizuku/manager/adb/AdbException.kt",
+      "lite": "aa01291d48f4d4c4c1d479aa806bda55d7060141dc70419f80f3550fba7fba54",
+      "advanced": "aa01291d48f4d4c4c1d479aa806bda55d7060141dc70419f80f3550fba7fba54",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/moe/shizuku/manager/adb/AdbKey.kt",
+      "lite": "bab2dc6f5550606fa13afccbe9255208e6268ada403855f0c6e70244401dab5f",
+      "advanced": "bab2dc6f5550606fa13afccbe9255208e6268ada403855f0c6e70244401dab5f",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/moe/shizuku/manager/adb/AdbMdns.kt",
+      "lite": "f53d9b6f692016b4665d6d3a87a57e3df7d74374f3c6cbca4ec1fb46b118bbdd",
+      "advanced": "f53d9b6f692016b4665d6d3a87a57e3df7d74374f3c6cbca4ec1fb46b118bbdd",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/moe/shizuku/manager/adb/AdbMessage.kt",
+      "lite": "7382d421e6662e40755f40d4d70069631100f5c6dd221c387adf925b546b037f",
+      "advanced": "7382d421e6662e40755f40d4d70069631100f5c6dd221c387adf925b546b037f",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/moe/shizuku/manager/adb/AdbPairingClient.kt",
+      "lite": "310a4ccd7961c244cc370e5e55b22e8b0b22579f0794eda4dacee590ee99c8e7",
+      "advanced": "310a4ccd7961c244cc370e5e55b22e8b0b22579f0794eda4dacee590ee99c8e7",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/java/moe/shizuku/manager/adb/AdbProtocol.kt",
+      "lite": "0546cd8ad1e813d584ad94aa379db2157d191e87fc34336d0dc8fa3b7d02942d",
+      "advanced": "0546cd8ad1e813d584ad94aa379db2157d191e87fc34336d0dc8fa3b7d02942d",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/color/pdm_item_text.xml",
+      "lite": "3d9ada5c63c8d361adb285a1af6d972865981186a26f5f1fa23b68bdde036701",
+      "advanced": "3d9ada5c63c8d361adb285a1af6d972865981186a26f5f1fa23b68bdde036701",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/btn_blue_provider.xml",
+      "lite": "26d1ba1825b9c41bcf3385780cabd334a6babd882152dd63bbba639d351a5ff8",
+      "advanced": "26d1ba1825b9c41bcf3385780cabd334a6babd882152dd63bbba639d351a5ff8",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/btn_focus_foreground.xml",
+      "lite": "71cb56a093c72aff49ba6329c74cabe165c9f9ae74b7753a3cee12203316c77c",
+      "advanced": "71cb56a093c72aff49ba6329c74cabe165c9f9ae74b7753a3cee12203316c77c",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/btn_green_connect.xml",
+      "lite": "26d1ba1825b9c41bcf3385780cabd334a6babd882152dd63bbba639d351a5ff8",
+      "advanced": "26d1ba1825b9c41bcf3385780cabd334a6babd882152dd63bbba639d351a5ff8",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/edit_text_background.xml",
+      "lite": "f223de4cf6789287f96108450c057cf1231d563fa0248ca45d039af55065a348",
+      "advanced": "f223de4cf6789287f96108450c057cf1231d563fa0248ca45d039af55065a348",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/focusable_header_background.xml",
+      "lite": "bf548c2274a6cecb55e1a12085d07d5b20029da0f7d4562b64b2407d11d26d9f",
+      "advanced": "bf548c2274a6cecb55e1a12085d07d5b20029da0f7d4562b64b2407d11d26d9f",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/focusable_item_background.xml",
+      "lite": "92a7105fc4f0d52008372a147efeb11b94186ffc32ffab1dbaf858495b46b15a",
+      "advanced": "92a7105fc4f0d52008372a147efeb11b94186ffc32ffab1dbaf858495b46b15a",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/ic_dns_custom.xml",
+      "lite": "d90d68164d3703df41c5fe3366eb51ae0dea8f5de4af682ddda16ad11ae4ea53",
+      "advanced": "d90d68164d3703df41c5fe3366eb51ae0dea8f5de4af682ddda16ad11ae4ea53",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/ic_fdn.xml",
+      "lite": "b7ba8553e68a3dfddd83ff1471fc02f051057c8755578ea75bb0a8a0cc8dadac",
+      "advanced": "b7ba8553e68a3dfddd83ff1471fc02f051057c8755578ea75bb0a8a0cc8dadac",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/ic_ovh.xml",
+      "lite": "22d55c844e9f75afdf6ca0b4c44eb6657c72b421a5b58fab3cfd765784dd1df7",
+      "advanced": "22d55c844e9f75afdf6ca0b4c44eb6657c72b421a5b58fab3cfd765784dd1df7",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/ic_settings.xml",
+      "lite": "afcb5c2c8c90323a6ecbab486ecbcdee3adb44ebd29473abb001e352b8d4d932",
+      "advanced": "afcb5c2c8c90323a6ecbab486ecbcdee3adb44ebd29473abb001e352b8d4d932",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/pdm_btn_danger.xml",
+      "lite": "00628e482a0f09d9993f8955ce6543468f1276e6de6fc120e1d35e72ac0adf3d",
+      "advanced": "00628e482a0f09d9993f8955ce6543468f1276e6de6fc120e1d35e72ac0adf3d",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/pdm_btn_ghost.xml",
+      "lite": "723387cf36105272d0bdc6cee4c7971bcb0ed6a8e8282bc94846c1bd559eea83",
+      "advanced": "723387cf36105272d0bdc6cee4c7971bcb0ed6a8e8282bc94846c1bd559eea83",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/pdm_btn_info.xml",
+      "lite": "f8a26cfdf56f5fe05432e571ffe3d29b88cf38e2e0a680ee5150acdac9b8b7e9",
+      "advanced": "f8a26cfdf56f5fe05432e571ffe3d29b88cf38e2e0a680ee5150acdac9b8b7e9",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/pdm_btn_primary.xml",
+      "lite": "26d1ba1825b9c41bcf3385780cabd334a6babd882152dd63bbba639d351a5ff8",
+      "advanced": "26d1ba1825b9c41bcf3385780cabd334a6babd882152dd63bbba639d351a5ff8",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/pdm_btn_secondary.xml",
+      "lite": "3ce11d60c440abcc59d14c45219c6971678d966bb76b92c0ba4e2dd3703aca99",
+      "advanced": "3ce11d60c440abcc59d14c45219c6971678d966bb76b92c0ba4e2dd3703aca99",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/pdm_btn_support.xml",
+      "lite": "9fdb4244cda380a2781d3390d1b1e367be6069a57c3837c89019ee916a944dd8",
+      "advanced": "9fdb4244cda380a2781d3390d1b1e367be6069a57c3837c89019ee916a944dd8",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/pdm_card_bg.xml",
+      "lite": "cdf123c232737ea66cf9c0f5d1b987d4bd01102c5636dd9896f9d901ef181998",
+      "advanced": "cdf123c232737ea66cf9c0f5d1b987d4bd01102c5636dd9896f9d901ef181998",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/pdm_dialog_bg.xml",
+      "lite": "df34ededc2eb722852a301fa2813d0eec361eef74a7e784540d3dee585685bf2",
+      "advanced": "df34ededc2eb722852a301fa2813d0eec361eef74a7e784540d3dee585685bf2",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/pdm_focus_ring.xml",
+      "lite": "4fd6752cee19f95cf27d55bf9bc82e1a2f5162e6e8205da6159c42f8e63cd6af",
+      "advanced": "4fd6752cee19f95cf27d55bf9bc82e1a2f5162e6e8205da6159c42f8e63cd6af",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/drawable/pdm_section_card.xml",
+      "lite": "2e7d3b3423be32ab9ebf3e023bb49415c43cb52ed25bf97adb2babc822c2e395",
+      "advanced": "2e7d3b3423be32ab9ebf3e023bb49415c43cb52ed25bf97adb2babc822c2e395",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/layout/activity_dns_prefilter.xml",
+      "lite": null,
+      "advanced": "38df117c4d7ce5b7081a99520c35fbc9f242da55404c79b77588b710c12366af",
+      "relationship": "advanced_only"
+    },
+    {
+      "path": "app/src/main/res/layout/activity_dns_provider_detail.xml",
+      "lite": "baf29374ed1ef3b074172ed4d4aed5644462ea4061fb1b4df86640a200951610",
+      "advanced": "baf29374ed1ef3b074172ed4d4aed5644462ea4061fb1b4df86640a200951610",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/layout/activity_dns_selection.xml",
+      "lite": "98c849db8581ab37cccbe59dc70c6da6d0f4ceda090c0b3ec478800026f4c2fb",
+      "advanced": "98c849db8581ab37cccbe59dc70c6da6d0f4ceda090c0b3ec478800026f4c2fb",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/layout/activity_dns_speedtest.xml",
+      "lite": "3434ad5356a8aad73943248116f1b454b4b44fbabce436b9a3803a7030a5070c",
+      "advanced": "3434ad5356a8aad73943248116f1b454b4b44fbabce436b9a3803a7030a5070c",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/layout/activity_howto.xml",
+      "lite": "b18a8786144181e1dd53c9a8f974c5b5610e6bd06f72068e5949c865101832e2",
+      "advanced": "b18a8786144181e1dd53c9a8f974c5b5610e6bd06f72068e5949c865101832e2",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/layout/activity_language_selection.xml",
+      "lite": "75fe28b85b3a83968a8f3d84de0d181818f29cf1c1986dc0ca2ba1acdc74ee07",
+      "advanced": "75fe28b85b3a83968a8f3d84de0d181818f29cf1c1986dc0ca2ba1acdc74ee07",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/layout/activity_main.xml",
+      "lite": "d4b749488019ea9acf74702897634a04fb60ae6a9dae0370edb51f98d7ee1e44",
+      "advanced": "d4b749488019ea9acf74702897634a04fb60ae6a9dae0370edb51f98d7ee1e44",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/layout/activity_settings.xml",
+      "lite": "f0ab2995b39618607097c940743c3e4d429681630b300b7d80ac703e520d7330",
+      "advanced": "ba34f969325221f95a205600c8f83a94ed259416bdcd28e2156301b5d57eca13",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/layout/activity_support.xml",
+      "lite": "fd0b738985645c8414b3783e8e6e19e13c7e4bb76a1641d6d3294e1fdc4c15bd",
+      "advanced": "fd0b738985645c8414b3783e8e6e19e13c7e4bb76a1641d6d3294e1fdc4c15bd",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/layout/dialog_add_profile.xml",
+      "lite": "ab929a83a43aa85cdc63be867be992288e8fd991fa1e176b64d9c8453a8a91ee",
+      "advanced": "934fe0a9775fe83ca8b89bb47420ae687a41d73ad03563ca6437b99c7336d7dc",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/layout/item_dns_category_header.xml",
+      "lite": "54004618dc973bcb520656ee189d9bf34d5997102f768e88d77bbbacb748a6ad",
+      "advanced": "54004618dc973bcb520656ee189d9bf34d5997102f768e88d77bbbacb748a6ad",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/layout/item_dns_profile_detail.xml",
+      "lite": "672a126448b4c46c95dc042c5b385efb6f933a617d17455424b85e5cfb0a187f",
+      "advanced": "672a126448b4c46c95dc042c5b385efb6f933a617d17455424b85e5cfb0a187f",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/layout/item_dns_rewrite_rule.xml",
+      "lite": "b76507062b6350f012a2c763eca7f7a9f23212494e982ba34c7330fdc7c8cd1d",
+      "advanced": "b76507062b6350f012a2c763eca7f7a9f23212494e982ba34c7330fdc7c8cd1d",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/layout/item_profile.xml",
+      "lite": "4cf022b9fefb0ed3b93a21da301a50cbdad4d7251dfb7401723094e3d7050f48",
+      "advanced": "4cf022b9fefb0ed3b93a21da301a50cbdad4d7251dfb7401723094e3d7050f48",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/layout-television/activity_main.xml",
+      "lite": "a756ebe97eeda9981f0f0a161fc40fa98e94064b8843cbaee51f037f0cc12c14",
+      "advanced": "a756ebe97eeda9981f0f0a161fc40fa98e94064b8843cbaee51f037f0cc12c14",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "lite": "2a0862c77470ea46a0afe4438a91220f6394353673d80160005b8f51dbf9e79f",
+      "advanced": "2a0862c77470ea46a0afe4438a91220f6394353673d80160005b8f51dbf9e79f",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+      "lite": "2a0862c77470ea46a0afe4438a91220f6394353673d80160005b8f51dbf9e79f",
+      "advanced": "2a0862c77470ea46a0afe4438a91220f6394353673d80160005b8f51dbf9e79f",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values/bools.xml",
+      "lite": "1d71afb77360d8419a6531711cb527e1526a88caab37c6c890c4972d7776f025",
+      "advanced": "1d71afb77360d8419a6531711cb527e1526a88caab37c6c890c4972d7776f025",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values/colors.xml",
+      "lite": "6d98d7a8f48e78717ff8677dc7752eaa6b294fcae9e614b2c1722cd570557935",
+      "advanced": "6d98d7a8f48e78717ff8677dc7752eaa6b294fcae9e614b2c1722cd570557935",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values/design_strings.xml",
+      "lite": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "advanced": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values/strings.xml",
+      "lite": "9904b29c7cc9bf431e3833b23676b8077d6048e6baa53865bb44afca97f3fd47",
+      "advanced": "9f04eb0f717e115bcfb4b686ac1e5b0250306c757718474cceec990880264cf5",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/values/themes.xml",
+      "lite": "0fa6505608256d7243a631665f1d5270f1c99684903c97a9b43a8f1626cc37c8",
+      "advanced": "0fa6505608256d7243a631665f1d5270f1c99684903c97a9b43a8f1626cc37c8",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-ar/design_strings.xml",
+      "lite": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "advanced": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-ar/strings.xml",
+      "lite": "1e731d4c499a040d928f89baa0d05e2a5c38ea01cf372aaaadc383f066898b85",
+      "advanced": "ab8db378b3751f662cf47e5f822147a4d4c3d05d7da390b8cc57573f002b2623",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/values-bn/design_strings.xml",
+      "lite": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "advanced": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-bn/strings.xml",
+      "lite": "0c487b8531f114988a3ed3e22fa53910bb85875d22a4863eede65b04dfda3f37",
+      "advanced": "8859b243d0de187c80a4d9618fce17b0aaaf7733a32d5576b9a0686b2fe6fb40",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/values-de/design_strings.xml",
+      "lite": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "advanced": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-de/strings.xml",
+      "lite": "01c7be00f4544f3f7037ca20c8bf153fd73a6ba8ebab0137365cb2700349afd1",
+      "advanced": "cd323b47e03535322729ac5465720df23cc3166c6522b37cc684f9378cb4bf67",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/values-en/design_strings.xml",
+      "lite": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "advanced": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-en/strings.xml",
+      "lite": "3ecd4292c9b0f00322fbe15d0609b9ccce55d11430c1cf15b6dcac71b26a012b",
+      "advanced": "99ddd7c5714d10e262ee6deb56c405095e0bbfca7707d8f0d3c0a09c1c33cdd0",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/values-es/design_strings.xml",
+      "lite": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "advanced": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-es/strings.xml",
+      "lite": "1bda1b19b32e39782b1878a9ee532b25c180be6a97c71f7d8b6da84417213673",
+      "advanced": "fdd5ea9792fc1707fd77baced357950861437c42c4e91f1ad53879f2bfd2c213",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/values-hi/design_strings.xml",
+      "lite": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "advanced": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-hi/strings.xml",
+      "lite": "5ea92af33a8e511bd21e15897d20c380256198e160fbdb27d1a2e6dc04bf1576",
+      "advanced": "43c81b7a3219913deeb40c2db80409f14beb3e191d5e453d930b4cfe8712d9fe",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/values-it/design_strings.xml",
+      "lite": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "advanced": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-it/strings.xml",
+      "lite": "4ab38b95fd4d71fa0b4d364dbc139e5f77b96f01b7e55316bb0cd9a1c910d44d",
+      "advanced": "c28587fc9444b65784dd8a45369ab058fdb061163e32612228fca6e844db3260",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/values-ja/design_strings.xml",
+      "lite": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "advanced": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-ja/strings.xml",
+      "lite": "451b3deb013867717b9a623d3de0f2e06ab0478902c261cfbd4f112ad8134900",
+      "advanced": "cb7639c777c2bc6297599eab166a4585ea8d80e34b5b9a61d13d56541c743d00",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/values-night/bools.xml",
+      "lite": "381d5171986212e9112dfc9ee29d2bbc5787600e29f3b94789d9c034243604e7",
+      "advanced": "381d5171986212e9112dfc9ee29d2bbc5787600e29f3b94789d9c034243604e7",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-night/colors.xml",
+      "lite": "d4e4fd2b620d44cddc8ac86fa6be1eb9dc49f8e190d07d008b642b0550d19cf7",
+      "advanced": "d4e4fd2b620d44cddc8ac86fa6be1eb9dc49f8e190d07d008b642b0550d19cf7",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-pt-rBR/design_strings.xml",
+      "lite": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "advanced": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-pt-rBR/strings.xml",
+      "lite": "086c854dc9cd61236927077f3456025ad2693e02f04104435a80189e6881c612",
+      "advanced": "5a5d9196670ce0a31b5459e0ac468bfd29b948a48a7b51bf759f6ac908089da9",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/values-ru/design_strings.xml",
+      "lite": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "advanced": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-ru/strings.xml",
+      "lite": "815921e35f1df9172a69265016ccdb23df94f091541ef0592e890091b34ddca9",
+      "advanced": "c143de515bb5700c30c91bcc7adb860d2fce29ae5bef4e76a594e1ac73e08d4f",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/values-zh-rCN/design_strings.xml",
+      "lite": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "advanced": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/values-zh-rCN/strings.xml",
+      "lite": "ce50eb3264d5cc93c3b66e656dcdd3f4e0cb8502405be9f992b016a1250b2f90",
+      "advanced": "ac73956f8fe061231cec4c63172c1756d2d58219dc6364fe10026a5cfb511391",
+      "relationship": "different"
+    },
+    {
+      "path": "app/src/main/res/xml/backup_rules.xml",
+      "lite": "2c521a3ecdd9e7828cce0a200f9cb17b04e1920895c3767c5f25d2cd922d3120",
+      "advanced": "2c521a3ecdd9e7828cce0a200f9cb17b04e1920895c3767c5f25d2cd922d3120",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/xml/data_extraction_rules.xml",
+      "lite": "0ffb1ec80602b6c264afd2418806eb308fc695ca0199d0f05f894d23d9f915ac",
+      "advanced": "0ffb1ec80602b6c264afd2418806eb308fc695ca0199d0f05f894d23d9f915ac",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/xml/file_paths.xml",
+      "lite": "50f3064bbd91940785802d25438a6bd337511da5816cdcd84be3191c0592a8a6",
+      "advanced": "50f3064bbd91940785802d25438a6bd337511da5816cdcd84be3191c0592a8a6",
+      "relationship": "identical"
+    },
+    {
+      "path": "app/src/main/res/xml/network_security_config.xml",
+      "lite": "7d48fb7b8479e9411a93a12b008d34a0622414c274e896478c526f9235679e48",
+      "advanced": "7d48fb7b8479e9411a93a12b008d34a0622414c274e896478c526f9235679e48",
+      "relationship": "identical"
+    }
+  ]
+}

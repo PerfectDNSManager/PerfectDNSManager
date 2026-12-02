@@ -44,6 +44,8 @@
         android:theme="@style/Theme.PerfectDNSChanger"
         tools:targetApi="31">
 
+        <meta-data android:name="app.perfectdnsmanager.EDITION" android:value="${pdmEdition}" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

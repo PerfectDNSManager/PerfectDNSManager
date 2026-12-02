@@ -10,6 +10,15 @@ class ConfigValidationTest {
     private fun reject(json: String) {
         try { ConfigValidation.parse(json); fail("accepted invalid input") } catch (_: IllegalArgumentException) {}
     }
+    @Test fun importsCommonSettingsFromAdvancedWithoutEnablingItsFeatures() {
+        val root = ConfigValidation.parse("""{"settings":{"disable_ipv6":false,"show_unbound_dns":true,"antidpi_enabled":true},"profiles":[{"id":99,"isCustom":true,"providerName":"Unbound","name":"Recursive","type":"UNBOUND","primary":"unbound://recursive"}]}""")
+        assertEquals(setOf("disable_ipv6"), root.getAsJsonObject("settings").keySet())
+        assertFalse(root.getAsJsonObject("settings").get("disable_ipv6").asBoolean)
+        assertEquals(1, root.get(ConfigValidation.REJECTED_PROFILES_KEY).asInt)
+        assertEquals(0, root.getAsJsonArray("profiles").size())
+        reject("""{"settings":{"antidpi_enabled":"true"}}""")
+        reject("""{"settings":{"unknown_feature":true}}""")
+    }
     @Test fun rejectsNullRulesAndWrongShapes() {
         reject("""{"rewriteRules":[null]}""")
         reject("""{"rewriteRules":[{"id":{},"fromDomain":"a.example","toDomain":"b.example","isEnabled":true}]}""")

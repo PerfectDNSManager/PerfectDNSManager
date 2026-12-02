@@ -85,6 +85,11 @@ open class MainActivity : AppCompatActivity() {
     private lateinit var prefs: SharedPreferences
 
     private var selectedProfile: DnsProfile? = null
+        set(value) {
+            // Stored Gson models may contain null enums after an edition change.
+            // Keep the original preference for recovery, never render/activate it.
+            field = value?.takeIf(app.perfectdnsmanager.util.ProfileValidation::isUsable)
+        }
     private var pendingVpnProfile: DnsProfile? = null
     private var isActive = false
     private var isActivating = false
@@ -1289,6 +1294,7 @@ open class MainActivity : AppCompatActivity() {
     }
 
     private fun applyDnsViaVpn(profile: DnsProfile) {
+        if (!app.perfectdnsmanager.util.ProfileValidation.isUsable(profile)) return
         // Le Private DNS strict d'Android ne peut PAS cohabiter avec le VPN
         // DoH/DoQ : le résolveur système resterait en DoT (le profil choisi
         // serait ignoré) et, si le serveur DoT devient injoignable une fois le
