@@ -191,6 +191,7 @@
                 android:layout_height="wrap_content"
                 android:textColor="@color/pdm_text_secondary"
                 android:textSize="13sp"
+                android:id="@+id/tvFirestickInstructions"
                 android:text="@string/howto_firestick_desc"/>
         </LinearLayout>
 

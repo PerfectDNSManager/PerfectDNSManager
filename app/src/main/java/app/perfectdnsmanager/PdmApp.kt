@@ -40,7 +40,7 @@ class PdmApp : Application() {
                 "dark"
             }
             applyThemeMode(mode)
-            app.perfectdnsmanager.data.UpdateChannel.initialize(prefs, isBetaBuild())
+            prefs.edit().remove("beta_updates_enabled").remove("beta_channel_forced").apply()
 
         } catch (_: Throwable) {
             // Never crash startup on theme init
@@ -48,8 +48,8 @@ class PdmApp : Application() {
     }
 
     companion object {
-        /** True si VERSION_NAME contient un suffixe pré-release (ex: 1.1.0-beta.50). */
-        fun isBetaBuild(): Boolean = BuildConfig.VERSION_NAME.contains('-')
+        /** True pour le package bêta, indépendamment du suffixe Debug local. */
+        fun isBetaBuild(): Boolean = BuildConfig.PDM_CHANNEL == "beta"
 
         fun applyThemeMode(mode: String) {
             AppCompatDelegate.setDefaultNightMode(

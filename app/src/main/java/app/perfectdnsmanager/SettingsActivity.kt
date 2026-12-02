@@ -48,47 +48,6 @@ class SettingsActivity : AppCompatActivity() {
     private var tvPermissionStatus: TextView? = null
     private var btnSelfGrant: Button? = null
 
-    private var pendingStableApkName: String? = null
-    private val stableStoragePermission = registerForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) persistStableApk() else {
-            pendingStableApkName?.let { java.io.File(java.io.File(cacheDir, "updates"), it).delete() }
-            pendingStableApkName = null
-            Toast.makeText(this, R.string.update_download_error, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun persistStableApk() {
-        val name = pendingStableApkName ?: return
-        pendingStableApkName = null
-        if (name != java.io.File(name).name) return
-        val file = java.io.File(java.io.File(cacheDir, "updates"), name)
-        lifecycleScope.launch {
-            val saved = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                try { app.perfectdnsmanager.util.StableApkStorage.save(this@SettingsActivity, file); true }
-                catch (_: Exception) { false }
-                finally { file.delete() }
-            }
-            if (saved) AlertDialog.Builder(this@SettingsActivity)
-                .setTitle(R.string.return_stable_title)
-                .setMessage(getString(R.string.return_stable_saved) + "\n\nDownloads/PerfectDNSManager")
-                .setPositiveButton(R.string.private_dns_open_settings) { _, _ ->
-                    try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        android.net.Uri.parse("package:$packageName"))) }
-                    catch (_: android.content.ActivityNotFoundException) {
-                        Toast.makeText(this@SettingsActivity, R.string.return_stable_saved, Toast.LENGTH_LONG).show()
-                    }
-                }.setNegativeButton(android.R.string.ok, null).show()
-            else Toast.makeText(this@SettingsActivity, R.string.update_download_error, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        outState.putString("stable_apk_name", pendingStableApkName)
-        super.onSaveInstanceState(outState)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
@@ -106,33 +65,26 @@ class SettingsActivity : AppCompatActivity() {
         rowAutoReconnect.setOnClickListener { switchAutoReconnect.toggle() }
         rowDisableIpv6.setOnClickListener { switchDisableIpv6.toggle() }
 
-        val rowBetaUpdates: LinearLayout = findViewById(R.id.rowBetaUpdates)
-        val switchBetaUpdates: SwitchCompat = findViewById(R.id.switchBetaUpdates)
-        switchBetaUpdates.isChecked = prefs.getBoolean("beta_updates_enabled", false)
-        rowBetaUpdates.setOnClickListener { switchBetaUpdates.toggle() }
-        switchBetaUpdates.setOnCheckedChangeListener { _, checked ->
-            prefs.edit().putBoolean("beta_updates_enabled", checked).remove("beta_channel_forced").apply()
-        }
-        pendingStableApkName = savedInstanceState?.getString("stable_apk_name")
-        findViewById<Button>(R.id.btnReturnStable).apply {
-            visibility = if (PdmApp.isBetaBuild()) View.VISIBLE else View.GONE
-            setOnClickListener {
-                AlertDialog.Builder(this@SettingsActivity)
-                    .setTitle(R.string.return_stable_title)
-                    .setMessage(R.string.return_stable_explanation)
-                    .setNeutralButton(R.string.export_button) { _, _ -> switchBetaUpdates.isChecked = false; exportConfiguration() }
-                    .setNegativeButton(R.string.cancel, null)
-                    .setPositiveButton(R.string.download_button) { _, _ ->
-                        switchBetaUpdates.isChecked = false
-                        app.perfectdnsmanager.service.UpdateManager(this@SettingsActivity).returnToStable { file ->
-                            if (isFinishing || isDestroyed) { file.delete(); return@returnToStable }
-                            pendingStableApkName = file.name
-                            if (Build.VERSION.SDK_INT <= 28 && androidx.core.content.ContextCompat.checkSelfPermission(
-                                    this@SettingsActivity, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                                stableStoragePermission.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                            } else persistStableApk()
-                        }
-                    }.show()
+        val currentVariant = app.perfectdnsmanager.data.AppVariant(BuildConfig.PDM_EDITION, BuildConfig.PDM_CHANNEL)
+        listOf(
+            R.id.btnInstallLiteStable to app.perfectdnsmanager.data.AppVariant("lite", "stable"),
+            R.id.btnInstallLiteBeta to app.perfectdnsmanager.data.AppVariant("lite", "beta"),
+            R.id.btnInstallAdvancedStable to app.perfectdnsmanager.data.AppVariant("advanced", "stable"),
+            R.id.btnInstallAdvancedBeta to app.perfectdnsmanager.data.AppVariant("advanced", "beta")
+        ).forEach { (id, variant) ->
+            findViewById<Button>(id).apply {
+                if (variant == currentVariant) {
+                    text = getString(R.string.variant_current, text)
+                    isEnabled = false
+                } else setOnClickListener {
+                    AlertDialog.Builder(this@SettingsActivity)
+                        .setTitle(text)
+                        .setMessage(R.string.variant_install_explanation)
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.download_button) { _, _ ->
+                            app.perfectdnsmanager.service.UpdateManager(this@SettingsActivity).installVariant(variant)
+                        }.show()
+                }
             }
         }
 
@@ -490,8 +442,11 @@ class SettingsActivity : AppCompatActivity() {
                 scrollBeforeAboutExpand = settingsScroll.scrollY
                 layoutAbout.visibility = View.VISIBLE
                 tvAboutArrow.text = "▼"
+                updateFocusChain()
                 settingsScroll.post {
-                    settingsScroll.smoothScrollTo(0, settingsScroll.getChildAt(0).bottom)
+                    listOf(R.id.btnInstallLiteStable, R.id.btnInstallLiteBeta,
+                        R.id.btnInstallAdvancedStable, R.id.btnInstallAdvancedBeta)
+                        .map { findViewById<Button>(it) }.first { it.isEnabled }.requestFocus()
                 }
             } else {
                 // Collapsing : remonter là où on était avant le déploiement.
@@ -555,6 +510,14 @@ class SettingsActivity : AppCompatActivity() {
         btnSupport.nextFocusUpId = if (importOpen) btnResetApp.id else rowImportExport.id
         btnSupport.nextFocusDownId = rowAbout.id
         rowAbout.nextFocusUpId = btnSupport.id
+        val variants = listOf(R.id.btnInstallLiteStable, R.id.btnInstallLiteBeta,
+            R.id.btnInstallAdvancedStable, R.id.btnInstallAdvancedBeta, R.id.btnCheckForUpdate)
+            .map { findViewById<Button>(it) }.filter { it.isEnabled }
+        rowAbout.nextFocusDownId = variants.first().id
+        variants.forEachIndexed { index, button ->
+            button.nextFocusUpId = if (index == 0) rowAbout.id else variants[index - 1].id
+            if (index < variants.lastIndex) button.nextFocusDownId = variants[index + 1].id
+        }
     }
 
     // ── Split tunneling (bypass VPN per-app) ─────────────────────

@@ -1,6 +1,4 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager Advanced</string>
-
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
     <string name="add_new_profile">➕ 新規プロファイル</string>
@@ -605,4 +603,12 @@
     <string name="antidpi_title">ローカルのアンチDPI（ベータ）</string>
     <string name="antidpi_help">ByeDPIを使用する実験的な機能です。PDMのVPNプロファイルで他のアプリの通信を処理し、選択したDNSと事前フィルターを維持します。Android/ADBのDoTでは動作しません。IPアドレスを隠したり通信を暗号化したりする機能ではありません。接続が遅くなる場合は無効にしてください。IPv6は設定に従います。</string>
     <string name="antidpi_failed">アンチDPIエンジンが停止しました。PDMは切断されています。再接続するか、この機能を無効にしてください。</string>
+    <string name="app_variants_title">PDM のバージョン</string>
+    <string name="variant_current">%1$s — 現在のバージョン</string>
+    <string name="variant_install_explanation">各バージョンは個別にインストールされ、それぞれの設定を保持します。同時に有効にできる DNS VPN は1つだけです。</string>
+    <string name="variant_unavailable">このバージョンは現在利用できません。しばらくしてから再試行してください。</string>
+    <string name="variant_lite_stable">Lite — 安定版</string>
+    <string name="variant_lite_beta">Lite — ベータ版</string>
+    <string name="variant_advanced_stable">Advanced — 安定版</string>
+    <string name="variant_advanced_beta">Advanced — ベータ版</string>
 </resources>

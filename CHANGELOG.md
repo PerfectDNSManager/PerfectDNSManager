@@ -1,3 +1,11 @@
+## Non publié — quatre applications indépendantes (2026-12-02)
+
+- Lite stable conserve le package historique de la version classique. Lite bêta, Advanced stable et Advanced bêta ont chacune leur propre package et leurs propres données.
+- Les paramètres proposent les quatre APK ; le canal de mise à jour est fixé par l’application installée. Une bêta ne remplace plus automatiquement la stable.
+- Vérification du package, de l’édition, du canal et de la signature avant installation. Progression et annulation conservées.
+- Navigation TV entre les variantes, noms distincts dans le lanceur et la notification VPN, commande ADB adaptée au package courant ; textes ajoutés dans les 12 langues.
+- Suppression du parcours de désinstallation/export d’APK pour revenir à la stable et de sa permission de stockage public. L’export/import de configuration reste disponible.
+
 ## Non publié — séparation Lite / Advanced (2026-12-02)
 
 - Création de la branche Advanced conservant Unbound, ByeDPI, le préfiltre local et les correctifs communs. Aucun changement de canal publié.

@@ -1,4 +1,5 @@
 # Audit Lite / Advanced — 2 décembre 2026
+> Évolution ultérieure : la séparation en quatre packages est décrite dans [le rapport des quatre applications](2026-12-02-four-applications.md). Les limites de distribution mentionnées ci-dessous décrivent l’état au moment de cet audit.
 
 ## Périmètre et méthode
 
