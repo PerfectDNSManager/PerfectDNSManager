@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager</string>
+    <string name="app_name">Perfect DNS Manager Lite</string>
 
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
@@ -591,4 +591,5 @@
     <string name="isp_dns_unavailable">DNS del provider Internet non disponibile</string>
     <string name="leak_isp_not_detected">Impossibile rilevare i resolver del provider Internet</string>
     <string name="leak_active_not_detected">Impossibile rilevare i resolver attivi</string>
+    <string name="dns4eu_legal_note">Possono essere applicati blocchi legali anche al profilo senza filtri.</string>
 </resources>

@@ -1,3 +1,8 @@
+## Non publié — séparation Lite / Advanced (2026-12-02)
+
+- Création de la branche Lite depuis la version classique ; fournisseurs et correctifs communs conservés, sans Unbound, ByeDPI ni préfiltre local.
+- Noms de l’application et des APK identifiant l’édition.
+
 # Changelog
 
 ## À publier

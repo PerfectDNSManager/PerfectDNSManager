@@ -121,7 +121,7 @@ android {
 android.applicationVariants.all {
     outputs.all {
         val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-        output.outputFileName = "PerfectDNSManager-v${computedVersionName}-${buildType.name}.apk"
+        output.outputFileName = "PerfectDNSManager-Lite-v${computedVersionName}-${buildType.name}.apk"
     }
 }
 

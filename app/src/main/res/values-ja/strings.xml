@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager</string>
+    <string name="app_name">Perfect DNS Manager Lite</string>
 
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
@@ -585,4 +585,5 @@
     <string name="isp_dns_unavailable">インターネット接続事業者の DNS を利用できません</string>
     <string name="leak_isp_not_detected">インターネット接続事業者のリゾルバーを検出できませんでした</string>
     <string name="leak_active_not_detected">使用中のリゾルバーを検出できませんでした</string>
+    <string name="dns4eu_legal_note">フィルタリングなしのプロファイルにも、法令に基づくブロックが適用される場合があります。</string>
 </resources>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager</string>
+    <string name="app_name">Perfect DNS Manager Lite</string>
 
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
@@ -595,4 +595,5 @@
     <string name="isp_dns_unavailable">DNS مزود الإنترنت غير متاح</string>
     <string name="leak_isp_not_detected">تعذّر اكتشاف خوادم التحليل لدى مزود الإنترنت</string>
     <string name="leak_active_not_detected">تعذّر اكتشاف خوادم التحليل النشطة</string>
+    <string name="dns4eu_legal_note">قد تُطبَّق قيود حجب قانونية حتى على الملف غير المصفّى.</string>
 </resources>

@@ -9,6 +9,9 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.system.Os
+import android.system.StructPollfd
+import android.system.ErrnoException
 import android.system.OsConstants
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -26,7 +29,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -44,6 +46,7 @@ import javax.net.SocketFactory
  */
 class DnsVpnService : VpnService() {
 
+    private var activeStartId = 0
     private var vpnInterface: ParcelFileDescriptor? = null
     private var dnsServer: String = "1.1.1.1"
     private var dnsServerSecondary: String? = null
@@ -119,16 +122,16 @@ class DnsVpnService : VpnService() {
                         return socket
                     } catch (e: Exception) { socket.close(); throw e }
                 }
-                override fun createSocket(host: String, port: Int): Socket = connected(resolveHostBypass(host) ?: throw java.net.UnknownHostException(), port)
-                override fun createSocket(host: String, port: Int, localHost: InetAddress, localPort: Int): Socket = connected(resolveHostBypass(host) ?: throw java.net.UnknownHostException(), port, localHost, localPort)
+                override fun createSocket(host: String, port: Int): Socket = connected(resolveHostBypass(host).firstOrNull() ?: throw java.net.UnknownHostException(), port)
+                override fun createSocket(host: String, port: Int, localHost: InetAddress, localPort: Int): Socket = connected(resolveHostBypass(host).firstOrNull() ?: throw java.net.UnknownHostException(), port, localHost, localPort)
                 override fun createSocket(host: InetAddress, port: Int): Socket = connected(host, port)
                 override fun createSocket(host: InetAddress, port: Int, localAddress: InetAddress, localPort: Int): Socket = connected(host, port, localAddress, localPort)
             })
             .dns(object : Dns {
                 override fun lookup(hostname: String): List<InetAddress> {
-                    val resolved = resolveHostBypass(hostname)
-                        ?: throw java.net.UnknownHostException("Cannot resolve $hostname")
-                    return listOf(resolved)
+                    return resolveHostBypass(hostname).ifEmpty {
+                        throw java.net.UnknownHostException("Cannot resolve DNS provider")
+                    }
                 }
             })
             .connectTimeout(5, TimeUnit.SECONDS)
@@ -139,7 +142,30 @@ class DnsVpnService : VpnService() {
             .build()
     }
 
-    // DNS Rewrite
+    // Rebuild the live tunnel when IPv6 settings change, including imports.
+    private val transportSettingsRevision = java.util.concurrent.atomic.AtomicLong(0)
+    private val transportListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "disable_ipv6") transportSettingsRevision.incrementAndGet()
+        if ((key == "disable_ipv6") && !destroyed && isRunning) {
+            val expected = generation.get()
+            control.execute {
+                // Includes changes from configuration import. Restart the live endpoint,
+                // not a potentially different saved selection. A newer command wins.
+                if (!destroyed && isRunning && expected == generation.get()) {
+                    sessionGeneration = generation.incrementAndGet()
+                    stopVpn()
+                    startVpn(activeStartId)
+                }
+            }
+        }
+
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        getSharedPreferences("prefs", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(transportListener)
+    }
+
     @Volatile private var rewriteRules = DnsRewriteIndex.empty()
 
     // Pending: on stocke aussi le qname original encodé pour restaurer la réponse si rewrite.
@@ -263,6 +289,8 @@ class DnsVpnService : VpnService() {
     private fun isDoQ(s: String) = s.startsWith("quic://", true)
 
     private fun startVpn(startId: Int) {
+        activeStartId = startId
+        val settingsRevision = transportSettingsRevision.get()
         // Garde anti double-start : si une pile VPN tourne déjà (ex. deux ACTION_RESTART
         // rapprochés, ou restart différé + start), on la ferme d'abord — sinon on écrase
         // vpnInterface/tunOut/sockets/executor/doqClient sans les libérer (grosse fuite).
@@ -270,15 +298,16 @@ class DnsVpnService : VpnService() {
         try {
             Log.i(T, "=== START VPN ===  primary=${redactDnsUrl(dnsServer)}  secondary=${redactDnsUrl(dnsServerSecondary)}")
 
-            // Load rewrite rules
+            // Load rewrite rules before accepting DNS packets.
             rewriteRules = DnsRewriteIndex.from(DnsRewriteRepository(this).getAllRules())
             Log.i(T, "Loaded ${rewriteRules.size} DNS rewrite rules.")
 
+            if (sessionGeneration != generation.get()) { stopVpn(); return }
             val builder = Builder()
                 .setSession("Perfect DNS Manager")
                 .setMtu(1500)
                 .addAddress("192.0.2.1", 32)
-                .setBlocking(true)
+                .setBlocking(false)
 
             val disableIpv6 = getSharedPreferences("prefs", Context.MODE_PRIVATE)
                 .getBoolean("disable_ipv6", false)
@@ -351,18 +380,27 @@ class DnsVpnService : VpnService() {
                 java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy()
             )
             val localGeneration = sessionGeneration
-            val localInput = FileInputStream(vpnInterface!!.fileDescriptor)
+            val localFd = vpnInterface!!.fileDescriptor
             isRunning = true; isVpnRunning = true; instance = this
 
             tunReaderThread = Thread({
-                val input = localInput
+                val poll = StructPollfd().apply { fd = localFd; events = OsConstants.POLLIN.toShort() }
                 val buf = ByteArray(32767)
                 while (isRunning && localGeneration == generation.get()) {
                     try {
-                        val n = input.read(buf)
-                        if (n > 0) onTunPacket(buf.copyOf(n), localGeneration)
+                        // A blocking read can keep the TUN alive after close on old kernels.
+                        // Poll a nonblocking descriptor so stop always retires this reader.
+                        if (Os.poll(arrayOf(poll), 250) == 0) continue
+                        if (!isRunning || localGeneration != generation.get()) break
+                        if (poll.revents.toInt() and (OsConstants.POLLERR or OsConstants.POLLHUP or OsConstants.POLLNVAL) != 0) break
+                        val n = Os.read(localFd, buf, 0, buf.size)
+                        if (n > 0) {
+                            val packet = buf.copyOf(n)
+                            onTunPacket(packet, localGeneration)
+                        }
                         else if (n < 0) break
                     } catch (e: Exception) {
+                        if (e is ErrnoException && e.errno == OsConstants.EAGAIN) continue
                         if (isRunning) Log.e(T, "TunReader err", e)
                         break
                     }
@@ -379,8 +417,20 @@ class DnsVpnService : VpnService() {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
             startForeground(NOTIF_ID, mkNotif("DNS: ${redactDnsUrl(dnsServer)}"))
             getSharedPreferences("prefs", MODE_PRIVATE).edit().putBoolean("vpn_active", true).apply()
+            // A preference can change while the native process is starting.
+            // Reconcile once ready, without losing the latest toggle or endpoint.
+            if (settingsRevision != transportSettingsRevision.get()) {
+                val expected = sessionGeneration
+                control.execute {
+                    if (!destroyed && isRunning && expected == generation.get()) {
+                        sessionGeneration = generation.incrementAndGet()
+                        stopVpn(); startVpn(activeStartId)
+                    }
+                }
+            }
         } catch (e: Exception) {
-            Log.e(T, "Start err", e); stopVpn(); stopSelfResult(startId)
+            Log.e(T, "Start err: ${e.javaClass.simpleName}"); stopVpn()
+            stopSelfResult(startId)
         }
     }
 
@@ -637,23 +687,21 @@ class DnsVpnService : VpnService() {
         return out.toByteArray()
     }
 
-    /**
-     * Résoudre un hostname en bypassant le VPN (requête DNS directe UDP).
-     * Bootstrap DNS sans Google : Cloudflare 1.1.1.1 d'abord, puis dns.sb 185.222.222.222
-     * en fallback. Cohérent avec une app de DNS privé : on n'envoie pas le
-     * hostname amorce à Google.
+    /** Resolve only the provider hostname outside the VPN, never application queries.
+     * Network.getAllByName preserves all A/AAAA candidates and uses the physical
+     * network's resolver (also works where public UDP/53 is blocked).
+     * Protected public bootstrap remains a last resort for broken router DNS.
      */
-    private fun resolveHostBypass(host: String): InetAddress? = try {
-        if (host.matches(IPV4_RE)) {
-            InetAddress.getByName(host)
-        } else {
-            // Socket connecté + ID aléatoire + réponse validée (cf. DnsWire) :
-            // l'ancienne version acceptait n'importe quel datagramme arrivant sur
-            // le port, avec un ID de transaction constant 0x1234.
-            bootstrapResolve(host, byteArrayOf(1, 1, 1, 1))
-                ?: bootstrapResolve(host, byteArrayOf(185.toByte(), 222.toByte(), 222.toByte(), 222.toByte()))
-        }
-    } catch (e: Exception) { Log.w(T, "resolveHostBypass: ${e.javaClass.simpleName}"); null }
+    private fun resolveHostBypass(host: String): List<InetAddress> {
+        if (ProfileValidation.isIpv4(host)) return listOf(InetAddress.getByName(host))
+        return app.perfectdnsmanager.util.BootstrapAddresses.resolve(
+            listOf({ app.perfectdnsmanager.util.PhysicalDnsBootstrap.lookup(this, host) }),
+            listOf(
+                { listOfNotNull(bootstrapResolve(host, byteArrayOf(1, 1, 1, 1))) },
+                { listOfNotNull(bootstrapResolve(host, byteArrayOf(185.toByte(), 222.toByte(), 222.toByte(), 222.toByte()))) }
+            )
+        )
+    }
 
     private fun bootstrapResolve(host: String, serverIp: ByteArray): InetAddress? =
         DnsWire.resolveA(InetAddress.getByAddress(serverIp), host) { sock -> protect(sock) }
@@ -754,6 +802,7 @@ class DnsVpnService : VpnService() {
     }
 
     override fun onDestroy() {
+        getSharedPreferences("prefs", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(transportListener)
         destroyed = true; generation.incrementAndGet()
         control.execute { stopVpn() }
         control.shutdown()

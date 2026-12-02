@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager</string>
+    <string name="app_name">Perfect DNS Manager Lite</string>
 
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
@@ -602,4 +602,5 @@
     <string name="isp_dns_unavailable">ISP DNS unavailable</string>
     <string name="leak_isp_not_detected">Could not detect ISP resolvers</string>
     <string name="leak_active_not_detected">Could not detect active resolvers</string>
+    <string name="dns4eu_legal_note">Legal blocks may apply, including to the unfiltered profile.</string>
 </resources>

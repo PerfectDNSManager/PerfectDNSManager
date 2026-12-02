@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager</string>
+    <string name="app_name">Perfect DNS Manager Lite</string>
 
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
@@ -587,4 +587,5 @@
     <string name="isp_dns_unavailable">ইন্টারনেট প্রদানকারীর DNS পাওয়া যাচ্ছে না</string>
     <string name="leak_isp_not_detected">ইন্টারনেট প্রদানকারীর রিজলভার শনাক্ত করা যায়নি</string>
     <string name="leak_active_not_detected">সক্রিয় রিজলভার শনাক্ত করা যায়নি</string>
+    <string name="dns4eu_legal_note">ফিল্টারবিহীন প্রোফাইলেও আইনি কারণে ব্লক প্রযোজ্য হতে পারে।</string>
 </resources>

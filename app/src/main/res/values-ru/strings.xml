@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager</string>
+    <string name="app_name">Perfect DNS Manager Lite</string>
 
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
@@ -591,4 +591,5 @@
     <string name="isp_dns_unavailable">DNS интернет-провайдера недоступен</string>
     <string name="leak_isp_not_detected">Не удалось обнаружить резолверы интернет-провайдера</string>
     <string name="leak_active_not_detected">Не удалось обнаружить активные резолверы</string>
+    <string name="dns4eu_legal_note">Блокировки по требованиям закона могут применяться даже к профилю без фильтрации.</string>
 </resources>

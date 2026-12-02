@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Perfect DNS Manager</string>
+    <string name="app_name">Perfect DNS Manager Lite</string>
 
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
@@ -585,4 +585,5 @@
     <string name="isp_dns_unavailable">网络运营商 DNS 不可用</string>
     <string name="leak_isp_not_detected">无法检测网络运营商的解析器</string>
     <string name="leak_active_not_detected">无法检测当前解析器</string>
+    <string name="dns4eu_legal_note">即使使用无过滤配置，也可能受到法律要求的屏蔽。</string>
 </resources>
