@@ -34,9 +34,10 @@ class UpdateManager(private val context: Context) {
         private val transferActive = java.util.concurrent.atomic.AtomicBoolean(false)
         private const val TAG = "UpdateManager"
         private const val GITHUB_REPO = "PerfectDNSManager/PerfectDNSManager"
-        private const val LATEST_BETA_TAG = "latest-beta"
-        private const val LATEST_STABLE_ASSET = "latest.apk"
-        private const val LATEST_BETA_ASSET = "PerfectDNSManager-latest-beta.apk"
+        private val edition = app.perfectdnsmanager.data.EditionUpdatePolicy(app.perfectdnsmanager.BuildConfig.PDM_EDITION)
+        private val LATEST_BETA_TAG = edition.tag(true)
+        private val LATEST_STABLE_ASSET = edition.asset(false)
+        private val LATEST_BETA_ASSET = edition.asset(true)
         private val BETA_BODY_VERSION_RE = Regex("""Build actuel\s*:\s*\**\s*(v?\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?)""")
 
         /**
@@ -182,17 +183,17 @@ class UpdateManager(private val context: Context) {
 
     /**
      * Récupère la « meilleure » release :
-     *   - canal stable seul : `releases/latest` (la dernière non-prerelease)
-     *   - canal bêta activé : compare la stable et le release pinné `latest-beta`,
+     *   - canal stable seul : pointeur stable dédié à cette édition
+     *   - canal bêta activé : compare la stable et le pointeur bêta dédié à cette édition,
      *     prend la version la plus haute. La version exacte de la bêta est lue
-     *     dans le body du release `latest-beta` (« Build actuel : v1.1.0-beta.X »).
+     *     dans le body du pointeur de release (« Build actuel : v1.1.0-beta.X »).
      */
     private fun fetchBestRelease(githubRepo: String, includeBeta: Boolean, callback: (ReleaseInfo?) -> Unit) {
         if (!includeBeta) {
-            fetchRelease("https://api.github.com/repos/$githubRepo/releases/latest", LATEST_STABLE_ASSET, callback)
+            fetchRelease("https://api.github.com/repos/$githubRepo/releases/tags/${edition.tag(false)}", LATEST_STABLE_ASSET, callback)
             return
         }
-        fetchRelease("https://api.github.com/repos/$githubRepo/releases/latest", LATEST_STABLE_ASSET) { stable ->
+        fetchRelease("https://api.github.com/repos/$githubRepo/releases/tags/${edition.tag(false)}", LATEST_STABLE_ASSET) { stable ->
             fetchRelease("https://api.github.com/repos/$githubRepo/releases/tags/$LATEST_BETA_TAG", LATEST_BETA_ASSET) { beta ->
                 val best = when {
                     stable != null && beta != null -> if (compareVersions(beta.version, stable.version) > 0) beta else stable
@@ -219,13 +220,16 @@ class UpdateManager(private val context: Context) {
                         val json = JSONObject(app.perfectdnsmanager.util.Http.readText(resp.body))
                         val tagName = json.optString("tag_name", "")
                         val body = json.optString("body", "")
-                        val version = if (tagName == LATEST_BETA_TAG) {
-                            BETA_BODY_VERSION_RE.find(body)?.groupValues?.get(1)?.removePrefix("v") ?: tagName
+                        val version = if (tagName == LATEST_BETA_TAG || tagName == edition.tag(false)) {
+                            BETA_BODY_VERSION_RE.find(body)?.groupValues?.get(1)?.removePrefix("v") ?: ""
                         } else {
                             tagName.removePrefix("v")
                         }
                         val (apkUrl, apkSize) = pickAsset(json.getJSONArray("assets"), preferredAsset)
-                        if (apkUrl != null) ReleaseInfo(version, apkUrl, apkSize) else null
+                        if (apkUrl != null && edition.acceptVersion(version) &&
+                            !json.optBoolean("draft", false) &&
+                            (preferredAsset == LATEST_BETA_ASSET || (!json.optBoolean("prerelease", false) && !version.contains('-'))))
+                            ReleaseInfo(version, apkUrl, apkSize) else null
                     }
                 }
             } catch (e: Exception) {
@@ -237,27 +241,14 @@ class UpdateManager(private val context: Context) {
     }
 
     private fun pickAsset(assets: org.json.JSONArray, preferredName: String): Pair<String?, Long> {
-        var preferredUrl: String? = null
-        var preferredSize: Long = 0
-        var fallbackUrl: String? = null
-        var fallbackSize: Long = 0
         for (i in 0 until assets.length()) {
             val asset = assets.getJSONObject(i)
-            val name = asset.optString("name", "")
-            // `optString(key, null)` faisait inférer Nothing? à Kotlin (2 warnings
-            // à chaque build) et masquait un null possible.
-            val url = asset.optString("browser_download_url", "").ifEmpty { null }
-            if (name == preferredName) {
-                preferredUrl = url
-                preferredSize = asset.optLong("size", 0)
-                break
-            }
-            if (fallbackUrl == null && name.endsWith(".apk")) {
-                fallbackUrl = url
-                fallbackSize = asset.optLong("size", 0)
+            if (asset.optString("name", "") == preferredName) {
+                return asset.optString("browser_download_url", "").ifEmpty { null } to asset.optLong("size", 0)
             }
         }
-        return if (preferredUrl != null) preferredUrl to preferredSize else fallbackUrl to fallbackSize
+        // Never fall back to another edition or an arbitrary first APK.
+        return null to 0L
     }
 
     private fun downloadAndInstallUpdate(apkUrl: String, expectedSize: Long = 0, verifiedDownload: ((File, UpdateProgressUi) -> Unit)? = null) {
@@ -440,9 +431,11 @@ class UpdateManager(private val context: Context) {
                 @Suppress("DEPRECATION")
                 PackageManager.GET_SIGNATURES
             }
-            val downloadedInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, flags)
+            val downloadedInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, flags or PackageManager.GET_META_DATA)
                 ?: run { Log.e(TAG, "Cannot parse APK"); return false }
             if (downloadedInfo.packageName != appContext.packageName) return false
+            if (!edition.acceptEdition(downloadedInfo.applicationInfo?.metaData?.getString(
+                    "app.perfectdnsmanager.EDITION"))) return false
             val installedInfo = pm.getPackageInfo(appContext.packageName, flags)
 
             val downloadedSigs = signaturesFor(downloadedInfo)

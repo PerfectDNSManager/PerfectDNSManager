@@ -1,0 +1,142 @@
+{
+  "date": "2026-12-02",
+  "tests": {
+    "pdm-lite-api21-final-edition": {
+      "output": "app.perfectdnsmanager.EditionAuditInstrumentedTest:...\n\nTime: 1.292\n\nOK (3 tests)",
+      "sha256": "36bcf023dca52f0dfba94117d13e34b6ffff2817608e0bd39fce6bd66b1b0021"
+    },
+    "pdm-lite-api21-final-selection": {
+      "output": "app.perfectdnsmanager.SelectedProfileRecoveryInstrumentedTest:.\n\nTime: 4.288\n\nOK (1 test)",
+      "sha256": "7c7a49df4caf09dad5b6c5bffbede1b6c1e33091fbdaab56c2dd5101d9cf333b"
+    },
+    "pdm-lite-api21-final-regression": {
+      "output": "app.perfectdnsmanager.Ipv6SettingsInstrumentedTest:....\napp.perfectdnsmanager.ProtocolFiltersInstrumentedTest:.\napp.perfectdnsmanager.SystemDotMainInstrumentedTest:\napp.perfectdnsmanager.SystemDotMainInstrumentedTest:\napp.perfectdnsmanager.SystemDotSettingsInstrumentedTest:.\napp.perfectdnsmanager.UpdateChannelInstrumentedTest:..\napp.perfectdnsmanager.DohVpnInstrumentedTest:.\n\nTime: 9.625\n\nOK (10 tests)",
+      "sha256": "50426765782b0865f1d7a9aac50faefc14c6c4b62e69468d57f3c87ce2a68582"
+    },
+    "pdm-lite-api36-final-edition": {
+      "output": "app.perfectdnsmanager.EditionAuditInstrumentedTest:...\n\nTime: 5.775\n\nOK (3 tests)",
+      "sha256": "c42a2cb68773bafe362f97f9f406e9d17e9d8456b75244b26c2f7c14cce86803"
+    },
+    "pdm-lite-api36-final-selection": {
+      "output": "app.perfectdnsmanager.SelectedProfileRecoveryInstrumentedTest:.\n\nTime: 37.417\n\nOK (1 test)",
+      "sha256": "2fa89d8991048790368a320f0c939f2fc25da3dd711d83c0ff96beb6e8d4af10"
+    },
+    "pdm-lite-api36-final-regression": {
+      "output": "app.perfectdnsmanager.Ipv6SettingsInstrumentedTest:....\napp.perfectdnsmanager.ProtocolFiltersInstrumentedTest:.\napp.perfectdnsmanager.SystemDotMainInstrumentedTest:.\napp.perfectdnsmanager.SystemDotSettingsInstrumentedTest:.\napp.perfectdnsmanager.UpdateChannelInstrumentedTest:..\napp.perfectdnsmanager.DohVpnInstrumentedTest:.\n\nTime: 87.088\n\nOK (10 tests)",
+      "sha256": "12c79ecfef588545f62a64cd2ed0c6aa3bc027f47dfcdcb0e605607e3eb9b783"
+    },
+    "pdm-lite-api36-update-final": {
+      "output": "app.perfectdnsmanager.UpdateDownloadInstrumentedTest:.\n\nTime: 5.431\n\nOK (1 test)",
+      "sha256": "411969d4354f5d0fc629661cb57cce7ed03ff23a6a95a86ddae05057cf7915a3"
+    },
+    "pdm-advanced-api36-final-edition": {
+      "output": "app.perfectdnsmanager.EditionAuditInstrumentedTest:...\n\nTime: 1.518\n\nOK (3 tests)",
+      "sha256": "eb894ecd3401a4e935d0a3f59e3fc88a86e750b2ff244f03095ec4363d6a25a9"
+    },
+    "pdm-advanced-api36-final-selection": {
+      "output": "app.perfectdnsmanager.SelectedProfileRecoveryInstrumentedTest:.\n\nTime: 8.335\n\nOK (1 test)",
+      "sha256": "76e5035b97b82b31038974e9088ed1cc3e326eaf9698c6d72ac3b36411d79a68"
+    },
+    "pdm-advanced-api36-final-regression": {
+      "output": "app.perfectdnsmanager.Ipv6SettingsInstrumentedTest:....\napp.perfectdnsmanager.ProtocolFiltersInstrumentedTest:.\napp.perfectdnsmanager.SystemDotMainInstrumentedTest:.\napp.perfectdnsmanager.SystemDotSettingsInstrumentedTest:.\napp.perfectdnsmanager.UpdateChannelInstrumentedTest:..\napp.perfectdnsmanager.DohVpnInstrumentedTest:.\n\nTime: 54.959\n\nOK (10 tests)",
+      "sha256": "6ca96f75877158f4ee6a2a07c4510764e99c8af2c9f3fe865839f0db55cce7f1"
+    },
+    "pdm-advanced-api36-native": {
+      "output": "app.perfectdnsmanager.NativeCompatibilityInstrumentedTest:....\napp.perfectdnsmanager.UnboundInstrumentedTest:..\n\nTime: 9.912\n\nOK (6 tests)",
+      "sha256": "738bba6c82c1ff55226b0966f8d62fee6b926e900f2379770edcb1a800c07f5c"
+    },
+    "pdm-advanced-api21-final-edition": {
+      "output": "app.perfectdnsmanager.EditionAuditInstrumentedTest:...\n\nTime: 8.173\n\nOK (3 tests)",
+      "sha256": "2f8f9a036e6d97caa0212489f164c197362ccc99e1a3d24c570e833df310cc57"
+    },
+    "pdm-advanced-api21-final-selection": {
+      "output": "app.perfectdnsmanager.SelectedProfileRecoveryInstrumentedTest:.\n\nTime: 16.282\n\nOK (1 test)",
+      "sha256": "c8160f3fc2dcb0b59611cac046de2e899e1eb466acd4084c96abd9e8479623fa"
+    },
+    "pdm-advanced-api21-supported-regressions": {
+      "output": "app.perfectdnsmanager.Ipv6SettingsInstrumentedTest:....\napp.perfectdnsmanager.ProtocolFiltersInstrumentedTest:.\napp.perfectdnsmanager.SystemDotMainInstrumentedTest:\napp.perfectdnsmanager.SystemDotMainInstrumentedTest:\napp.perfectdnsmanager.SystemDotSettingsInstrumentedTest:.\napp.perfectdnsmanager.UpdateChannelInstrumentedTest:..\napp.perfectdnsmanager.DohVpnInstrumentedTest:.\napp.perfectdnsmanager.NativeCompatibilityInstrumentedTest:...\napp.perfectdnsmanager.UnboundInstrumentedTest:...\n\nTime: 22.044\n\nOK (17 tests)",
+      "sha256": "186d1aa30f4878894150da6289053549154cb4d2572420cbd297ba364d261b6c"
+    }
+  },
+  "initial_failures": [
+    {
+      "test": "SystemDotMain on API 21",
+      "resolution": "Test constrained to API 28+, where Android Private DNS exists. Final API 21 run explicitly skips it."
+    },
+    {
+      "test": "Advanced DoH on API 21",
+      "resolution": "SSLHandshakeException on old stock trust store. Seven current public CA roots added only to disposable emulator; strict DoH then passed. No TLS bypass in application."
+    },
+    {
+      "test": "Lite API 36 UpdateDownload",
+      "resolution": "Window focus held by ANR dialog of com.google.android.apps.nexuslauncher. Owned emulator launcher stopped; unchanged test passed in fresh instrumentation."
+    }
+  ],
+  "api21_ca_fixture": [
+    {
+      "source": "/etc/ssl/certs/GTS_Root_R1.pem",
+      "filename": "f013ecaf.0",
+      "sha256": "sha256 Fingerprint=D9:47:43:2A:BD:E7:B7:FA:90:FC:2E:6B:59:10:1B:12:80:E0:E1:C7:E4:E4:0F:A3:C6:88:7F:FF:57:A7:F4:CF"
+    },
+    {
+      "source": "/etc/ssl/certs/GTS_Root_R2.pem",
+      "filename": "c559d742.0",
+      "sha256": "sha256 Fingerprint=8D:25:CD:97:22:9D:BF:70:35:6B:DA:4E:B3:CC:73:40:31:E2:4C:F0:0F:AF:CF:D3:2D:C7:6E:B5:84:1C:7E:A8"
+    },
+    {
+      "source": "/etc/ssl/certs/GTS_Root_R3.pem",
+      "filename": "6b03dec0.0",
+      "sha256": "sha256 Fingerprint=34:D8:A7:3E:E2:08:D9:BC:DB:0D:95:65:20:93:4B:4E:40:E6:94:82:59:6E:8B:6F:73:C8:42:6B:01:0A:6F:48"
+    },
+    {
+      "source": "/etc/ssl/certs/GTS_Root_R4.pem",
+      "filename": "5acf816d.0",
+      "sha256": "sha256 Fingerprint=34:9D:FA:40:58:C5:E2:63:12:3B:39:8A:E7:95:57:3C:4E:13:13:C8:3F:E6:8F:93:55:6C:D5:E8:03:1B:3C:7D"
+    },
+    {
+      "source": "/etc/ssl/certs/ISRG_Root_X1.pem",
+      "filename": "6187b673.0",
+      "sha256": "sha256 Fingerprint=96:BC:EC:06:26:49:76:F3:74:60:77:9A:CF:28:C5:A7:CF:E8:A3:C0:AA:E1:1A:8F:FC:EE:05:C0:BD:DF:08:C6"
+    },
+    {
+      "source": "/etc/ssl/certs/ISRG_Root_X2.pem",
+      "filename": "8794b4e3.0",
+      "sha256": "sha256 Fingerprint=69:72:9B:8E:15:A8:6E:FC:17:7A:57:AF:B7:17:1D:FC:64:AD:D2:8C:2F:CA:8C:F1:50:7E:34:45:3C:CB:14:70"
+    },
+    {
+      "source": "/etc/ssl/certs/SSL.com_Root_Certification_Authority_ECC.pem",
+      "filename": "88950faa.0",
+      "sha256": "sha256 Fingerprint=34:17:BB:06:CC:60:07:DA:1B:96:1C:92:0B:8A:B4:CE:3F:AD:82:0E:4A:A3:0B:9A:CB:C4:A7:4E:BD:CE:BC:65"
+    }
+  ],
+  "editions": {
+    "lite": {
+      "unit": {
+        "tests": 48,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "lint": {
+        "Warning": 335
+      },
+      "tested_debug_apk": "PerfectDNSManager-Lite-v2.4.11-debug.apk",
+      "apk_sha256": "737c264167786688387c5f642ca6653a035a56039091d8d7e2fb85d784ef732c",
+      "alignment": "OK lib/arm64-v8a/libadb.so\nOK lib/arm64-v8a/libargon2jni.so\nOK lib/arm64-v8a/libargon2native.so\nOK lib/arm64-v8a/libconscrypt_jni.so\nOK lib/armeabi-v7a/libadb.so\nOK lib/armeabi-v7a/libargon2jni.so\nOK lib/armeabi-v7a/libargon2native.so\nOK lib/armeabi-v7a/libconscrypt_jni.so\nOK lib/x86/libadb.so\nOK lib/x86/libargon2jni.so\nOK lib/x86/libargon2native.so\nOK lib/x86/libconscrypt_jni.so\nOK lib/x86_64/libadb.so\nOK lib/x86_64/libargon2jni.so\nOK lib/x86_64/libargon2native.so\nOK lib/x86_64/libconscrypt_jni.so\nPASS: four ABIs preserved; all 64-bit native libraries support 16 KiB alignment\n"
+    },
+    "advanced": {
+      "unit": {
+        "tests": 61,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "lint": {
+        "Warning": 341
+      },
+      "tested_debug_apk": "PerfectDNSManager-Advanced-v2.4.15-beta.1-debug.apk",
+      "apk_sha256": "ccca9c224039fda3ea5930c3ad0c7db1967a584149c6e1feb94942480105d607",
+      "alignment": "OK lib/arm64-v8a/libadb.so\nOK lib/arm64-v8a/libargon2jni.so\nOK lib/arm64-v8a/libargon2native.so\nOK lib/arm64-v8a/libconscrypt_jni.so\nOK lib/arm64-v8a/libhev-socks5-tunnel.so\nOK lib/arm64-v8a/libpdm_antidpi.so\nOK lib/arm64-v8a/libpdm_unbound.so\nOK lib/armeabi-v7a/libadb.so\nOK lib/armeabi-v7a/libargon2jni.so\nOK lib/armeabi-v7a/libargon2native.so\nOK lib/armeabi-v7a/libconscrypt_jni.so\nOK lib/armeabi-v7a/libhev-socks5-tunnel.so\nOK lib/armeabi-v7a/libpdm_antidpi.so\nOK lib/armeabi-v7a/libpdm_unbound.so\nOK lib/x86/libadb.so\nOK lib/x86/libargon2jni.so\nOK lib/x86/libargon2native.so\nOK lib/x86/libconscrypt_jni.so\nOK lib/x86/libhev-socks5-tunnel.so\nOK lib/x86/libpdm_antidpi.so\nOK lib/x86/libpdm_unbound.so\nOK lib/x86_64/libadb.so\nOK lib/x86_64/libargon2jni.so\nOK lib/x86_64/libargon2native.so\nOK lib/x86_64/libconscrypt_jni.so\nOK lib/x86_64/libhev-socks5-tunnel.so\nOK lib/x86_64/libpdm_antidpi.so\nOK lib/x86_64/libpdm_unbound.so\nPASS: four ABIs preserved; all 64-bit native libraries support 16 KiB alignment\n"
+    }
+  }
+}

@@ -22,4 +22,15 @@ Advanced conserve la bêta 2.4.15 et les correctifs de l’audit du 30 novembre.
 
 Reporter les correctifs communs dans les deux branches ; garder les fonctionnalités supplémentaires sur Advanced. Ne pas fusionner Advanced intégralement dans Lite.
 
-Ces branches sont des sources de développement, pas de nouvelles versions publiées. Avant toute distribution, attribuer les numéros de version et définir les identifiants/actifs/canaux de mise à jour distincts : le mécanisme historique `latest-beta` est encore commun. Le workflow de ces branches est limité aux builds manuels sans publication tant que ces canaux ne sont pas séparés. Le package Android historique est conservé à ce stade ; les deux branches ne sont pas encore des applications installables côte à côte.
+Ces branches sont des sources de développement, pas de nouvelles versions publiées. Le package Android historique est conservé ; elles ne sont pas installables côte à côte.
+
+Depuis l’audit du 2 décembre, les mises à jour sont isolées :
+
+| Édition | Pointeur stable | Pointeur bêta | Actifs APK attendus |
+| --- | --- | --- | --- |
+| Lite | `latest-lite` | `latest-lite-beta` | `PerfectDNSManager-Lite-latest.apk` / `PerfectDNSManager-Lite-latest-beta.apk` |
+| Advanced | `latest-advanced` | `latest-advanced-beta` | `PerfectDNSManager-Advanced-latest.apk` / `PerfectDNSManager-Advanced-latest-beta.apk` |
+
+Chaque pointeur doit porter `Build actuel : vX.Y.Z` (ou `vX.Y.Z-beta.N`) dans sa description. La stable ne doit pas être une prerelease. L’APK doit porter la métadonnée signée `app.perfectdnsmanager.EDITION` correspondant à l’édition installée, ainsi que le bon package et certificat. Aucun repli vers les anciens canaux ou un autre APK n’est autorisé. Un canal absent ne propose donc aucune mise à jour.
+
+**Avant distribution** : attribuer les versions, adapter le workflow de publication aux deux éditions, préparer les pointeurs et la migration explicite depuis l’ancienne application. Le workflow reste limité aux builds manuels sans publication. Cet audit ne crée aucun canal ni aucune release.

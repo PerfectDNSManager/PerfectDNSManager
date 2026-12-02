@@ -19,6 +19,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SystemDotMainInstrumentedTest {
     @Test fun externalDotOverridesStaleSelectionAndSurvivesDisable() {
+        assumeTrue("Android Private DNS is available from API 28", Build.VERSION.SDK_INT >= 28)
         assumeTrue(Build.HARDWARE in listOf("ranchu", "goldfish"))
         val inst = InstrumentationRegistry.getInstrumentation()
         val ctx = inst.targetContext

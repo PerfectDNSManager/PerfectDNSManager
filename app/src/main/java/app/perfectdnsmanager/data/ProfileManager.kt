@@ -3,7 +3,7 @@ package app.perfectdnsmanager.data
 import android.content.Context
 import android.content.SharedPreferences
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
+import com.google.gson.JsonObject
 
 class ProfileManager(private val context: Context) {
 
@@ -16,7 +16,6 @@ class ProfileManager(private val context: Context) {
     // une instance long-vécue (ex. DnsSelectionActivity) servirait des profils
     // périmés après une modif faite ailleurs.
 
-    private val listType by lazy { object : TypeToken<List<DnsProfile>>() {}.type }
 
     fun saveProfiles(profiles: List<DnsProfile>) {
         val json = GSON.toJson(profiles)
@@ -43,19 +42,10 @@ class ProfileManager(private val context: Context) {
         }
         // Normaliser AVANT de valider : une URL historique (quic://…/p0 en 2.3.2)
         // doit être migrée, pas écartée.
-        val raw = runCatching { GSON.fromJson<List<DnsProfile?>>(json, listType) }
-            .getOrNull().orEmpty().filterNotNull()
-            .map { p ->
-                @Suppress("SENSELESS_COMPARISON")
-                if (p.primary == null) p
-                else p.copy(primary = app.perfectdnsmanager.util.ProfileValidation.normalizeEndpoint(p.primary))
-            }
+        val entries = ProfileDocument.parse(json)
+        val raw = entries.mapNotNull { it.profile }
         val saved = raw.filter(app.perfectdnsmanager.util.ProfileValidation::isUsable)
-        // Les profils perso qui ne passent pas la nouvelle validation sont masqués
-        // mais CONSERVÉS sur disque : la bêta les supprimait définitivement et en
-        // silence au premier lancement.
-        val unusable = raw.filterNot(app.perfectdnsmanager.util.ProfileValidation::isUsable)
-            .filter { it.isCustom }
+        val unusable = entries.filter { it.hidden }.map { it.raw }
 
         // Auto-sync presets : mettre à jour les existants + injecter les manquants
         val defaults = DnsProfile.getDefaultPresets()
@@ -76,32 +66,33 @@ class ProfileManager(private val context: Context) {
 
         // Réécrire si la fusion a changé quelque chose, ou si des presets obsolètes
         // ont été écartés (les profils perso masqués sont conservés tels quels).
-        if (merged != saved || raw.size - saved.size != unusable.size) {
-            saveProfiles(merged + unusable)
+        if (merged != saved || entries.size - saved.size != unusable.size) {
+            saveWithHidden(merged, unusable)
         }
         return merged
     }
 
     /** Profils perso présents sur disque mais masqués car non valides (cf. loadProfiles). */
-    private fun hiddenCustom(): List<DnsProfile> {
-        val json = prefs.getString("profiles", null) ?: return emptyList()
-        return runCatching { GSON.fromJson<List<DnsProfile?>>(json, listType) }
-            .getOrNull().orEmpty().filterNotNull()
-            .filter { it.isCustom && !app.perfectdnsmanager.util.ProfileValidation.isUsable(it) }
+    private fun hiddenCustom(): List<JsonObject> = ProfileDocument.parse(prefs.getString("profiles", "[]") ?: "[]")
+        .filter { it.hidden }.map { it.raw }
+
+    private fun saveWithHidden(profiles: List<DnsProfile>, hidden: List<JsonObject>) {
+        prefs.edit().putString("profiles", ProfileDocument.encode(profiles, hidden)).apply()
+        cache = profiles.filter(app.perfectdnsmanager.util.ProfileValidation::isUsable)
     }
 
     fun addProfile(profile: DnsProfile) {
         val hidden = hiddenCustom()
         val all = loadProfiles().toMutableList()
         all.add(profile)
-        saveProfiles(all + hidden)
+        saveWithHidden(all, hidden)
     }
 
     fun deleteProfile(profileId: Long) {
-        val hidden = hiddenCustom().filter { it.id != profileId }
+        val hidden = hiddenCustom().filter { ProfileDocument.id(it) != profileId }
         val all = loadProfiles().toMutableList()
         all.removeAll { it.id == profileId }
-        saveProfiles(all + hidden)
+        saveWithHidden(all, hidden)
     }
 
     fun updateProfile(updated: DnsProfile) {
@@ -110,7 +101,7 @@ class ProfileManager(private val context: Context) {
         val index = all.indexOfFirst { it.id == updated.id }
         if (index >= 0) {
             all[index] = updated
-            saveProfiles(all + hidden)
+            saveWithHidden(all, hidden)
         }
     }
 
@@ -118,7 +109,7 @@ class ProfileManager(private val context: Context) {
         val hidden = hiddenCustom()
         val currentCustom = loadProfiles().filter { it.isCustom }
         val defaults = DnsProfile.getDefaultPresets()
-        saveProfiles(defaults + currentCustom + hidden)
+        saveWithHidden(defaults + currentCustom, hidden)
     }
 
     fun resetAll() {
