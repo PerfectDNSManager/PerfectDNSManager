@@ -7,8 +7,6 @@ import app.perfectdnsmanager.util.DnsWire
 import app.perfectdnsmanager.util.TlsTrust
 import tech.kwik.core.QuicClientConnection
 import tech.kwik.core.QuicStream
-import java.io.ByteArrayOutputStream
-import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.URI
@@ -33,7 +31,6 @@ class DoQClient(private val vpnService: VpnService) {
         private const val CONNECT_TIMEOUT_MS = 5000L
         private const val MAX_IDLE_MS = 15_000L      // ferme une connexion QUIC oisive
         private const val QUERY_TIMEOUT_MS = 5000L   // deadline par requête (watchdog)
-        private const val MAX_RESP_BYTES = 8192      // réponse DNS plausible (anti-oversize)
         private val IPV4_RE = Regex("^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$")
     }
 

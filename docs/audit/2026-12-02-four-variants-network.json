@@ -1,0 +1,918 @@
+{
+  "date": "2026-12-02",
+  "publication": "none",
+  "devices": {
+    "api21": {
+      "android": "5.0.2",
+      "abi": "x86",
+      "public_ca_fixture": "api21-added-public-roots.json"
+    },
+    "api36": {
+      "android": "16",
+      "abi": "x86_64",
+      "page_size": 16384,
+      "network_note": "Initial Wi-Fi DNS IPv6 virtual server timed out; final catalogue on eth0, IPv6 host probe still available."
+    }
+  },
+  "initial": {
+    "21": [
+      {
+        "name": "lite-stable-setup",
+        "passed": true,
+        "seconds": 3.9
+      },
+      {
+        "name": "lite-stable-tls-rejection",
+        "passed": true,
+        "seconds": 3.3
+      },
+      {
+        "name": "lite-stable-doh-cloudflare",
+        "passed": true,
+        "seconds": 21.5
+      },
+      {
+        "name": "lite-stable-doh-controld",
+        "passed": true,
+        "seconds": 13.0
+      },
+      {
+        "name": "lite-stable-doq",
+        "passed": true,
+        "seconds": 10.8
+      },
+      {
+        "name": "lite-stable-ipv6-settings",
+        "passed": true,
+        "seconds": 1.8
+      },
+      {
+        "name": "lite-beta-setup",
+        "passed": true,
+        "seconds": 3.0
+      },
+      {
+        "name": "lite-beta-tls-rejection",
+        "passed": true,
+        "seconds": 1.7
+      },
+      {
+        "name": "lite-beta-doh-cloudflare",
+        "passed": true,
+        "seconds": 15.1
+      },
+      {
+        "name": "lite-beta-doh-controld",
+        "passed": true,
+        "seconds": 19.2
+      },
+      {
+        "name": "lite-beta-doq",
+        "passed": true,
+        "seconds": 10.5
+      },
+      {
+        "name": "lite-beta-ipv6-settings",
+        "passed": true,
+        "seconds": 2.9
+      },
+      {
+        "name": "advanced-stable-setup",
+        "passed": true,
+        "seconds": 16.7
+      },
+      {
+        "name": "advanced-stable-tls-rejection",
+        "passed": true,
+        "seconds": 4.6
+      },
+      {
+        "name": "advanced-stable-doh-cloudflare",
+        "passed": true,
+        "seconds": 21.6
+      },
+      {
+        "name": "advanced-stable-doh-controld",
+        "passed": true,
+        "seconds": 25.9
+      },
+      {
+        "name": "advanced-stable-doq",
+        "passed": true,
+        "seconds": 16.0
+      },
+      {
+        "name": "advanced-stable-ipv6-settings",
+        "passed": true,
+        "seconds": 5.0
+      },
+      {
+        "name": "advanced-stable-unbound",
+        "passed": true,
+        "seconds": 17.3
+      },
+      {
+        "name": "advanced-stable-prefilter",
+        "passed": true,
+        "seconds": 44.0
+      },
+      {
+        "name": "advanced-stable-antidpi",
+        "passed": true,
+        "seconds": 35.0
+      },
+      {
+        "name": "advanced-beta-setup",
+        "passed": true,
+        "seconds": 9.2
+      },
+      {
+        "name": "advanced-beta-tls-rejection",
+        "passed": true,
+        "seconds": 1.7
+      },
+      {
+        "name": "advanced-beta-doh-cloudflare",
+        "passed": true,
+        "seconds": 5.9
+      },
+      {
+        "name": "advanced-beta-doh-controld",
+        "passed": true,
+        "seconds": 8.5
+      },
+      {
+        "name": "advanced-beta-doq",
+        "passed": true,
+        "seconds": 6.4
+      },
+      {
+        "name": "advanced-beta-ipv6-settings",
+        "passed": true,
+        "seconds": 1.6
+      },
+      {
+        "name": "advanced-beta-unbound",
+        "passed": true,
+        "seconds": 15.5
+      },
+      {
+        "name": "advanced-beta-prefilter",
+        "passed": true,
+        "seconds": 28.1
+      },
+      {
+        "name": "advanced-beta-antidpi",
+        "passed": true,
+        "seconds": 18.8
+      }
+    ],
+    "36": [
+      {
+        "name": "lite-stable-setup",
+        "passed": true,
+        "seconds": 17.0
+      },
+      {
+        "name": "lite-stable-tls-rejection",
+        "passed": true,
+        "seconds": 9.2
+      },
+      {
+        "name": "lite-stable-doh-cloudflare",
+        "passed": true,
+        "seconds": 43.1
+      },
+      {
+        "name": "lite-stable-doh-controld",
+        "passed": true,
+        "seconds": 31.1
+      },
+      {
+        "name": "lite-stable-doq",
+        "passed": false,
+        "seconds": 22.8
+      },
+      {
+        "name": "lite-stable-ipv6-settings",
+        "passed": true,
+        "seconds": 10.9
+      },
+      {
+        "name": "lite-stable-ipv6-routes",
+        "passed": true,
+        "seconds": 40.0
+      },
+      {
+        "name": "lite-stable-system-dot",
+        "passed": true,
+        "seconds": 44.0
+      },
+      {
+        "name": "lite-beta-setup",
+        "passed": true,
+        "seconds": 16.4
+      },
+      {
+        "name": "lite-beta-tls-rejection",
+        "passed": true,
+        "seconds": 9.8
+      },
+      {
+        "name": "lite-beta-doh-cloudflare",
+        "passed": true,
+        "seconds": 38.8
+      },
+      {
+        "name": "lite-beta-doh-controld",
+        "passed": true,
+        "seconds": 43.0
+      },
+      {
+        "name": "lite-beta-doq",
+        "passed": false,
+        "seconds": 19.4
+      },
+      {
+        "name": "lite-beta-ipv6-settings",
+        "passed": true,
+        "seconds": 10.1
+      },
+      {
+        "name": "lite-beta-ipv6-routes",
+        "passed": true,
+        "seconds": 61.5
+      },
+      {
+        "name": "lite-beta-system-dot",
+        "passed": true,
+        "seconds": 99.0
+      },
+      {
+        "name": "advanced-stable-setup",
+        "passed": true,
+        "seconds": 14.2
+      },
+      {
+        "name": "advanced-stable-tls-rejection",
+        "passed": true,
+        "seconds": 11.1
+      },
+      {
+        "name": "advanced-stable-doh-cloudflare",
+        "passed": true,
+        "seconds": 39.4
+      },
+      {
+        "name": "advanced-stable-doh-controld",
+        "passed": true,
+        "seconds": 42.0
+      },
+      {
+        "name": "advanced-stable-doq",
+        "passed": false,
+        "seconds": 18.3
+      },
+      {
+        "name": "advanced-stable-ipv6-settings",
+        "passed": true,
+        "seconds": 8.5
+      },
+      {
+        "name": "advanced-stable-ipv6-routes",
+        "passed": true,
+        "seconds": 43.7
+      },
+      {
+        "name": "advanced-stable-system-dot",
+        "passed": true,
+        "seconds": 20.4
+      },
+      {
+        "name": "advanced-stable-unbound",
+        "passed": false,
+        "seconds": 37.0
+      },
+      {
+        "name": "advanced-stable-prefilter",
+        "passed": true,
+        "seconds": 33.3
+      },
+      {
+        "name": "advanced-stable-antidpi",
+        "passed": true,
+        "seconds": 59.5
+      },
+      {
+        "name": "advanced-beta-setup",
+        "passed": true,
+        "seconds": 3.8
+      },
+      {
+        "name": "advanced-beta-tls-rejection",
+        "passed": true,
+        "seconds": 2.1
+      },
+      {
+        "name": "advanced-beta-doh-cloudflare",
+        "passed": true,
+        "seconds": 10.3
+      },
+      {
+        "name": "advanced-beta-doh-controld",
+        "passed": true,
+        "seconds": 10.9
+      },
+      {
+        "name": "advanced-beta-doq",
+        "passed": true,
+        "seconds": 9.9
+      },
+      {
+        "name": "advanced-beta-ipv6-settings",
+        "passed": true,
+        "seconds": 2.1
+      },
+      {
+        "name": "advanced-beta-ipv6-routes",
+        "passed": true,
+        "seconds": 25.0
+      },
+      {
+        "name": "advanced-beta-system-dot",
+        "passed": true,
+        "seconds": 15.1
+      },
+      {
+        "name": "advanced-beta-unbound",
+        "passed": false,
+        "seconds": 34.8
+      },
+      {
+        "name": "advanced-beta-prefilter",
+        "passed": true,
+        "seconds": 28.1
+      },
+      {
+        "name": "advanced-beta-antidpi",
+        "passed": true,
+        "seconds": 64.3
+      }
+    ]
+  },
+  "followups": {
+    "api36": [
+      {
+        "name": "lite-stable-final-setup",
+        "passed": true
+      },
+      {
+        "name": "lite-stable-final-doq",
+        "passed": true
+      },
+      {
+        "name": "lite-beta-final-setup",
+        "passed": true
+      },
+      {
+        "name": "lite-beta-final-doq",
+        "passed": true
+      },
+      {
+        "name": "advanced-stable-final-setup",
+        "passed": true
+      },
+      {
+        "name": "advanced-stable-final-doq",
+        "passed": true
+      },
+      {
+        "name": "advanced-stable-final-recursive",
+        "passed": true
+      },
+      {
+        "name": "advanced-stable-controlled-recursion",
+        "passed": true
+      },
+      {
+        "name": "advanced-beta-final-setup",
+        "passed": true
+      },
+      {
+        "name": "advanced-beta-final-recursive",
+        "passed": false
+      },
+      {
+        "name": "advanced-beta-controlled-recursion",
+        "passed": true
+      }
+    ],
+    "api21_ipv6": [
+      {
+        "name": "lite-stable-ipv6-extra-setup",
+        "passed": true
+      },
+      {
+        "name": "lite-stable-ipv6-Cloudflare",
+        "passed": true
+      },
+      {
+        "name": "lite-stable-ipv6-ControlD",
+        "passed": true
+      },
+      {
+        "name": "lite-beta-ipv6-extra-setup",
+        "passed": true
+      },
+      {
+        "name": "lite-beta-ipv6-Cloudflare",
+        "passed": true
+      },
+      {
+        "name": "lite-beta-ipv6-ControlD",
+        "passed": true
+      },
+      {
+        "name": "advanced-stable-ipv6-extra-setup",
+        "passed": true
+      },
+      {
+        "name": "advanced-stable-ipv6-Cloudflare",
+        "passed": true
+      },
+      {
+        "name": "advanced-stable-ipv6-ControlD",
+        "passed": true
+      },
+      {
+        "name": "advanced-stable-antidpi-ipv6",
+        "passed": true
+      },
+      {
+        "name": "advanced-beta-ipv6-extra-setup",
+        "passed": true
+      },
+      {
+        "name": "advanced-beta-ipv6-Cloudflare",
+        "passed": true
+      },
+      {
+        "name": "advanced-beta-ipv6-ControlD",
+        "passed": true
+      },
+      {
+        "name": "advanced-beta-antidpi-ipv6",
+        "passed": true
+      }
+    ]
+  },
+  "catalogue": {
+    "21": [
+      {
+        "variant": "advanced-stable",
+        "rows": 156,
+        "seconds": 300.8,
+        "routing_passed": true
+      },
+      {
+        "variant": "advanced-beta",
+        "rows": 156,
+        "seconds": 281.2,
+        "routing_passed": true
+      },
+      {
+        "variant": "lite-stable",
+        "rows": 115,
+        "routing_passed": false,
+        "note": "One VPN start transition timeout at ControlD 76.76.2.4; complete diagnostic saved; targeted follow-up pending."
+      },
+      {
+        "variant": "lite-beta",
+        "rows": 115,
+        "seconds": 156.2,
+        "routing_passed": true
+      }
+    ],
+    "36": [
+      {
+        "variant": "lite-stable",
+        "rows": 115,
+        "seconds": 133.2,
+        "routing_passed": true
+      },
+      {
+        "variant": "lite-beta",
+        "rows": 115,
+        "seconds": 144.5,
+        "routing_passed": true
+      },
+      {
+        "variant": "advanced-stable",
+        "rows": 156,
+        "seconds": 269.2,
+        "routing_passed": true
+      },
+      {
+        "variant": "advanced-beta",
+        "rows": 156,
+        "seconds": 282.4,
+        "routing_passed": true
+      }
+    ]
+  },
+  "jvm": {
+    "lite": {
+      "tests": 50,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "advanced": {
+      "tests": 63,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "apk_inventory": [
+    {
+      "apk": "advanced-beta.apk",
+      "bytes": 31057642,
+      "sha256": "b2b9c6f375786d18707e3433891d7f9e2eb5c23f092d9f3e44de33789daac52f",
+      "native_libraries": [
+        "lib/arm64-v8a/libadb.so",
+        "lib/arm64-v8a/libargon2jni.so",
+        "lib/arm64-v8a/libargon2native.so",
+        "lib/arm64-v8a/libconscrypt_jni.so",
+        "lib/arm64-v8a/libhev-socks5-tunnel.so",
+        "lib/arm64-v8a/libpdm_antidpi.so",
+        "lib/arm64-v8a/libpdm_unbound.so",
+        "lib/armeabi-v7a/libadb.so",
+        "lib/armeabi-v7a/libargon2jni.so",
+        "lib/armeabi-v7a/libargon2native.so",
+        "lib/armeabi-v7a/libconscrypt_jni.so",
+        "lib/armeabi-v7a/libhev-socks5-tunnel.so",
+        "lib/armeabi-v7a/libpdm_antidpi.so",
+        "lib/armeabi-v7a/libpdm_unbound.so",
+        "lib/x86/libadb.so",
+        "lib/x86/libargon2jni.so",
+        "lib/x86/libargon2native.so",
+        "lib/x86/libconscrypt_jni.so",
+        "lib/x86/libhev-socks5-tunnel.so",
+        "lib/x86/libpdm_antidpi.so",
+        "lib/x86/libpdm_unbound.so",
+        "lib/x86_64/libadb.so",
+        "lib/x86_64/libargon2jni.so",
+        "lib/x86_64/libargon2native.so",
+        "lib/x86_64/libconscrypt_jni.so",
+        "lib/x86_64/libhev-socks5-tunnel.so",
+        "lib/x86_64/libpdm_antidpi.so",
+        "lib/x86_64/libpdm_unbound.so"
+      ]
+    },
+    {
+      "apk": "advanced-stable.apk",
+      "bytes": 31057611,
+      "sha256": "87827e7781a419ca5aea73bf77c75d05b777b98ba97708a2c10392cff82c1db0",
+      "native_libraries": [
+        "lib/arm64-v8a/libadb.so",
+        "lib/arm64-v8a/libargon2jni.so",
+        "lib/arm64-v8a/libargon2native.so",
+        "lib/arm64-v8a/libconscrypt_jni.so",
+        "lib/arm64-v8a/libhev-socks5-tunnel.so",
+        "lib/arm64-v8a/libpdm_antidpi.so",
+        "lib/arm64-v8a/libpdm_unbound.so",
+        "lib/armeabi-v7a/libadb.so",
+        "lib/armeabi-v7a/libargon2jni.so",
+        "lib/armeabi-v7a/libargon2native.so",
+        "lib/armeabi-v7a/libconscrypt_jni.so",
+        "lib/armeabi-v7a/libhev-socks5-tunnel.so",
+        "lib/armeabi-v7a/libpdm_antidpi.so",
+        "lib/armeabi-v7a/libpdm_unbound.so",
+        "lib/x86/libadb.so",
+        "lib/x86/libargon2jni.so",
+        "lib/x86/libargon2native.so",
+        "lib/x86/libconscrypt_jni.so",
+        "lib/x86/libhev-socks5-tunnel.so",
+        "lib/x86/libpdm_antidpi.so",
+        "lib/x86/libpdm_unbound.so",
+        "lib/x86_64/libadb.so",
+        "lib/x86_64/libargon2jni.so",
+        "lib/x86_64/libargon2native.so",
+        "lib/x86_64/libconscrypt_jni.so",
+        "lib/x86_64/libhev-socks5-tunnel.so",
+        "lib/x86_64/libpdm_antidpi.so",
+        "lib/x86_64/libpdm_unbound.so"
+      ]
+    },
+    {
+      "apk": "lite-beta.apk",
+      "bytes": 17767843,
+      "sha256": "0c38382c870718bd16b08c85efc66fbf3c90dde50e59943a61e25482c6ccdd09",
+      "native_libraries": [
+        "lib/arm64-v8a/libadb.so",
+        "lib/arm64-v8a/libargon2jni.so",
+        "lib/arm64-v8a/libargon2native.so",
+        "lib/arm64-v8a/libconscrypt_jni.so",
+        "lib/armeabi-v7a/libadb.so",
+        "lib/armeabi-v7a/libargon2jni.so",
+        "lib/armeabi-v7a/libargon2native.so",
+        "lib/armeabi-v7a/libconscrypt_jni.so",
+        "lib/x86/libadb.so",
+        "lib/x86/libargon2jni.so",
+        "lib/x86/libargon2native.so",
+        "lib/x86/libconscrypt_jni.so",
+        "lib/x86_64/libadb.so",
+        "lib/x86_64/libargon2jni.so",
+        "lib/x86_64/libargon2native.so",
+        "lib/x86_64/libconscrypt_jni.so"
+      ]
+    },
+    {
+      "apk": "lite-stable.apk",
+      "bytes": 17967627,
+      "sha256": "1910d5dc745f5c835ec9a5d01515f9a2cc4237aa7e562f793e3ae88b1d4831cb",
+      "native_libraries": [
+        "lib/arm64-v8a/libadb.so",
+        "lib/arm64-v8a/libargon2jni.so",
+        "lib/arm64-v8a/libargon2native.so",
+        "lib/arm64-v8a/libconscrypt_jni.so",
+        "lib/armeabi-v7a/libadb.so",
+        "lib/armeabi-v7a/libargon2jni.so",
+        "lib/armeabi-v7a/libargon2native.so",
+        "lib/armeabi-v7a/libconscrypt_jni.so",
+        "lib/x86/libadb.so",
+        "lib/x86/libargon2jni.so",
+        "lib/x86/libargon2native.so",
+        "lib/x86/libconscrypt_jni.so",
+        "lib/x86_64/libadb.so",
+        "lib/x86_64/libargon2jni.so",
+        "lib/x86_64/libargon2native.so",
+        "lib/x86_64/libconscrypt_jni.so"
+      ]
+    }
+  ],
+  "network_interception": [
+    {
+      "transport": "udp",
+      "destination": "192.0.2.254:53",
+      "expected": "no reply (TEST-NET documentation address)",
+      "answered": true,
+      "rcode": 0,
+      "answers": 2
+    },
+    {
+      "transport": "tcp",
+      "destination": "192.0.2.254:53",
+      "expected": "no reply (TEST-NET documentation address)",
+      "answered": true,
+      "rcode": 0,
+      "answers": 2
+    }
+  ],
+  "native_dot_validation": [
+    {
+      "hostname": "one.one.one.one",
+      "validated_current_server": true
+    },
+    {
+      "hostname": "p0.freedns.controld.com",
+      "validated_current_server": true
+    }
+  ],
+  "last_targeted": {
+    "21": [
+      {
+        "name": "lite-stable-transition-recheck-setup",
+        "passed": true
+      },
+      {
+        "name": "lite-stable-transition-recheck",
+        "passed": true
+      },
+      {
+        "name": "advanced-stable-final-profile-setup",
+        "passed": true
+      },
+      {
+        "name": "advanced-stable-final-profile-tls",
+        "passed": true
+      },
+      {
+        "name": "advanced-stable-final-yandex",
+        "passed": true
+      },
+      {
+        "name": "advanced-beta-final-profile-setup",
+        "passed": true
+      },
+      {
+        "name": "advanced-beta-final-profile-tls",
+        "passed": true
+      },
+      {
+        "name": "advanced-beta-final-yandex",
+        "passed": true
+      }
+    ],
+    "36": [
+      {
+        "name": "lite-beta-upstream-recheck-setup",
+        "passed": true
+      },
+      {
+        "name": "lite-beta-upstream-recheck-DNSForge",
+        "passed": true
+      },
+      {
+        "name": "lite-beta-upstream-recheck-Digitale-Gesellschaft",
+        "passed": false
+      },
+      {
+        "name": "advanced-stable-final-profile-setup",
+        "passed": true
+      },
+      {
+        "name": "advanced-stable-final-profile-tls",
+        "passed": true
+      },
+      {
+        "name": "advanced-stable-final-yandex",
+        "passed": true
+      },
+      {
+        "name": "advanced-beta-final-profile-setup",
+        "passed": true
+      },
+      {
+        "name": "advanced-beta-final-profile-tls",
+        "passed": true
+      },
+      {
+        "name": "advanced-beta-final-yandex",
+        "passed": true
+      },
+      {
+        "name": "lite-beta-digitale-corrected-command",
+        "passed": true,
+        "note": "Correctly quoted provider argument; see separate diagnostic."
+      }
+    ]
+  },
+  "catalogue_rows": 1076,
+  "upstream_failures": [
+    {
+      "api": "21",
+      "variant": "lite-stable",
+      "provider": "ControlD",
+      "name": "Family Friendly",
+      "type": "DEFAULT",
+      "endpoint": "76.76.2.4",
+      "error": "IllegalStateException:VPN transition timeout: true"
+    },
+    {
+      "api": "21",
+      "variant": "advanced-stable",
+      "provider": "Yandex",
+      "name": "Family",
+      "type": "UNBOUND",
+      "endpoint": "unbound://family.dot.dns.yandex.net",
+      "ipv6Socket": true,
+      "A": "valid=true,rcode=2,records=0",
+      "AAAA": "valid=true,rcode=2,records=0",
+      "systemAAAA": "SKIPPED: upstream failure"
+    },
+    {
+      "api": "21",
+      "variant": "advanced-stable",
+      "provider": "Unbound",
+      "name": "Recursive",
+      "type": "UNBOUND",
+      "endpoint": "unbound://recursive",
+      "ipv6Socket": true,
+      "A": "valid=true,rcode=2,records=0",
+      "AAAA": "TIMEOUT",
+      "systemAAAA": "SKIPPED: upstream failure"
+    },
+    {
+      "api": "21",
+      "variant": "advanced-beta",
+      "provider": "Yandex",
+      "name": "Family",
+      "type": "UNBOUND",
+      "endpoint": "unbound://family.dot.dns.yandex.net",
+      "ipv6Socket": true,
+      "A": "valid=true,rcode=2,records=0",
+      "AAAA": "valid=true,rcode=2,records=0",
+      "systemAAAA": "SKIPPED: upstream failure"
+    },
+    {
+      "api": "21",
+      "variant": "advanced-beta",
+      "provider": "Unbound",
+      "name": "Recursive",
+      "type": "UNBOUND",
+      "endpoint": "unbound://recursive",
+      "ipv6Socket": true,
+      "A": "valid=true,rcode=2,records=0",
+      "AAAA": "TIMEOUT",
+      "systemAAAA": "SKIPPED: upstream failure"
+    },
+    {
+      "api": "36",
+      "variant": "lite-beta",
+      "provider": "DNSForge",
+      "name": "Standard",
+      "type": "DOQ",
+      "endpoint": "quic://blank.dnsforge.de:853",
+      "ipv6Socket": true,
+      "A": "valid=true,rcode=0,records=2",
+      "AAAA": "valid=true,rcode=2,records=0",
+      "systemAAAA": "SKIPPED: upstream failure"
+    },
+    {
+      "api": "36",
+      "variant": "lite-beta",
+      "provider": "Digitale Gesellschaft",
+      "name": "Standard",
+      "type": "DOQ",
+      "endpoint": "quic://dns.digitale-gesellschaft.ch:853",
+      "ipv6Socket": true,
+      "A": "valid=true,rcode=2,records=0",
+      "AAAA": "valid=true,rcode=0,records=2",
+      "systemAAAA": "2a00:1450:4001:c0f::66, 2a00:1450:4001:c0f::8b, 2a00:1450:4001:c0f::64, 2a00:1450:4001:c0f::71"
+    },
+    {
+      "api": "36",
+      "variant": "advanced-stable",
+      "provider": "DNSForge",
+      "name": "Hard",
+      "type": "DOQ",
+      "endpoint": "quic://hard.dnsforge.de:853",
+      "ipv6Socket": true,
+      "A": "valid=true,rcode=2,records=0",
+      "AAAA": "valid=true,rcode=0,records=2",
+      "systemAAAA": "2a00:1450:4001:c13::65, 2a00:1450:4001:c13::71, 2a00:1450:4001:c13::8a, 2a00:1450:4001:c13::8b"
+    },
+    {
+      "api": "36",
+      "variant": "advanced-stable",
+      "provider": "Yandex",
+      "name": "Family",
+      "type": "UNBOUND",
+      "endpoint": "unbound://family.dot.dns.yandex.net",
+      "ipv6Socket": true,
+      "A": "valid=true,rcode=2,records=0",
+      "AAAA": "valid=true,rcode=2,records=0",
+      "systemAAAA": "SKIPPED: upstream failure"
+    },
+    {
+      "api": "36",
+      "variant": "advanced-stable",
+      "provider": "Unbound",
+      "name": "Recursive",
+      "type": "UNBOUND",
+      "endpoint": "unbound://recursive",
+      "ipv6Socket": true,
+      "A": "valid=true,rcode=2,records=0",
+      "AAAA": "TIMEOUT",
+      "systemAAAA": "SKIPPED: upstream failure"
+    },
+    {
+      "api": "36",
+      "variant": "advanced-beta",
+      "provider": "DNSForge",
+      "name": "Normal",
+      "type": "DOQ",
+      "endpoint": "quic://dnsforge.de:853",
+      "ipv6Socket": true,
+      "A": "valid=true,rcode=0,records=2",
+      "AAAA": "valid=true,rcode=2,records=0",
+      "systemAAAA": "SKIPPED: upstream failure"
+    },
+    {
+      "api": "36",
+      "variant": "advanced-beta",
+      "provider": "Yandex",
+      "name": "Family",
+      "type": "UNBOUND",
+      "endpoint": "unbound://family.dot.dns.yandex.net",
+      "ipv6Socket": true,
+      "A": "valid=true,rcode=2,records=0",
+      "AAAA": "valid=true,rcode=2,records=0",
+      "systemAAAA": "SKIPPED: upstream failure"
+    },
+    {
+      "api": "36",
+      "variant": "advanced-beta",
+      "provider": "Unbound",
+      "name": "Recursive",
+      "type": "UNBOUND",
+      "endpoint": "unbound://recursive",
+      "ipv6Socket": true,
+      "A": "valid=true,rcode=2,records=0",
+      "AAAA": "TIMEOUT",
+      "systemAAAA": "SKIPPED: upstream failure"
+    }
+  ]
+}

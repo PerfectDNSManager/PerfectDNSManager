@@ -391,7 +391,8 @@ class UpdateManager(private val context: Context) {
                 Log.e(TAG, "Empty signatures (downloaded=${downloadedSigs.size}, installed=${installedSigs.size})")
                 return false
             }
-            val match = installedSigs.any { it in downloadedSigs }
+            val match = app.perfectdnsmanager.util.ApkSignerPolicy.accepts(
+                installedSigs, downloadedSigs, signaturesFor(downloadedInfo, history = true))
             if (!match) {
                 Log.e(TAG, "Signature mismatch: installed=${installedSigs.firstOrNull()?.take(16)}… downloaded=${downloadedSigs.firstOrNull()?.take(16)}…")
             }
@@ -402,10 +403,10 @@ class UpdateManager(private val context: Context) {
         }
     }
 
-    private fun signaturesFor(info: android.content.pm.PackageInfo): Set<String> {
+    private fun signaturesFor(info: android.content.pm.PackageInfo, history: Boolean = false): Set<String> {
         val sigs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             info.signingInfo?.let {
-                if (it.hasMultipleSigners()) it.apkContentsSigners else it.signingCertificateHistory
+                if (history && !it.hasMultipleSigners()) it.signingCertificateHistory else it.apkContentsSigners
             } ?: emptyArray()
         } else {
             @Suppress("DEPRECATION")

@@ -21,11 +21,11 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
-    # Build-only: publication and migration of the four applications still require approval.
+    # Build and sign only. Publication is performed separately after artifact verification.
     if: github.event_name == 'workflow_dispatch' && !inputs.create_release
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -76,6 +76,7 @@ jobs:
             echo "::error::Secret KEYSTORE_BASE64 is missing"
             exit 1
           fi
+          umask 077
           mkdir -p signing
           echo "$KEYSTORE_BASE64" | base64 -d > signing/release-keystore.jks
           ls -l signing/release-keystore.jks
@@ -181,11 +182,6 @@ jobs:
           grep -Fq 'Number of signers: 1' signature.txt
           grep -Eq '^(Signer #[0-9]+|V[0-9]+ Signer):? certificate SHA-256 digest: c7fd0c977b2c8911c32268e3fa15e9fe50b14dccfae18f7232b28a9faa858f6d$' signature.txt
 
-      # Plus d'upload-artifact ici : l'APK est déjà attaché à la GitHub
-      # Release (étape "Create GitHub Release" ci-dessous). Doubler le
-      # stockage en artifact + release fait sauter le free tier 500MB
-      # Actions storage en quelques semaines de builds.
-
       # Pour les stables : on duplique l'APK sous deux noms fixes joints à la
       # release. GitHub route `releases/latest/download/X` vers la release
       # marquée isLatest=true (par défaut, la dernière non-prerelease).
@@ -207,6 +203,17 @@ jobs:
 
       - name: Preserve optimized crash mapping
         run: gzip -c app/build/outputs/mapping/release/mapping.txt > app/build/outputs/mapping/release/mapping.txt.gz
+
+      - name: Retain signed build for verified beta publication
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: signed-lite-${{ inputs.channel }}
+          path: |
+            ${{ steps.apk.outputs.path }}
+            app/build/outputs/mapping/release/mapping.txt.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
 
       - name: Prepare changelog notes
         if: github.event_name == 'push' || github.event.inputs.create_release == 'true'

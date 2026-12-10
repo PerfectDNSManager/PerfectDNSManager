@@ -1,0 +1,52 @@
+AUDIT PDM LITE ET ADVANCED — 10 DÉCEMBRE 2026
+
+Périmètre : applications Android Lite et Advanced, leurs configurations de compilation, workflows et adaptateurs natifs. Inventaire des sources, recherche de motifs à risque, lint global et relecture ciblée des chemins exposés : imports, mise à jour APK, TLS, DNS/VPN, partage chiffré, WebView des dons, permissions, ADB, Unbound, ByeDPI. Les tests du Worker DNS de secours local ont également été exécutés. Le site et le Worker de dons ne sont pas réaudités intégralement dans cette passe. Les dépendances tierces natives ne sont pas relues ligne par ligne. Un inventaire de fichiers ne signifie pas une revue manuelle exhaustive.
+
+CORRECTIONS
+
+1. Vérification des signataires APK (durcissement, deux éditions).
+L'ancienne vérification acceptait une intersection entre ensembles de certificats, historiques compris. Désormais, un APK multisigné exige le même ensemble complet de signataires. Pour un APK monosigné, la clé actuelle doit correspondre ou appartenir à la chaîne de rotation vérifiée du nouvel APK. Une simple ancienne clé commune ne suffit plus. Le contrôle final du système Android reste une seconde barrière ; aucune installation malveillante réussie n'a été démontrée. Cas identique, rotation, retour à ancienne clé, ancêtre commun et multisignature couverts par tests unitaires. Les fixtures AVD vérifient les APK réellement signés, les quatre identités et une clé étrangère ; une chaîne réelle de rotation de clés n’a pas été générée pendant cet audit. Les vérifications de package/édition/canal restent en place.
+
+2. Validation des paquets DNS à l'entrée TUN (deux éditions).
+Rejet avant copie et mise en file des fragments IPv4, du bit réservé, des longueurs IP/UDP incohérentes, des paquets dépassant le plafond DNS existant, des réponses présentées comme requêtes et des questions multiples. Options IPv4 et bit DF restent acceptés. Cette vérification protège la disponibilité et évite du travail réseau inutile ; elle n'ajoute pas un moteur de réassemblage IP ou de TCP. Tests de troncatures, fragments, longueurs, ports et limites.
+
+3. Préservation des profils personnels importés (deux éditions).
+La classification d'un preset ignorait les adresses IPv6 et l'intention isCustom. Une configuration personnalisée pouvait être traitée comme un preset puis remplacée lors du chargement. Les IPv6, le nom/fournisseur et isCustom sont maintenant pris en compte ; les profils personnels sont conservés. Régression testée.
+
+4. Migration Unbound/Yandex Family (Advanced).
+Supprimer un preset des nouveaux defaults ne retirait pas les copies déjà sauvegardées. L'identifiant 101118 est désormais retiré du catalogue sauvegardé et refusé comme sélection automatique. Une copie explicitement personnelle reste conservée. Aucun autre fournisseur n'est substitué silencieusement. Régression testée.
+
+5. Optimisation du partage chiffré (deux éditions).
+Un seul encodage UTF-8 du contenu, assemblage du blob dans un buffer unique, déchiffrement sur une tranche du blob sans copie complète du ciphertext. AES-GCM, Argon2id, limites de taille et format v2 inchangés. Réduction des allocations par inspection ; pas de benchmark de batterie ou de pic mémoire revendiqué.
+
+6. CI et nettoyage (deux éditions).
+Le workflow de compilation déjà limité au build ne reçoit plus contents:write mais contents:read ; création du keystore avec umask 077. Suppression de constante/imports DoQ inutilisés. Aucun pipeline distant déclenché. Aucun secret affiché, aucun fichier de signature modifié.
+
+7. Demande complémentaire : speedtest des DNS personnels.
+Le speedtest lisait déjà ProfileManager, mais sa déduplication et ses filtres pouvaient masquer les profils personnels. Ils sont désormais conservés sous leur nom, y compris si l'adresse correspond à un preset, et les filtres de presets ne les excluent plus. Les profils invalides restent refusés. Mesurer un DoT ne modifie pas le DNS privé Android. L'édition Advanced continue d'exclure les profils Unbound du benchmark distant : ce moteur local nécessite une mesure distincte. Tests des alias, du DoT personnel et des entrées invalides.
+
+CONTRÔLES ET LIMITES
+
+- Les configurations minSdk 21 et les quatre ABI sont conservées. Les bibliothèques natives n'ont pas changé ; les APK testés passent les contrôles d'alignement ELF/ZIP 16 Kio.
+- 74 coordonnées runtime Maven interrogées auprès d'OSV : zéro avis correspondant le 10 décembre. Graphe de référence du précédent audit, catalogues inchangés. Ne couvre pas toutes les vulnérabilités inconnues ni tous les composants natifs vendus.
+- Unbound 1.26.2 et OpenSSL 3.5.9 épinglés : les pages officielles de sécurité consultées indiquent ces versions comme correctifs des avis examinés. Pas de mise à niveau majeure automatique risquant minSdk 21.
+- Traductions : contrôle structurel 509 ressources × 12 langues Lite, 527 × 12 Advanced. Aucune nouvelle traduction requise par ces changements.
+- Worker DNS de secours local : 14 tests passent, aucune publication.
+- Les premiers essais restent conservés : fixtures APK absentes sur API 21 à cause du transfert via ancien adb shell ; première instrumentation API 36 interrompue ; ANR de démarrage Advanced enregistré par Android ; premier contrôle réseau API 36 refusé par bindSocket (EPERM). Ces essais ne sont pas comptés comme réussis ; les reprises sont stockées séparément.
+- Les tests AVD ciblés et leurs résultats sont dans verification.json et les journaux api*. Les APK testés sont des builds debug bêta locaux ; les quatre packages sont vérifiés avec les fixtures APK signées du précédent audit.
+- TCP/53 côté client VPN n'est toujours pas implémenté ; les fragments IP sont rejetés, pas réassemblés. Les applications exigeant TCP DNS peuvent échouer. Ce chantier dépasse un durcissement du parseur.
+- Récursion publique Unbound autonome : pas de nouvelle preuve sur un réseau Internet indépendant ; interception du port 53 déjà établie sur ce réseau. Aucune affirmation que ce mode est totalement validé.
+- Anciennes box : des magasins de CA obsolètes peuvent refuser certains fournisseurs. Aucun contournement de validation TLS ajouté. Pas de test physique Fire TV/ARM dans cette passe.
+- HTTP demeure autorisé pour les mesures de débit historiques. Les chemins sensibles examinés utilisent HTTPS. Le TrustManager ADB permissif est réservé au pairing loopback et n'est pas réutilisé pour les DNS publics.
+- Lint comporte encore des avertissements de présentation, API de confort et versions plus récentes ; ce ne sont pas tous des défauts de sécurité. Le détail reste dans verification.json. Aucun verdict « zéro risque ».
+
+SOURCES
+https://developer.android.com/reference/android/content/pm/SigningInfo
+https://www.nlnetlabs.nl/projects/unbound/security-advisories/
+https://www.openssl-library.org/news/vulnerabilities-3.5/
+https://api.osv.dev/v1/querybatch
+
+Toutes les modifications restent locales. Aucun commit, push, tag, déploiement ou publication de release effectué pendant cet audit.
+
+BILAN FINAL
+128 tests unitaires réussis : 57 Lite, 71 Advanced. Lint : 0 erreur, 340 avertissements Lite et 346 Advanced. Les suites finales API 36 passent dans les deux éditions (identités/signatures APK, bibliothèques natives, rejet TLS, préparation VPN, Gcore et DNS inaccessible). Gcore renvoie A et AAAA via DoH et, dans Advanced, via Unbound DoT, tout en laissant passer la sonde IPv6 locale. Les résultats DNS classiques restent soumis à l’interception du port 53. API 21 : suites natives/rejet TLS réussies, signatures des quatre variantes et refus de clé étrangère réussis après réparation des fixtures. Pas de nouvelle matrice réseau publique complète sur Android 5.

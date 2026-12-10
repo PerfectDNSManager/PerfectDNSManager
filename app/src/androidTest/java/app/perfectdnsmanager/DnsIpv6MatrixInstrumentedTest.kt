@@ -44,7 +44,7 @@ class DnsIpv6MatrixInstrumentedTest {
         fun waitVpn(on: Boolean) {
             val end = SystemClock.elapsedRealtime() + 15000
             while (SystemClock.elapsedRealtime() < end) {
-                val active = cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+                val active = cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true }
                 if (active == on && DnsVpnService.isVpnRunning == on) return
                 SystemClock.sleep(50)
             }
@@ -73,13 +73,22 @@ class DnsIpv6MatrixInstrumentedTest {
                     androidx.core.content.ContextCompat.startForegroundService(ctx, Intent(ctx, DnsVpnService::class.java)
                         .setAction(DnsVpnService.ACTION_START).putExtra(DnsVpnService.EXTRA_DNS_PRIMARY, p.primary))
                     waitVpn(true)
+                    // Network publication can precede UID route installation.
+                    SystemClock.sleep(500)
+                    val vpn = cm.allNetworks.first {
+                        cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+                    }
                     val works = probe(); row.put("ipv6Socket", works)
                     if (!works) routingFailures.add(p.primary)
                     // DNS over IPv4 must still carry AAAA records. No system cache can answer this explicit query.
                     for (type in listOf(1, 28)) {
                         val q = DnsWire.buildQuery("example.com", 0x1200+type)
                         q[q.size-3] = type.toByte()
-                        val r = DnsWire.exchange(InetAddress.getByName("192.0.2.2"), q, 14000)
+                        val r = DnsWire.exchange(InetAddress.getByName("192.0.2.2"), q, 14000) { socket ->
+                            if (Build.VERSION.SDK_INT >= 22) try { vpn.bindSocket(socket) }
+                            catch (error: Exception) { throw AssertionError("Cannot bind DNS probe to VPN $vpn", error) }
+                            true
+                        }
                         row.put(if(type == 1) "A" else "AAAA", if(r == null) "TIMEOUT" else
                             "valid=${DnsMessages.matches(q,r)},rcode=${r[3].toInt() and 15},records=${org.xbill.DNS.Message(r).getSectionArray(org.xbill.DNS.Section.ANSWER).count { it.type == type }}")
                     }

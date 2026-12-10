@@ -7,6 +7,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ConfigValidationTest {
+    @Test fun preservesPersonalAndChangedIpv6ProfilesDuringImport() {
+        val preset = app.perfectdnsmanager.data.DnsProfile.getDefaultPresets().first {
+            it.type == DnsType.DEFAULT && it.primaryV6 != null
+        }
+        for (profile in listOf(preset.copy(primaryV6="2001:db8::1"), preset.copy(isCustom=true),
+            preset.copy(providerName="Personal provider"))) {
+            val json = "{\"profiles\":[" + com.google.gson.Gson().toJson(profile) + "]}"
+            val imported = ConfigValidation.parse(json).getAsJsonArray("profiles")[0].asJsonObject
+            assertTrue(imported.get("isCustom").asBoolean)
+        }
+    }
     private fun reject(json: String) {
         try { ConfigValidation.parse(json); fail("accepted invalid input") } catch (_: IllegalArgumentException) {}
     }

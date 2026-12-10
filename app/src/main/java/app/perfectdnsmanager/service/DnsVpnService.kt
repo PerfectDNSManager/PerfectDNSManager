@@ -438,25 +438,15 @@ class DnsVpnService : VpnService() {
 
     private fun onTunPacket(buf: ByteArray, localGeneration: Long) {
         try {
-            if (localGeneration != generation.get() || buf.size < 20) return
-            // IPv4 only
-            if ((buf[0].toInt() and 0xF0) shr 4 != 4) return
-            val ihl = (buf[0].toInt() and 0x0F) * 4
-            // Header IPv4 minimal = 20 octets. Sans ce garde, un paquet malformé
-            // (ihl < 20) fait planter copyOfRange(12,16)/(16,20) → l'exception
-            // remonte, tue le TunReader et ARRÊTE le VPN (« plus d'internet »).
-            if (ihl < 20 || buf.size < ihl + 8) return
-            if (buf[9].toInt() and 0xFF != 17) return
-            val dstPort = ((buf[ihl + 2].toInt() and 0xFF) shl 8) or (buf[ihl + 3].toInt() and 0xFF)
-            if (dstPort != 53) return
+            if (localGeneration != generation.get()) return
+            val off = app.perfectdnsmanager.util.DnsDatagram.payloadOffset(buf) ?: return
+            val ihl = off - 8
 
             val srcIp = buf.copyOfRange(12, 16)
             val dstIp = buf.copyOfRange(16, 20)
             val srcPort = (buf[ihl].toInt() and 0xFF) shl 8 or (buf[ihl + 1].toInt() and 0xFF)
             val real = upstreamMap[ipStr(dstIp)] ?: return
 
-            val off = ihl + 8
-            if (buf.size - off < 12) return
             var query = buf.copyOfRange(off, buf.size)
 
             // Early-exit chemin chaud : ne parser le qname (ByteBuffer + String par

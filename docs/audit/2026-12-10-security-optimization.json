@@ -1,0 +1,242 @@
+{
+  "lite": {
+    "unit_tests": {
+      "tests": 57,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "lint_report_mtime": 1796928872.84,
+    "lint_severities": {
+      "Warning": 340
+    },
+    "lint_categories": {
+      "InconsistentLayout": 2,
+      "OldTargetApi": 1,
+      "UnusedAttribute": 24,
+      "AppBundleLocaleChanges": 1,
+      "QueryPermissionsNeeded": 1,
+      "AndroidGradlePluginVersion": 1,
+      "GradleDependency": 5,
+      "NewerVersionAvailable": 7,
+      "UseCompatLoadingForDrawables": 22,
+      "PluralsCandidate": 31,
+      "TrustAllX509TrustManager": 3,
+      "CustomX509TrustManager": 2,
+      "InsecureBaseConfiguration": 1,
+      "NotifyDataSetChanged": 1,
+      "ObsoleteSdkInt": 3,
+      "DisableBaselineAlignment": 1,
+      "NestedWeights": 5,
+      "Overdraw": 11,
+      "UnusedResources": 5,
+      "UselessParent": 2,
+      "TooManyViews": 1,
+      "TypographyDashes": 12,
+      "IconLauncherShape": 6,
+      "IconLocation": 20,
+      "IconDuplicates": 5,
+      "IconMissingDensityFolder": 1,
+      "ButtonStyle": 4,
+      "SmallSp": 5,
+      "UseKtx": 74,
+      "ContentDescription": 1,
+      "SetTextI18n": 76,
+      "HardcodedText": 4,
+      "RtlSymmetry": 2
+    }
+  },
+  "advanced": {
+    "unit_tests": {
+      "tests": 71,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "lint_report_mtime": 1796928882.404,
+    "lint_severities": {
+      "Warning": 346
+    },
+    "lint_categories": {
+      "InconsistentLayout": 2,
+      "OldTargetApi": 1,
+      "UnusedAttribute": 25,
+      "AppBundleLocaleChanges": 1,
+      "QueryPermissionsNeeded": 1,
+      "AndroidGradlePluginVersion": 1,
+      "GradleDependency": 5,
+      "NewerVersionAvailable": 7,
+      "UseCompatLoadingForDrawables": 22,
+      "Typos": 2,
+      "PluralsCandidate": 31,
+      "TrustAllX509TrustManager": 3,
+      "CustomX509TrustManager": 2,
+      "InsecureBaseConfiguration": 1,
+      "NotifyDataSetChanged": 1,
+      "ObsoleteSdkInt": 3,
+      "DisableBaselineAlignment": 1,
+      "NestedWeights": 5,
+      "Overdraw": 11,
+      "UnusedResources": 5,
+      "UselessParent": 2,
+      "TooManyViews": 1,
+      "TypographyDashes": 12,
+      "IconLauncherShape": 6,
+      "IconLocation": 20,
+      "IconDuplicates": 5,
+      "IconMissingDensityFolder": 1,
+      "ButtonStyle": 4,
+      "SmallSp": 5,
+      "UseKtx": 77,
+      "ContentDescription": 1,
+      "SetTextI18n": 76,
+      "HardcodedText": 4,
+      "RtlSymmetry": 2
+    }
+  },
+  "api21": [
+    {
+      "edition": "lite",
+      "test": "FourVariantsInstrumentedTest",
+      "passed": false
+    },
+    {
+      "edition": "lite",
+      "test": "NativeCompatibilityInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "lite",
+      "test": "TlsRejectionInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "advanced",
+      "test": "FourVariantsInstrumentedTest",
+      "passed": false
+    },
+    {
+      "edition": "advanced",
+      "test": "NativeCompatibilityInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "advanced",
+      "test": "TlsRejectionInstrumentedTest",
+      "passed": true
+    }
+  ],
+  "api36": [
+    {
+      "edition": "lite",
+      "test": "FourVariantsInstrumentedTest",
+      "passed": false
+    },
+    {
+      "edition": "lite",
+      "test": "NativeCompatibilityInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "lite",
+      "test": "TlsRejectionInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "lite",
+      "test": "NetworkSetupInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "lite",
+      "test": "Gcore",
+      "passed": false
+    }
+  ],
+  "api21_signatures_recheck": [
+    {
+      "edition": "lite",
+      "passed": true
+    },
+    {
+      "edition": "advanced",
+      "passed": true
+    }
+  ],
+  "api36_signatures_recheck": [
+    {
+      "edition": "lite",
+      "passed": true
+    },
+    {
+      "edition": "advanced",
+      "passed": false
+    }
+  ],
+  "api36_final": [
+    {
+      "edition": "lite",
+      "test": "FourVariantsInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "lite",
+      "test": "NativeCompatibilityInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "lite",
+      "test": "TlsRejectionInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "lite",
+      "test": "NetworkSetupInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "lite",
+      "test": "Gcore",
+      "passed": true,
+      "dns_answers_passed": true
+    },
+    {
+      "edition": "lite",
+      "test": "Regression",
+      "passed": true,
+      "dns_answers_passed": true
+    },
+    {
+      "edition": "advanced",
+      "test": "FourVariantsInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "advanced",
+      "test": "NativeCompatibilityInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "advanced",
+      "test": "TlsRejectionInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "advanced",
+      "test": "NetworkSetupInstrumentedTest",
+      "passed": true
+    },
+    {
+      "edition": "advanced",
+      "test": "Gcore",
+      "passed": true,
+      "dns_answers_passed": true
+    },
+    {
+      "edition": "advanced",
+      "test": "Regression",
+      "passed": true,
+      "dns_answers_passed": true
+    }
+  ]
+}

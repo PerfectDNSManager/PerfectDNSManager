@@ -100,17 +100,25 @@ class Ipv6RoutingInstrumentedTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             settingsActivity = settings
             for (block in listOf(true, false, true, false)) {
-                val oldNetwork = cm.activeNetwork
                 instrumentation.runOnMainSync {
                     settings.findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.switchDisableIpv6).isChecked = block
                 }
                 val deadline = SystemClock.elapsedRealtime() + 15000
                 while (SystemClock.elapsedRealtime() < deadline) {
-                    if (cm.activeNetwork != oldNetwork && DnsVpnService.isVpnRunning &&
-                        cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) break
+                    // Android may reuse the Network identity while updating the tunnel.
+                    // Validate its effective routes and data flow, not an implementation ID.
+                    val network = cm.activeNetwork
+                    val capturesIpv6 = cm.getLinkProperties(network)?.routes?.any {
+                        it.destination.prefixLength == 0 && it.destination.address is java.net.Inet6Address
+                    } == true
+                    if (DnsVpnService.isVpnRunning && capturesIpv6 == block &&
+                        cm.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) break
                     SystemClock.sleep(100)
                 }
-                assertNotEquals("Settings must rebuild the active VPN", oldNetwork, cm.activeNetwork)
+                val capturesIpv6 = cm.getLinkProperties(cm.activeNetwork)?.routes?.any {
+                    it.destination.prefixLength == 0 && it.destination.address is java.net.Inet6Address
+                } == true
+                assertEquals("Settings must update the active IPv6 route", block, capturesIpv6)
                 assertIpv6Flow(block)
             }
         } finally {
