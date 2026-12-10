@@ -19,4 +19,14 @@ class AppVariantTest {
             assertEquals(target == other, target.accepts(other.packageName(true),other.edition,other.channel,true))
         }
     }
+    @Test fun legacyBetaKeepsHistoricalPackageAndUpdatePointer() {
+        val legacy = AppVariant("lite", "beta", true)
+        assertEquals("app.perfectdnsmanager", legacy.packageName())
+        assertEquals("latest-beta", legacy.tag)
+        assertEquals("PerfectDNSManager-latest-beta.apk", legacy.asset)
+        assertTrue(legacy.accepts("app.perfectdnsmanager", "lite", "beta"))
+        assertFalse(legacy.accepts("app.perfectdnsmanager.beta", "lite", "beta"))
+        assertFalse(legacy.accepts("app.perfectdnsmanager", "lite", "stable"))
+        assertFalse(AppVariant("lite", "beta").accepts(legacy.packageName(), "lite", "beta"))
+    }
 }

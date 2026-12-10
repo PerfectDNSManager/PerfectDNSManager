@@ -36,7 +36,7 @@ class UpdateManager(private val context: Context) {
         private val transferActive = java.util.concurrent.atomic.AtomicBoolean(false)
         private const val TAG = "UpdateManager"
         private const val GITHUB_REPO = "PerfectDNSManager/PerfectDNSManager"
-        private val currentVariant = AppVariant(BuildConfig.PDM_EDITION, BuildConfig.PDM_CHANNEL)
+        private val currentVariant = AppVariant(BuildConfig.PDM_EDITION, BuildConfig.PDM_CHANNEL, BuildConfig.PDM_LEGACY_BETA)
         private val BETA_BODY_VERSION_RE = Regex("""Build actuel\s*:\s*\**\s*(v?\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?)""")
 
         /**

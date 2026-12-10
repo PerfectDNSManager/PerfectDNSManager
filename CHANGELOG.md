@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.17-beta.1 — 10 décembre 2026
+
+- Bêta de transition Lite pour l’application historique : même package et même signature, mise à jour directe depuis 2.4.15-beta.1 sans désinstallation ni perte des préférences et profils enregistrés.
+- Le canal historique `latest-beta` reste utilisé par cette variante ; les APK Lite bêta et Advanced bêta séparés conservent leurs propres canaux.
+- Inclut Gcore, le speedtest des DNS personnels et les correctifs de sécurité de 2.4.16-beta.1. Les moteurs Advanced (Unbound, ByeDPI, préfiltre) restent réservés à l’APK Advanced ; un ancien profil Unbound est conservé pour récupération mais ne peut pas être activé dans Lite.
+- Publication bêta uniquement : stable 2.4.11 inchangée.
+
 ## 2.4.16-beta.1 — 10 décembre 2026
 
 Publication bêta uniquement ; stable 2.4.11 inchangée. Les APK Lite bêta et Advanced bêta sont indépendants : exportez/importez votre configuration pour changer d’application.

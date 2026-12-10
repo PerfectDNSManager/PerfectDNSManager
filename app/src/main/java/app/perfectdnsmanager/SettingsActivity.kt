@@ -65,7 +65,7 @@ class SettingsActivity : AppCompatActivity() {
         rowAutoReconnect.setOnClickListener { switchAutoReconnect.toggle() }
         rowDisableIpv6.setOnClickListener { switchDisableIpv6.toggle() }
 
-        val currentVariant = app.perfectdnsmanager.data.AppVariant(BuildConfig.PDM_EDITION, BuildConfig.PDM_CHANNEL)
+        val currentVariant = app.perfectdnsmanager.data.AppVariant(BuildConfig.PDM_EDITION, BuildConfig.PDM_CHANNEL, BuildConfig.PDM_LEGACY_BETA)
         listOf(
             R.id.btnInstallLiteStable to app.perfectdnsmanager.data.AppVariant("lite", "stable"),
             R.id.btnInstallLiteBeta to app.perfectdnsmanager.data.AppVariant("lite", "beta"),

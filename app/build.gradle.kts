@@ -23,10 +23,12 @@ val vBuild = (versionProps["VERSION_BUILD"] as? String ?: "21").toInt()
 val vSuffix = (versionProps["VERSION_SUFFIX"] as? String ?: "").trim()
 
 val computedVersionCode = vMajor * 10000 + vMinor * 100 + vBuild
-// Channel is a package identity, never an update preference.
+// legacy-beta keeps the historical package for in-place migration from 2.4.15.
 val pdmChannel = providers.gradleProperty("pdmChannel").orNull ?: if (vSuffix.startsWith("beta")) "beta" else "stable"
-require(pdmChannel in setOf("stable", "beta")) { "pdmChannel must be stable or beta" }
-val betaChannel = pdmChannel == "beta"
+require(pdmChannel in setOf("stable", "beta", "legacy-beta")) { "Unsupported pdmChannel" }
+val legacyBeta = pdmChannel == "legacy-beta"
+val betaChannel = pdmChannel != "stable"
+val runtimeChannel = if (betaChannel) "beta" else "stable"
 val channelSuffix = if (betaChannel) vSuffix.takeIf { it.startsWith("beta") } ?: "beta.0" else ""
 val computedVersionName = "$vMajor.$vMinor.$vBuild" + if (channelSuffix.isEmpty()) "" else "-$channelSuffix"
 val buildTimestamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
@@ -36,7 +38,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.perfectdnsmanager" + if (betaChannel) ".beta" else ""
+        applicationId = "app.perfectdnsmanager" + if (betaChannel && !legacyBeta) ".beta" else ""
         minSdk = 21
         targetSdk = 34
         versionCode = computedVersionCode
@@ -44,9 +46,10 @@ android {
 
         buildConfigField("String", "PDM_BASE_URL", "\"${if (betaChannel) "https://beta.perfectdnsmanager.app" else "https://perfectdnsmanager.app"}\"")
         buildConfigField("String", "PDM_EDITION", "\"lite\"")
+        buildConfigField("boolean", "PDM_LEGACY_BETA", legacyBeta.toString())
         manifestPlaceholders["pdmEdition"] = "lite"
-        manifestPlaceholders["pdmChannel"] = pdmChannel
-        buildConfigField("String", "PDM_CHANNEL", "\"$pdmChannel\"")
+        manifestPlaceholders["pdmChannel"] = runtimeChannel
+        buildConfigField("String", "PDM_CHANNEL", "\"$runtimeChannel\"")
         resValue("string", "app_name", "Perfect DNS Manager Lite" + if (betaChannel) " Beta" else "")
         buildConfigField("String", "BUILD_TIMESTAMP", "\"$buildTimestamp\"")
         buildConfigField("String", "VERSION_DISPLAY", "\"v$computedVersionName (build $vBuild — $buildTimestamp)\"")

@@ -6,7 +6,7 @@ on:
       channel:
         description: "Separate application to build"
         type: choice
-        options: [stable, beta]
+        options: [stable, beta, legacy-beta]
         default: beta
       version_suffix:
         description: "Version suffix (ex: beta.1). Leave empty for stable."
