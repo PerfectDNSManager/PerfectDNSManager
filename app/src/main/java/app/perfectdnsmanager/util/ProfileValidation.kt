@@ -58,6 +58,7 @@ object ProfileValidation {
     }
     fun isUsable(profile: DnsProfile?): Boolean {
         if (profile == null) return false
+        if (profile.id == 101118L && !profile.isCustom) return false // Retired Yandex Family + Unbound preset, including saved selections.
         @Suppress("SENSELESS_COMPARISON")
         if (profile.type == null || profile.primary == null || profile.providerName == null || profile.name == null) return false
         if (profile.type == DnsType.UNBOUND) {

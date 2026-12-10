@@ -32,8 +32,7 @@ class DoqConcurrencyInstrumentedTest {
         assertNull(android.net.VpnService.prepare(ctx))
         ctx.getSharedPreferences("prefs", Context.MODE_PRIVATE).edit().putBoolean("disable_ipv6", false).commit()
         val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-        fun vpnActive() = cm.getNetworkCapabilities(cm.activeNetwork)
-            ?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
+        fun vpnActive() = cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true }
         val pool = Executors.newFixedThreadPool(8)
         try {
             for (round in 0..2) {
@@ -42,12 +41,19 @@ class DoqConcurrencyInstrumentedTest {
                 val end = SystemClock.elapsedRealtime()+15000
                 while ((!DnsVpnService.isVpnRunning || !vpnActive()) && SystemClock.elapsedRealtime()<end) SystemClock.sleep(50)
                 assertTrue(DnsVpnService.isVpnRunning && vpnActive())
+                val vpn = cm.allNetworks.first { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true }
+                // NetworkAgent publication can precede per-UID route installation.
+                SystemClock.sleep(500)
                 val latch=CountDownLatch(1)
                 val jobs=(0..7).map { index -> pool.submit(Callable {
                     latch.await()
                     val type=if(index%2==0) 1 else 28
                     val q=DnsWire.buildQuery("example.com", 1200+round*10+index).also { it[it.size-3]=type.toByte() }
-                    val r=DnsWire.exchange(InetAddress.getByName("192.0.2.2"),q,18000)
+                    val r=DnsWire.exchange(InetAddress.getByName("192.0.2.2"),q,18000) { socket ->
+                        if (Build.VERSION.SDK_INT >= 22) try { vpn.bindSocket(socket) }
+                        catch (error: Exception) { throw AssertionError("Cannot bind DNS probe to VPN $vpn", error) }
+                        true
+                    }
                     assertNotNull("round=$round type=$type",r)
                     assertTrue(DnsMessages.matches(q,r!!))
                     val message=Message(r)

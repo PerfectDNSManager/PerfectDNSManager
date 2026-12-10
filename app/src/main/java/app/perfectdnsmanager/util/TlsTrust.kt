@@ -43,7 +43,18 @@ object TlsTrust {
             // validateur exige un KeyUsage keyEncipherment, absent des certs
             // ECDSA/TLS1.3 modernes → rejet à tort. "UNKNOWN" valide la chaîne
             // (racine + expiration) sans ce contrôle spécifique. (Prouvé JVM.)
-            tm.checkServerTrusted(chain, "UNKNOWN")
+            try {
+                tm.checkServerTrusted(chain, "UNKNOWN")
+            } catch (rejected: CertificateException) {
+                // agent15 4.0 inspects this cause using getReason(), added in API 24.
+                // On older Android preserve rejection without passing that unsupported
+                // cause into its QUIC receive thread (which would crash the process).
+                if (android.os.Build.VERSION.SDK_INT < 24 &&
+                    rejected.cause is java.security.cert.CertPathValidatorException) {
+                    throw CertificateException("Server certificate chain validation failed")
+                }
+                throw rejected
+            }
             val leaf = chain?.firstOrNull() ?: throw CertificateException("empty certificate chain")
             // Compense le "UNKNOWN" (qui saute le contrôle EKU) : on exige
             // explicitement l'usage serverAuth (ou aucun EKU) sur le leaf.

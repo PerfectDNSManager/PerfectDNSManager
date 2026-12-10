@@ -202,6 +202,18 @@ data class DnsProfile(
                 primaryV6 = "2606:4700:4700::1113", secondaryV6 = "2606:4700:4700::1003",
                 descResId = R.string.dns_desc_adult_blocking),
 
+            // Official public resolver: https://gcore.com/public-dns
+            // Encrypted endpoints: https://docs.gcore.com/dns/configure-doh-and-dot
+            // TLS name gcoredns.com verified against both public IPv4 addresses.
+            DnsProfile(id = 2101, providerName = "Gcore", name = "Standard", type = DnsType.DOH,
+                primary = "https://gcoredns.com/dns-query", descResId = R.string.dns_desc_no_logs),
+            DnsProfile(id = 2102, providerName = "Gcore", name = "Standard", type = DnsType.DOT,
+                primary = "gcoredns.com", descResId = R.string.dns_desc_no_logs),
+            DnsProfile(id = 2100, providerName = "Gcore", name = "Standard", type = DnsType.DEFAULT,
+                primary = "95.85.95.85", secondary = "2.56.220.2",
+                primaryV6 = "2a03:90c0:999d::1", secondaryV6 = "2a03:90c0:9992::1",
+                descResId = R.string.dns_desc_no_logs),
+
             // Swiss public encrypted resolver. No plaintext port 53 service.
             // Official configuration: https://www.digitale-gesellschaft.ch/dns/
             DnsProfile(id = 1800, providerName = "Digitale Gesellschaft", name = "Standard", type = DnsType.DOH,
@@ -442,7 +454,12 @@ data class DnsProfile(
         }
 
         private val presetsWithUnbound by lazy {
-            cachedDefaultPresets + cachedDefaultPresets.filter { it.type == DnsType.DOT }.map {
+            cachedDefaultPresets + cachedDefaultPresets.filter {
+                // Family rewrites the DS answer for "com" (verified 2026-12-02),
+                // breaking Unbound's DNSSEC chain even for ordinary domains.
+                // Keep its regular DoH/DoT profiles; never weaken DNSSEC validation.
+                it.type == DnsType.DOT && it.primary != "family.dot.dns.yandex.net"
+            }.map {
                 it.copy(id = it.id + 100000L, type = DnsType.UNBOUND,
                     primary = "unbound://${it.primary}", secondary = it.secondary?.let { host -> "unbound://$host" })
             }

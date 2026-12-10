@@ -1,4 +1,31 @@
-## Non publié — quatre applications indépendantes (2026-12-02)
+# Changelog
+
+## 2.4.16-beta.1 — 10 décembre 2026
+
+Publication bêta uniquement ; stable 2.4.11 inchangée. Les APK Lite bêta et Advanced bêta sont indépendants : exportez/importez votre configuration pour changer d’application.
+
+### audit sécurité et robustesse
+
+- Speedtest DNS : tous les profils personnels pris en charge restent testés et affichés sous leur nom, même avec la même adresse qu’un preset ou les filtres de presets désactivés.
+- DNS/VPN : rejet des fragments IPv4, longueurs incohérentes, paquets trop volumineux et réponses présentées comme requêtes avant allocation et mise en file amont.
+- Mises à jour : contrôle de tous les signataires d’un APK multisigné ; rotation vers une nouvelle clé autorisée uniquement si sa chaîne inclut la clé actuellement installée, sans accepter un simple ancêtre commun.
+- Import : conservation du caractère personnel des profils et des adresses IPv6 modifiées, pour éviter leur remplacement silencieux par un preset.
+- Partage chiffré : réduction des copies mémoire lors de l’encodage et du déchiffrement, sans modifier le format ni le chiffrement.
+- CI de compilation : jeton GitHub limité à la lecture et permissions restreintes sur le keystore temporaire.
+- Advanced : retrait effectif du preset Unbound/Yandex Family déjà sauvegardé, y compris comme sélection précédente ; profils personnels conservés.
+
+### Gcore Public DNS
+
+- Ajout de Gcore au catalogue, en DoH (`https://gcoredns.com/dns-query`), DoT (`gcoredns.com`) et DNS classique avec ses deux adresses IPv4 et ses deux adresses IPv6 officielles. Profils chiffrés vérifiés avec validation TLS, réponses A/AAAA et rejet DNSSEC invalide. Aucun DoQ non confirmé.
+- Ordre Cloudflare, Control D, dns.sb conservé. Aucun changement de fournisseur par défaut.
+
+### validation AVD et compatibilité TLS
+
+- Le catalogue Unbound ne propose plus Yandex Family : ce serveur altère la chaîne DNSSEC. Les profils Yandex Family DoH et DoT sont conservés et la validation DNSSEC d’Unbound reste obligatoire.
+- Android 5 à 6 : un certificat DoQ non approuvé est refusé proprement, sans crash de la bibliothèque TLS lors de l’analyse de l’erreur. La validation des certificats et des noms reste obligatoire.
+- Tests : préparation du consentement VPN sur ancien Android, vérification des routes IPv6 effectives et liaison des sondes DoQ au réseau VPN pour éviter les courses de publication réseau.
+
+### quatre applications indépendantes
 
 - Lite stable conserve le package historique de la version classique. Lite bêta, Advanced stable et Advanced bêta ont chacune leur propre package et leurs propres données.
 - Les paramètres proposent les quatre APK ; le canal de mise à jour est fixé par l’application installée. Une bêta ne remplace plus automatiquement la stable.
@@ -6,12 +33,10 @@
 - Navigation TV entre les variantes, noms distincts dans le lanceur et la notification VPN, commande ADB adaptée au package courant ; textes ajoutés dans les 12 langues.
 - Suppression du parcours de désinstallation/export d’APK pour revenir à la stable et de sa permission de stockage public. L’export/import de configuration reste disponible.
 
-## Non publié — séparation Lite / Advanced (2026-12-02)
+### séparation Lite / Advanced
 
-- Création de la branche Advanced conservant Unbound, ByeDPI, le préfiltre local et les correctifs communs. Aucun changement de canal publié.
+- Création de la branche Advanced conservant Unbound, ByeDPI, le préfiltre local et les correctifs communs.
 - Noms de l’application et des APK identifiant l’édition.
-
-# Changelog
 
 ## 2.4.15-beta.1 — 28 novembre 2026
 

@@ -55,7 +55,10 @@ object ConfigValidation {
             o.addProperty("primary", ProfileValidation.normalizeEndpoint(p.primary))
             p.secondary?.let { o.addProperty("secondary", ProfileValidation.normalizeEndpoint(it)) }
             val preset = presetsById[p.id]
-            o.addProperty("isCustom", preset == null || preset.primary != p.primary || preset.type != p.type || preset.secondary != p.secondary)
+            o.addProperty("isCustom", p.isCustom || preset == null || preset.primary != p.primary ||
+                preset.type != p.type || preset.secondary != p.secondary ||
+                preset.primaryV6 != p.primaryV6 || preset.secondaryV6 != p.secondaryV6 ||
+                preset.providerName != p.providerName || preset.name != p.name)
         }
         // Un profil invalide n'invalide plus toute la sauvegarde : il est écarté
         // et compté par ConfigManager. Avant, le premier profil refusé faisait

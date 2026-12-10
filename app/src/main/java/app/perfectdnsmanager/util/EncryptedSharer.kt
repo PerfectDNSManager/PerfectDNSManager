@@ -65,7 +65,9 @@ class EncryptedSharer {
         )
 
         fun encryptAndUpload(context: android.content.Context, content: String, fileName: String = "data.enc", expiresIn: String = "1h"): UploadResult {
-            require(content.length <= MAX_BLOB_BYTES && content.toByteArray(Charsets.UTF_8).size <= MAX_BLOB_BYTES - 45) { "Content too large" }
+            require(content.length <= MAX_BLOB_BYTES) { "Content too large" }
+            val plaintext = content.toByteArray(Charsets.UTF_8)
+            require(plaintext.size <= MAX_BLOB_BYTES - 45) { "Content too large" }
             val rng = SecureRandom()
 
             val password = SharePassword.generate(rng)
@@ -76,9 +78,10 @@ class EncryptedSharer {
             val iv = ByteArray(GCM_IV_SIZE).also { rng.nextBytes(it) }
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_SIZE, iv))
-            val encrypted = cipher.doFinal(content.toByteArray(Charsets.UTF_8))
+            val encrypted = cipher.doFinal(plaintext)
 
-            val combined = byteArrayOf(FORMAT_VERSION) + salt + iv + encrypted
+            val combined = java.nio.ByteBuffer.allocate(1 + SALT_SIZE + GCM_IV_SIZE + encrypted.size)
+                .put(FORMAT_VERSION).put(salt).put(iv).put(encrypted).array()
 
             // Client dérivé du pool partagé (cf. Http) : plus de dispatcher ni de
             // pool de connexions dédiés à fermer à la main.
@@ -169,7 +172,7 @@ class EncryptedSharer {
 
             val salt = downloaded.copyOfRange(1, 1 + SALT_SIZE)
             val iv = downloaded.copyOfRange(1 + SALT_SIZE, 1 + SALT_SIZE + GCM_IV_SIZE)
-            val ct = downloaded.copyOfRange(1 + SALT_SIZE + GCM_IV_SIZE, downloaded.size)
+            val ciphertextOffset = 1 + SALT_SIZE + GCM_IV_SIZE
 
             val keyBytes = argon2id(password.toByteArray(Charsets.UTF_8), salt, AES_KEY_BYTES)
             val secretKey: SecretKey = SecretKeySpec(keyBytes, "AES")
@@ -177,7 +180,7 @@ class EncryptedSharer {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_SIZE, iv))
             val decrypted = try {
-                cipher.doFinal(ct)
+                cipher.doFinal(downloaded, ciphertextOffset, downloaded.size - ciphertextOffset)
             } catch (e: Exception) {
                 throw Exception(context.getString(R.string.es_err_wrong_password))
             }
