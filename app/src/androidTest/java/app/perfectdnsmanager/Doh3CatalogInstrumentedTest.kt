@@ -16,11 +16,23 @@ class Doh3CatalogInstrumentedTest {
     @Test fun publicCatalogThroughAndroidHttp3Transport() {
         val inst = InstrumentationRegistry.getInstrumentation()
         assumeTrue(InstrumentationRegistry.getArguments().getString("publicH3Catalog") == "true")
-        val builtins = InstrumentationRegistry.getArguments().getString("h3Builtins") == "true"
+        val args = InstrumentationRegistry.getArguments()
+        val builtins = args.getString("h3Builtins") == "true"
+        args.getString("expectedEgress")?.let { expected ->
+            val connection = java.net.URL("https://api.ipify.org").openConnection().apply {
+                connectTimeout = 15000
+                readTimeout = 15000
+            }
+            val actual = connection.getInputStream().bufferedReader().use { it.readText().trim() }
+            File(inst.targetContext.filesDir, "h3-egress.txt").writeText(actual)
+            org.junit.Assert.assertEquals("Public egress must be the test VPS", expected, actual)
+        }
         val candidates = if (builtins) JSONArray().apply {
             app.perfectdnsmanager.data.DnsProfile.getDefaultPresets().filter { it.type == app.perfectdnsmanager.data.DnsType.DOH3 }.forEach {
                 put(org.json.JSONObject().put("provider", it.providerName).put("endpoint", it.primary))
             }
+        } else if (args.getString("h3ExternalCandidates") == "true") {
+            JSONArray(File(inst.targetContext.cacheDir, "h3-candidates.json").readText())
         } else JSONArray(inst.context.assets.open("h3-candidates.json").bufferedReader().use { it.readText() })
         val results = JSONArray()
         for (i in 0 until candidates.length()) {
