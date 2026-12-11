@@ -29,7 +29,7 @@ adding a local exception cannot override that provider's policy. Existing DNS
 caches may retain earlier answers after a rule changes.
 
 The list is an offline snapshot refreshed with app releases, not an automatic
-subscription. See `app/src/main/assets/prefilter/README.txt` for exact provenance
+subscription. See `app/src/advanced/assets/prefilter/README.txt` for exact provenance
 and the included GPL license. PDM implements the policy in its own DNS pipeline;
 it does not embed PersonalDNSfilter or dnsdist.
 

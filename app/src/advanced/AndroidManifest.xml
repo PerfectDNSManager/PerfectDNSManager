@@ -1,4 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application>
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
         <activity android:name=".DnsPrefilterActivity" android:exported="false" />
-        <service android:name=".service.AntiDpiWorkerService" android:exported="false" android:process=":antidpi" android:stopWithTask="false" />
-</application></manifest>
+        <service android:name=".service.AntiDpiWorkerService" android:exported="false"
+            android:process=":antidpi" android:stopWithTask="false" />
+        <!-- Repeat the shared FGS types for lint's flavor-manifest analysis. -->
+        <service android:name=".service.DnsVpnService" android:foregroundServiceType="specialUse" />
+        <service android:name=".service.DotMonitorService" android:foregroundServiceType="specialUse" />
+    </application>
+</manifest>
