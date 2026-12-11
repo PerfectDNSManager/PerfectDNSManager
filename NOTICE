@@ -37,3 +37,16 @@ Bundled unmodified in app/src/main/assets/prefilter/hagezi-light.txt.
 Project and author: HaGeZi — https://github.com/hagezi/dns-blocklists
 License: GNU GPL v3; a copy is included in app/src/main/assets/prefilter/LICENSE.
 Pinned revision and checksum: app/src/main/assets/prefilter/README.txt.
+
+HTTP/3 client additions:
+
+  Flupke 0.9.6, Copyright Peter Doornbosch, LGPL-3.0-or-later.
+  https://github.com/ptrd/flupke
+  Sources, local modifications, provenance and full licenses: http3/.
+  Uses Kwik 0.12.5 and QPACK 2.1 (LGPL-3.0-or-later).
+
+  android-retrofuture 1.7.4 and android-retrostreams 1.7.4
+  https://github.com/retrostreams/android-retrofuture
+  https://github.com/retrostreams/android-retrostreams
+  GPL-2.0 with Classpath Exception; JSR-166 derived code CC0.
+  Used for CompletableFuture on Android API 21–23, without raising minSdk.

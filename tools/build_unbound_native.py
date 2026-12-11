@@ -9,8 +9,8 @@ CACHE = pathlib.Path(os.environ.get('PDM_NATIVE_CACHE', str(pathlib.Path.home()/
 SOURCES = CACHE / 'source'
 SOURCES.mkdir(parents=True, exist_ok=True)
 PINS = {
- 'unbound-1.26.2': ('https://nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz', 'd8ee7aa6bbb3ff1be7d9e57637d0d0ec2f18273a8efff1a0afe2c665858b96f7'),
- 'openssl-3.5.9': ('https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz', '603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a'),
+ 'unbound-1.26.3': ('https://nlnetlabs.nl/downloads/unbound/unbound-1.26.3.tar.gz', '9a5d920d9bfbfda561a9e14fad286f3d76906d037c5a152c75c895539da5df04'),
+ 'openssl-3.5.10': ('https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz', '809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03'),
 }
 for name, (url, checksum) in PINS.items():
  archive = SOURCES / (name + '.tar.gz')
@@ -23,7 +23,7 @@ for name, (url, checksum) in PINS.items():
   with tarfile.open(archive) as tar: tar.extractall(SOURCES, filter='data')
 # Expat is only required by the unbound-anchor executable, which is not built.
 # Generate a libunbound-only configure script; upstream source archive stays pinned.
-configure = SOURCES/'unbound-1.26.2/configure'
+configure = SOURCES/'unbound-1.26.3/configure'
 content = configure.read_text()
 start = content.index('# check for libexpat\n')
 end = content.index('# hiredis (redis C client for cachedb)', start)
@@ -36,9 +36,12 @@ ABIS = {
  'x86': ('android-x86', 'i686-linux-android', 'i686-linux-android'),
  'x86_64': ('android-x86_64', 'x86_64-linux-android', 'x86_64-linux-android'),
 }
+# Source pins, configure flags and NDK revision all participate in cache identity.
+# An archive update must never silently link an old static library.
+BUILD_KEY = hashlib.sha256(pathlib.Path(__file__).read_bytes() + (NDK/'source.properties').read_bytes()).hexdigest()[:16]
 for abi in os.environ.get('PDM_UNBOUND_ABIS', ','.join(ABIS)).split(','):
  target, clang, host = ABIS[abi]
- base = CACHE / 'build' / abi
+ base = CACHE / 'build' / BUILD_KEY / abi
  base.mkdir(parents=True, exist_ok=True)
  log = (base / 'build.log').open('a')
  def run(args, cwd, env):
@@ -49,7 +52,7 @@ for abi in os.environ.get('PDM_UNBOUND_ABIS', ','.join(ABIS)).split(','):
  ssl.mkdir(exist_ok=True)
  if not (prefix/'lib/libssl.a').exists():
   print('Building OpenSSL for', abi, flush=True)
-  run(['perl', SOURCES/'openssl-3.5.9/Configure', target, '-D__ANDROID_API__=21',
+  run(['perl', SOURCES/'openssl-3.5.10/Configure', target, '-D__ANDROID_API__=21',
        'no-shared', 'no-tests', 'no-apps', 'no-module', 'no-dso', 'no-legacy', 'no-docs',
        '--prefix='+str(prefix), '--libdir=lib'], ssl, env)
   run(['make','-j'+os.environ.get('PDM_NATIVE_JOBS','2')], ssl, env)
@@ -69,7 +72,7 @@ for abi in os.environ.get('PDM_UNBOUND_ABIS', ','.join(ABIS)).split(','):
   output=ROOT/'app/src/main/jniLibs'/abi/'libpdm_unbound.so'
   print('Linking JNI for', abi, flush=True)
   run([env['CXX'],'-std=c++17','-O2','-fPIC','-shared','-static-libstdc++',
-       '-I'+str(SOURCES/'unbound-1.26.2/libunbound'), jni,
+       '-I'+str(SOURCES/'unbound-1.26.3/libunbound'), jni,
        ub/'.libs/libunbound.a', prefix/'lib/libssl.a', prefix/'lib/libcrypto.a',
        '-Wl,--exclude-libs,ALL','-Wl,-z,max-page-size=16384','-Wl,-z,relro,-z,now',
        '-Wl,--no-undefined','-ldl','-o',output], base, env)

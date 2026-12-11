@@ -10,6 +10,15 @@ object ShareLinks {
     private val slug = Regex("^[a-z0-9]{4,16}$")
     private val path = Regex("^/(?:d|r|decrypt)/([a-z0-9]{4,16})/?$", RegexOption.IGNORE_CASE)
     private val hosts = setOf("perfectdnsmanager.app", "beta.perfectdnsmanager.app", "pdm.appstorefr.net")
+    /** Build links locally: a response cannot substitute a foreign share origin. */
+    fun uploadUrls(code: String, origin: String): Pair<String, String> {
+        require(slug.matches(code)) { "Invalid upload code" }
+        val uri = URI(origin)
+        require(uri.scheme == "https" && uri.host in hosts && uri.port == -1 &&
+            uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null && uri.rawPath.isNullOrEmpty())
+        return "$origin/d/$code" to "$origin/r/$code"
+    }
+
     fun parse(input: String): Link? = runCatching {
         val text = input.trim()
         require(text.length <= 2048)

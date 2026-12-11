@@ -17,6 +17,7 @@ object DnsColors {
         ContextCompat.getColor(context, colorResForType(type))
 
     fun colorResForType(type: DnsType): Int = when (type) {
+        DnsType.DOH3 -> R.color.dns_type_doq
         DnsType.DOH -> R.color.dns_type_doh
         DnsType.DOQ -> R.color.dns_type_doq
         DnsType.UNBOUND -> R.color.dns_type_doq
@@ -32,6 +33,7 @@ object DnsColors {
      * illisibles sur fond blanc (~1.4:1). Préférer l'overload avec Context.
      */
     fun colorForType(type: DnsType): Int = when (type) {
+        DnsType.DOH3 -> 0xFF7B68EE.toInt()
         DnsType.DOH -> 0xFF2E9E44.toInt()  // Vert (compromis clair/sombre)
         DnsType.DOQ -> 0xFF7B68EE.toInt()  // Bleu-violet (rare)
         DnsType.UNBOUND -> 0xFF7B68EE.toInt()
@@ -45,6 +47,7 @@ object DnsColors {
     }
 
     fun labelForType(type: DnsType): String = when (type) {
+        DnsType.DOH3 -> "DoH3"
         DnsType.DOH -> "DoH"
         DnsType.DOQ -> "DoQ"
         DnsType.UNBOUND -> "Unbound"

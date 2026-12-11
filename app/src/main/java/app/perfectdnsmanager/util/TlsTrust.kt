@@ -1,11 +1,8 @@
 package app.perfectdnsmanager.util
 
-import android.util.Log
-import java.security.KeyStore
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import javax.net.ssl.SSLSocket
-import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
 /**
@@ -18,18 +15,7 @@ import javax.net.ssl.X509TrustManager
  */
 object TlsTrust {
 
-    private const val T = "TlsTrust"
-
-    /** TrustManager X509 système (CA de l'appareil), construit une fois. */
-    private val systemTrustManager: X509TrustManager? by lazy {
-        try {
-            val tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
-            tmf.init(null as KeyStore?)
-            tmf.trustManagers.filterIsInstance<X509TrustManager>().firstOrNull()
-        } catch (e: Exception) {
-            Log.w(T, "systemTrustManager init err: ${e.message}"); null
-        }
-    }
+    private val systemTrustManager: X509TrustManager get() = DnsTls.trustManager
 
     /** TrustManager qui valide la chaîne (CA système) PUIS le hostname attendu. */
     fun forHost(expectedHost: String): X509TrustManager = object : X509TrustManager {
@@ -38,7 +24,7 @@ object TlsTrust {
         }
 
         override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
-            val tm = systemTrustManager ?: throw CertificateException("no system trust manager")
+            val tm = systemTrustManager
             // authType="UNKNOWN" et NON celui passé par kwik ("RSA") : sinon le
             // validateur exige un KeyUsage keyEncipherment, absent des certs
             // ECDSA/TLS1.3 modernes → rejet à tort. "UNKNOWN" valide la chaîne
@@ -66,7 +52,7 @@ object TlsTrust {
         }
 
         override fun getAcceptedIssuers(): Array<X509Certificate> =
-            systemTrustManager?.acceptedIssuers ?: arrayOf()
+            systemTrustManager.acceptedIssuers
     }
 
     /**

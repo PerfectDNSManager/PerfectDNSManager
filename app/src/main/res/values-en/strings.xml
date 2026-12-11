@@ -42,8 +42,6 @@
     <string name="disable_ipv6_label">Disable IPv6 / Force IPv4</string>
 
     <!-- Beta updates -->
-    <string name="beta_updates_label">Receive beta updates</string>
-    <string name="beta_updates_description">Include beta versions in the automatic update check</string>
 
     <!-- Auto-start / Auto-reconnect -->
     <string name="auto_reconnect_label">Auto-start DNS at boot</string>
@@ -575,9 +573,6 @@
     <string name="dns_desc_fdn_restricted">Restricted to FDN / FFDN networks. Elsewhere, use DoH or DoT.</string>
     <string name="auto_reconnect_system_dot">Private DNS: %1$s. Android keeps this DNS after restart.</string>
     <string name="system_dot_managed">DoT managed automatically by Android</string>
-    <string name="return_stable_title">Return to stable</string>
-    <string name="return_stable_explanation">Turning beta updates off only affects future updates. It does not change the installed version. If stable is older, Android requires uninstalling beta. Export your configuration and keep BOTH the link and password outside PDM before uninstalling. Then download stable and save its APK in Downloads.</string>
-    <string name="return_stable_saved">Stable APK saved. This version is older. After saving your configuration outside PDM, uninstall PDM in Android settings, open the saved APK in your file manager, then import your backup. Uninstalling erases PDM data.</string>
     <string name="update_connecting">Connecting to server…</string>
     <string name="update_verifying">Verifying signature…</string>
     <string name="update_opening_installer">Opening Android installer…</string>
@@ -628,4 +623,6 @@
     <string name="variant_lite_beta">Lite — beta</string>
     <string name="variant_advanced_stable">Advanced — stable</string>
     <string name="variant_advanced_beta">Advanced — beta</string>
+    <string name="show_doh3_dns">Show DoH3 profiles</string>
+    <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
 </resources>

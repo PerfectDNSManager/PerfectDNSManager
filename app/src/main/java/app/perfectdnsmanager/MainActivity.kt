@@ -118,6 +118,7 @@ open class MainActivity : AppCompatActivity() {
 
     private fun typeLabelFor(type: DnsType) = when (type) {
         DnsType.UNBOUND -> "Unbound"
+        DnsType.DOH3 -> "DoH3"
         DnsType.DOH -> "DoH"; DnsType.DOT -> "DoT"; DnsType.DOQ -> "DoQ"; DnsType.DEFAULT -> "Standard"
     }
 
@@ -817,9 +818,9 @@ open class MainActivity : AppCompatActivity() {
                 }
                 val ispIps = leakComparison.ispResult.resolverIps.map { it.ip }.toSet()
                 val vpnIps = leakComparison.vpnResult.resolverIps.map { it.ip }.toSet()
-                if (ispIps.isNotEmpty() && vpnIps.isNotEmpty() && ispIps != vpnIps) {
+                if (app.perfectdnsmanager.util.DnsLeakTester.hasResolverOverlap(ispIps, vpnIps) == false) {
                     display.append("\n✅ ${getString(R.string.report_no_leak)}")
-                } else if (ispIps.isNotEmpty() && ispIps == vpnIps) {
+                } else if (app.perfectdnsmanager.util.DnsLeakTester.hasResolverOverlap(ispIps, vpnIps) == true) {
                     display.append("\n⚠️ ${getString(R.string.report_leak_detected)}")
                 }
             } catch (e: Exception) {

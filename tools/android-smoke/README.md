@@ -24,3 +24,5 @@ remains fully verified with its bundled CA store; no trust check is disabled.
 without using SettingsActivity. It verifies the active VPN's IPv6 default route
 and A/AAAA DNS responses after each change, covering settings imported while a
 VPN is running. It does not claim external IPv6 reachability on an IPv4-only host.
+
+`-e endpoint h3://cloudflare-dns.com/dns-query` exercises DoH3 in the optimized APK. `-e dnsOnly true` explicitly omits the separate system HTTPS check on obsolete Android trust stores; DNS A/AAAA and encrypted upstream validation remain required.

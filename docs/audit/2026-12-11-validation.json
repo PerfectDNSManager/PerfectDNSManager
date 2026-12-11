@@ -1,0 +1,249 @@
+{
+  "units": {
+    "lite/app": {
+      "tests": 63,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "lite/http3": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "advanced/app": {
+      "tests": 76,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "advanced/http3": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "lint": {
+    "lite": {
+      "Warning": 334
+    },
+    "advanced": {
+      "Warning": 340
+    }
+  },
+  "network": {
+    "api21-lite-off.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": false,
+      "passed": true
+    },
+    "api21-lite-cloudflare-h3.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api21-lite-cloudflare.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api21-lite-gcore.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api21-lite-gcore-udp.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api21-lite-uncensored.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api36-lite-off.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": false,
+      "passed": true
+    },
+    "api36-lite-cloudflare-h3.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api36-lite-cloudflare.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api36-lite-gcore.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api36-lite-gcore-udp.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api36-lite-uncensored.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api21-advanced-off.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": false,
+      "passed": true
+    },
+    "api21-advanced-cloudflare-h3.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api21-advanced-cloudflare.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api21-advanced-gcore.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api21-advanced-gcore-udp.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api21-advanced-uncensored.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api36-advanced-off.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": false,
+      "passed": true
+    },
+    "api36-advanced-cloudflare-h3.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api36-advanced-cloudflare.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api36-advanced-gcore.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api36-advanced-gcore-udp.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    },
+    "api36-advanced-uncensored.json": {
+      "resolverRows": 4,
+      "vpnA_AAAA": true,
+      "passed": true
+    }
+  },
+  "instrumentation": {
+    "api21-advanced-cloudflare.log": true,
+    "api21-advanced-ipv6.log": true,
+    "api21-advanced-gcore.log": true,
+    "api21-advanced-UnboundRejection.log": true,
+    "api21-advanced-off.log": true,
+    "api21-lite-NativeCompatibilityInstrumentedTest.log": true,
+    "api36-advanced-UpdateProgress.log": true,
+    "api21-advanced-NativeCompatibilityInstrumentedTest.log": true,
+    "api36-advanced-UnboundDot.log": true,
+    "api21-advanced-NetworkSetupInstrumentedTest.log": true,
+    "api21-advanced-ProtocolFiltersInstrumentedTest.log": true,
+    "api21-advanced-UpdateProgress.log": true,
+    "api36-lite-NativeCompatibilityInstrumentedTest.log": true,
+    "api36-lite-TlsRejectionInstrumentedTest.log": true,
+    "api21-advanced-SystemDot.log": true,
+    "api36-advanced-uncensored.log": true,
+    "api36-advanced-ipv6.log": true,
+    "api21-lite-ConfigDoh3RoundTripInstrumentedTest.log": true,
+    "api21-lite-TlsRejectionInstrumentedTest.log": true,
+    "api36-advanced-off.log": true,
+    "api21-lite-gcore.log": true,
+    "api36-advanced-UnboundModes.log": true,
+    "api36-lite-gcore.log": true,
+    "api36-lite-DoH3InstrumentedTest.log": true,
+    "api21-lite-MaintenanceInstrumentedTest.log": true,
+    "api36-advanced-NetworkSetupInstrumentedTest.log": true,
+    "api36-lite-uncensored.log": true,
+    "api21-advanced-AntiDpi.log": true,
+    "api36-advanced-ProtocolFiltersInstrumentedTest.log": true,
+    "api36-advanced-gcore-udp.log": true,
+    "api36-lite-NetworkSetupInstrumentedTest.log": true,
+    "api36-advanced-DoH3InstrumentedTest.log": true,
+    "api21-lite-gcore-udp.log": true,
+    "api36-advanced-SystemDot.log": true,
+    "api21-lite-DoH3InstrumentedTest.log": true,
+    "api21-advanced-TlsRejectionInstrumentedTest.log": true,
+    "api21-advanced-ConfigDoh3RoundTripInstrumentedTest.log": true,
+    "api36-advanced-cloudflare.log": true,
+    "api36-advanced-TlsRejectionInstrumentedTest.log": true,
+    "api36-lite-MaintenanceInstrumentedTest.log": true,
+    "api21-advanced-uncensored.log": true,
+    "api36-lite-gcore-udp.log": true,
+    "api21-advanced-cloudflare-h3.log": true,
+    "api36-advanced-MaintenanceInstrumentedTest.log": true,
+    "api36-lite-cloudflare-h3.log": true,
+    "api21-lite-cloudflare.log": true,
+    "api36-advanced-NativeCompatibilityInstrumentedTest.log": true,
+    "api21-advanced-UnboundDot.log": true,
+    "api21-lite-ProtocolFiltersInstrumentedTest.log": true,
+    "api21-lite-cloudflare-h3.log": true,
+    "api36-lite-ConfigDoh3RoundTripInstrumentedTest.log": true,
+    "api36-lite-off.log": true,
+    "api36-advanced-UnboundRejection.log": true,
+    "api21-lite-off.log": true,
+    "api21-advanced-MaintenanceInstrumentedTest.log": true,
+    "api21-lite-NetworkSetupInstrumentedTest.log": true,
+    "api36-advanced-AntiDpi.log": true,
+    "api21-advanced-gcore-udp.log": true,
+    "api36-advanced-ConfigDoh3RoundTripInstrumentedTest.log": true,
+    "api21-advanced-UnboundModes.log": true,
+    "api21-advanced-DoH3InstrumentedTest.log": true,
+    "api36-advanced-cloudflare-h3.log": true,
+    "api36-lite-cloudflare.log": true,
+    "api21-lite-uncensored.log": true,
+    "api36-lite-ProtocolFiltersInstrumentedTest.log": true,
+    "api36-advanced-gcore.log": true
+  },
+  "osv": {
+    "mavenCoordinates": 68,
+    "indexedFindings": 0,
+    "note": "Conscrypt server-only advisory assessed separately; see audit.txt."
+  },
+  "r8": {
+    "api36-advanced-antidpi.log": true,
+    "api21-advanced-offline.log": true,
+    "api36-advanced-offline.log": true,
+    "api36-lite-offline.log": true,
+    "api21-lite-offline.log": true,
+    "api21-advanced-h3.log": true,
+    "api21-advanced-unbound.log": true,
+    "api36-lite-h3.log": true,
+    "api36-advanced-h3.log": true,
+    "api21-advanced-antidpi.log": true,
+    "api21-lite-h3.log": true,
+    "api36-advanced-unbound.log": true
+  },
+  "controlledRecursion": "PASS root TCP referral + separate authoritative A/AAAA (API36), unsigned local hierarchy",
+  "nativeAlignment": "Debug and optimized APKs: 4 ABIs, 16KiB compatible 64-bit libraries",
+  "asan": "199 deterministic malformed SOCKS messages, no ASan/UBSan finding",
+  "physicalDevicesTested": false
+}

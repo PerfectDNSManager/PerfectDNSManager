@@ -5,8 +5,8 @@ Source archives and checksums are pinned in that script; no prebuilt third-party
 Unbound binary is fetched. Output: `app/src/main/jniLibs/<ABI>/libpdm_unbound.so`.
 Four ABIs, API 21, ELF maximum page size 16384; static OpenSSL and C++ runtime.
 
-Dependencies: Unbound 1.26.2 (BSD license in licenses/Unbound-LICENSE),
-OpenSSL 3.5.9 LTS (Apache 2.0 in licenses/OpenSSL-LICENSE.txt).
+Dependencies: Unbound 1.26.3 (BSD license in licenses/Unbound-LICENSE),
+OpenSSL 3.5.10 LTS (Apache 2.0 in licenses/OpenSSL-LICENSE.txt).
 The build disables the unrelated unbound-anchor Expat configure check; only
 libunbound is built. It forces pthread mutexes because Android exposes the
 pthread_spinlock_t type before API 24 actually provides its functions.
@@ -40,3 +40,5 @@ worker before freeing callback state; handles are idempotently invalidated.
 No listening DNS socket or privileged port is needed. The existing DNS-only
 VPN captures virtual DNS addresses; upstream DNS connections use the underlying
 network. This still occupies Android's VPN slot, unlike system Private DNS.
+
+Native dependency caches are keyed by the build script (including source pins/options) and NDK revision. Changing a pin cannot reuse the previous static libraries.

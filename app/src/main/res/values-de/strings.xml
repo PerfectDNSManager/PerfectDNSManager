@@ -42,8 +42,6 @@
     <string name="disable_ipv6_label">IPv6 deaktivieren / IPv4 erzwingen</string>
 
     <!-- Beta updates -->
-    <string name="beta_updates_label">Beta-Updates erhalten</string>
-    <string name="beta_updates_description">Beta-Versionen in die automatische Update-Prüfung einbeziehen</string>
 
     <!-- Auto-start / Auto-reconnect -->
     <string name="auto_reconnect_label">DNS beim Start aktivieren</string>
@@ -560,9 +558,6 @@
     <string name="dns_desc_fdn_restricted">Nur für FDN-/FFDN-Netze. Außerhalb dieser Netze DoH oder DoT verwenden.</string>
     <string name="auto_reconnect_system_dot">Privates DNS: %1$s. Android behält diesen DNS nach dem Neustart.</string>
     <string name="system_dot_managed">DoT wird automatisch von Android verwaltet</string>
-    <string name="return_stable_title">Zur stabilen Version zurückkehren</string>
-    <string name="return_stable_explanation">Das Ausschalten der Beta-Updates betrifft nur künftige Updates. Die installierte Version bleibt bestehen. Ist die stabile Version älter, verlangt Android die Deinstallation der Beta. Exportieren Sie die Konfiguration und bewahren Sie Link UND Passwort außerhalb von PDM auf. Laden Sie danach die stabile APK herunter und speichern Sie sie in Downloads.</string>
-    <string name="return_stable_saved">Stabile APK gespeichert. Diese Version ist älter. Sichern Sie die Konfiguration außerhalb von PDM, deinstallieren Sie PDM in den Android-Einstellungen, öffnen Sie die gespeicherte APK im Dateimanager und importieren Sie die Sicherung. Die Deinstallation löscht die PDM-Daten.</string>
     <string name="update_connecting">Verbindung zum Server…</string>
     <string name="update_verifying">Signatur wird geprüft…</string>
     <string name="update_opening_installer">Android-Installer wird geöffnet…</string>
@@ -613,4 +608,6 @@
     <string name="variant_lite_beta">Lite — Beta</string>
     <string name="variant_advanced_stable">Advanced — stabil</string>
     <string name="variant_advanced_beta">Advanced — Beta</string>
+    <string name="show_doh3_dns">DoH3-Profile anzeigen</string>
+    <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
 </resources>

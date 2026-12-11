@@ -27,6 +27,7 @@ Perfect DNS Manager (PDM) is a TV-first, mobile-friendly DNS configuration tool 
 ## ✨ Features
 
 ### 🔐 Encrypted DNS
+- **DoH3** (DNS over HTTP/3): local beta implementation with custom profiles and speedtest support; see [configuration and compatibility](docs/DOH3.md).
 - **DoH** (DNS-over-HTTPS), **DoT** (DNS-over-TLS), **DoQ** (DNS-over-QUIC), plain DNS
 - Pre-configured providers: Cloudflare, Quad9, NextDNS, ControlD, AdGuard, Mullvad, Surfshark, FDN, Yandex, and more
 - Custom profiles supported

@@ -8,11 +8,11 @@ SDK=Path(os.environ.get('ANDROID_HOME',str(Path.home()/'Android/Sdk')))
 NDK=SDK/'ndk/29.0.14206865'
 PINS={
  'byedpi':('hufrea/byedpi','ba532298de7b28cfe854aea83d061369d13ca290'),
- 'hev':('heiher/hev-socks5-tunnel','4d6c334dbfb68a79d1970c2744e62d09f71df12f'),
- 'hev/src/core':('heiher/hev-socks5-core','4be2e621813ba0315cfacd995bf501bde91d6996'),
- 'hev/third-part/hev-task-system':('heiher/hev-task-system','8d83bbbf79557138726c8ee5a5fae99cbb978d61'),
- 'hev/third-part/lwip':('heiher/lwip','07dbf162c718cc78ddedb9e67c6ebd17065eaf13'),
- 'hev/third-part/yaml':('heiher/yaml','efa36117a8646d26d12b58e05bac472d7854a70d')}
+ 'hev':('heiher/hev-socks5-tunnel','74a76b9eca60f34b72f333f8664d353a0c9adf20'),
+ 'hev/src/core':('heiher/hev-socks5-core','d9c3901151692cd890f4a441f84d7c9cdb84540a'),
+ 'hev/third-part/hev-task-system':('heiher/hev-task-system','9d9ecaeda89b063111def23cce37c4737a5c177d'),
+ 'hev/third-part/lwip':('heiher/lwip','8115cd6150ab32500db3d4d8bd8ad7ec6648534c'),
+ 'hev/third-part/yaml':('heiher/yaml','0c82efd10dc67b9e7f159d2c7f5d1dc3c1b5bc11')}
 def run(*args,**kw):subprocess.run([str(x) for x in args],check=True,**kw)
 for path,(repo,commit) in PINS.items():
  dest=OUT/path
@@ -23,6 +23,10 @@ for path,(repo,commit) in PINS.items():
   run('git','-C',dest,'fetch','--depth','1','origin',commit)
   run('git','-C',dest,'checkout','--detach','FETCH_HEAD')
  actual=subprocess.check_output(['git','-C',str(dest),'rev-parse','HEAD'],text=True).strip()
+ if actual != commit:
+  run('git','-C',dest,'fetch','--depth','1','origin',commit)
+  run('git','-C',dest,'checkout','--detach','--force',commit)
+  actual=subprocess.check_output(['git','-C',str(dest),'rev-parse','HEAD'],text=True).strip()
  assert actual==commit,(path,actual)
  # These are disposable build clones, never the application working tree.
  run('git','-C',dest,'reset','--hard',commit)

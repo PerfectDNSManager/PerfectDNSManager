@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.4.18-beta.1 — 11 décembre 2026
+
+- Gcore : le speedtest DoH/DoT utilise désormais les racines TLS complémentaires sur Android 5–7 ; correction absente des bêtas précédemment publiées. Vérification des noms de serveur conservée.
+
+- Audit : corrections de sécurité Conscrypt 2.9.0, Bouncy Castle 1.87 et Kwik 0.12.5 ; compatibilité Android 5 conservée.
+- Partage chiffré : liens reconstruits sur l’origine PDM autorisée et redirections HTTP désactivées pour protéger le jeton d’envoi.
+- DoH3/DoQ : files et délais mieux bornés, suppression immédiate des minuteries annulées ; réglage DoH3 désormais exporté et restauré.
+- Diagnostic de fuite DNS : une liste partiellement commune avec les résolveurs du FAI ne s’affiche plus comme un test sans fuite.
+- TLS : les racines complémentaires sont réservées à Android 5–7 ; les appareils récents utilisent leur magasin de confiance.
+- Nettoyage de cinq anciens textes de paramètres inutilisés dans les 12 langues ; correction des noms DNS de longueur maximale.
+- Moniteur DoT : arrêt du pool de sondes protégé contre une vérification qui démarre simultanément.
+- Advanced : Unbound 1.26.3 et OpenSSL 3.5.10, correctifs de sécurité et cache de compilation native lié aux versions/options/NDK.
+- Advanced : hev-socks5-tunnel 2.21.0 et ses sous-modules, corrections des sessions UDP/TCP, de l’arrêt et de la consommation mémoire sur pages 16 Ko.
+
+- DoH3 (DNS sur HTTP/3/QUIC) dans Lite et Advanced : option dans les paramètres DNS avancés, profil Cloudflare, profils personnels `h3://` et mesure dans le speedtest. DoH reste affiché par défaut.
+- Connexions chiffrées validées, sockets protégés du VPN, délais et tailles de réponses bornés, conservation des identifiants DNS et des chemins personnels encodés. Aucun repli silencieux vers DoH/HTTP2.
+- Compatibilité Android 5/API 21 conservée : groupe cryptographique P-256 et adaptation des API Java du client HTTP/3. Aucun nouveau binaire natif.
+- Correction TLS des anciennes box : ajout de trois racines publiques contrôlées par empreinte, sans désactiver la validation des certificats ni des noms de serveur.
+- UncensoredDNS ajouté en DoH et DoT. Ses profils DoQ/DoH3 restent différés : les tests QUIC échouent depuis le réseau de validation, y compris avec un client indépendant.
+
 ## 2.4.16-beta.1 — 10 décembre 2026
 
 Publication bêta uniquement ; stable 2.4.11 inchangée. Les APK Lite bêta et Advanced bêta sont indépendants : exportez/importez votre configuration pour changer d’application.

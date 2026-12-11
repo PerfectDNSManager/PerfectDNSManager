@@ -29,6 +29,7 @@ class PdmApp : Application() {
         // (SPAKE2 dérive son secret depuis le code 6-chiffres + keying
         // material du handshake TLS).
         try { Security.insertProviderAt(Conscrypt.newProvider(), 1) } catch (_: Throwable) {}
+        app.perfectdnsmanager.util.DnsTls.initialize(this)
         try {
             val prefs = getSharedPreferences("prefs", Context.MODE_PRIVATE)
             // Première installation : forcer dark. Les utilisateurs existants (avec

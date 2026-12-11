@@ -101,6 +101,7 @@ class SettingsActivity : AppCompatActivity() {
         val switchProfileVariants: SwitchCompat = findViewById(R.id.switchProfileVariants)
         val rowProfileVariants: LinearLayout = findViewById(R.id.rowProfileVariants)
         val switchDoqDns: SwitchCompat = findViewById(R.id.switchDoqDns)
+        val switchDoh3Dns: SwitchCompat = findViewById(R.id.switchDoh3Dns)
         val rowDoqDns: LinearLayout = findViewById(R.id.rowDoqDns)
 
         // ── Toggle DNS DoT via ADB (dans la section avancée) ──
@@ -290,6 +291,8 @@ class SettingsActivity : AppCompatActivity() {
                 switchProfileVariants.isChecked = false
                 prefs.edit().putBoolean("show_profile_variants", false).apply()
 
+                switchDoh3Dns.isChecked = false
+                prefs.edit().putBoolean("show_doh3_dns", false).apply()
                 switchDoqDns.isChecked = false
                 prefs.edit().putBoolean("show_doq_dns", false).apply()
 
@@ -333,6 +336,10 @@ class SettingsActivity : AppCompatActivity() {
         switchProfileVariants.setOnCheckedChangeListener { _, isChecked ->
             prefs.edit().putBoolean("show_profile_variants", isChecked).apply()
         }
+
+        switchDoh3Dns.isChecked = prefs.getBoolean("show_doh3_dns", false)
+        findViewById<LinearLayout>(R.id.rowDoh3Dns).setOnClickListener { switchDoh3Dns.toggle() }
+        switchDoh3Dns.setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("show_doh3_dns", checked).apply() }
 
         // DNS over QUIC toggle (hidden by default)
         switchDoqDns.isChecked = prefs.getBoolean("show_doq_dns", false)
@@ -1365,6 +1372,7 @@ class SettingsActivity : AppCompatActivity() {
         info.text = if (profile == null) getString(R.string.auto_reconnect_no_dns) else {
             val typeLabel = when (profile.type) {
                 app.perfectdnsmanager.data.DnsType.UNBOUND -> "Unbound"
+                app.perfectdnsmanager.data.DnsType.DOH3 -> "DoH3"
                 app.perfectdnsmanager.data.DnsType.DOH -> "DoH"
                 app.perfectdnsmanager.data.DnsType.DOT -> "DoT"
                 app.perfectdnsmanager.data.DnsType.DOQ -> "DoQ"

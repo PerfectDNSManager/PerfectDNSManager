@@ -1,0 +1,129 @@
+AUDIT PDM LITE / ADVANCED — 11 décembre 2026
+État : travail local, bêta en préparation, aucune publication.
+
+PÉRIMÈTRE ET MÉTHODE
+Revue des deux arbres Android, manifests, parcours privilégiés (ADB/VPN),
+transport DNS/TLS/QUIC, HTTP/3 vendored, import/export, partage chiffré,
+mises à jour APK, rapport, préfiltre et wrappers natifs Advanced, CI et dépendances.
+Analyse Android Lint, tests JVM, tests AVD ciblés et contrôle des APK natifs.
+Inventaire et résultats : audit-pdm/2026-12-11-code-audit dans le workspace.
+L'inventaire de fichiers n'est pas une preuve de lecture ligne par ligne.
+Ce travail n'est ni un pentest indépendant ni une revue exhaustive de chaque
+ligne des bibliothèques tierces. Le site et les Workers ne sont pas inclus
+comme audit complet dans cette passe Android.
+
+CORRECTIONS
+1. Dépendances natives Advanced : Unbound 1.26.3 / OpenSSL 3.5.10.
+   Avis officiels vérifiés et archives SHA-256 épinglées. Les failles du serveur
+   DoQ Unbound nécessitant libngtcp2 ne correspondent pas au mode embarqué PDM.
+   En revanche, les correctifs du traitement DNS et du TCP amont justifient
+   la mise à jour. Le cache inclut désormais pins/options/script/NDK pour
+   empêcher le lien silencieux vers les anciennes bibliothèques statiques.
+2. Conscrypt 2.9.0, Bouncy Castle 1.87, Kwik 0.12.5 : correctifs upstream
+   de sécurité, validation et robustesse. Conscrypt inclut la liste de blocage
+   des intermédiaires eMudhra compromis. Cela ne remplace pas les correctifs OS.
+3. Advanced : hev-socks5-tunnel 2.21.0 et ses sous-modules épinglés.
+   Corrections UDP/TCP, limites de sessions et arrêt ; réduction de la mémoire
+   des sessions inactives. ByeDPI lui-même conserve son commit validé.
+4. Partage : les URLs de résultat sont construites localement sur une origine
+   PDM autorisée. Désactivation des redirections pour les requêtes de partage,
+   notamment pour éviter la transmission du jeton d'envoi à une autre origine.
+   Format chiffré et anciens liens compatibles.
+5. TLS ancien Android : racines supplémentaires uniquement sur API 21–25.
+   Aucun ajout au magasin moderne et aucun contournement de validation TLS.
+   Conservation des Resources applicatives, sans référence Context statique.
+6. DoH3 : file de requêtes bornée ; minuteries DoH3/DoQ annulées retirées
+   immédiatement. Limite de taille des requêtes DoQ. Type MIME insensible à
+   la casse. Le réglage show_doh3_dns est exporté et restauré.
+7. Fuite DNS : un recouvrement partiel entre les listes FAI/actif ne produit
+   plus un verdict « aucune fuite », à l'écran comme dans le rapport.
+   Une liste vide reste indéterminée. Un test DNS reste une observation ponctuelle.
+8. DNS : acceptation du nom maximal de 253 caractères (255 octets wire),
+   avec rejet des dépassements et labels trop longs.
+9. Moniteur DoT : une sonde démarrant pendant onDestroy ne laisse plus
+   échapper RejectedExecutionException sur le thread du service.
+10. Nettoyage : cinq anciennes chaînes de paramètres supprimées dans les
+   12 langues, accesseur HTTP et constante ADB inutilisés retirés.
+   Les workflows exécutent désormais également les tests du module HTTP/3.
+
+DÉPENDANCES CONSERVÉES / LIMITES
+- AndroidX core/appcompat/lifecycle récents exigent minSdk 23 : versions
+  compatibles API 21 conservées, sans override artificiel de minSdk.
+- OkHttp 5.5.1 exige compileSdk 37, alors que le projet/AGP utilise 36.
+  Essai rejeté par les métadonnées AAR : retour à 5.4.0, sans forcer le build.
+  La migration de la chaîne de compilation reste un travail distinct.
+- Conscrypt 2.10.0 essayé puis retiré : NoClassDefFoundError dans unwrapTrustManager
+  sur API 21. 2.9.0 conserve le blocage eMudhra. L’avis CVE-2026-132784
+  concerne la reprise des sessions serveur TLS, rôle non utilisé en production PDM.
+- Les outils de test et la chaîne AGP/Kotlin/Gradle ne sont pas tous aux
+  dernières versions ; pas de migration majeure lors de cet audit.
+- BoringSSL du petit module ADB reste épinglé à son commit validé de 2025.
+  Seul libcrypto est lié (SPAKE2/HKDF/AES-GCM), pas le serveur/client TLS natif.
+  Une version upstream plus récente existe ; remplacement complet non validé.
+- Certains tests de débit utilisent encore HTTP clair. Aucun secret de partage
+  n'y est envoyé. Le cleartext global ne peut pas être retiré sans revoir ces tests.
+- Le VPN DNS simple ne fournit pas un transport TCP/53 client complet.
+- QUIC UncensoredDNS n'est pas validé depuis ce réseau, profils publics non ajoutés.
+- La récursion Unbound publique peut être interceptée par le réseau de test :
+  distinguer un test de récursion contrôlé d'une preuve de connectivité directe
+  vers toutes les racines publiques.
+- Les AVD x86 ne remplacent pas une validation physique Fire Stick/Thomson/ARM.
+- Les avertissements Lint de présentation/API obsolètes restants ne sont pas
+  assimilés à des failles. Les TrustAll des jars tiers doivent être distingués
+  des chemins PDM, qui imposent un trust manager et la vérification d'hôte.
+
+VALIDATION
+- 149 tests JVM : 63 app Lite, 76 app Advanced, 5 HTTP/3 par édition ; 0 échec.
+- Lint Debug : 0 erreur, 334 avertissements Lite / 340 Advanced, essentiellement
+  présentation, API anciennes et versions volontairement conservées.
+- Traductions : 506 ressources Lite / 524 Advanced, cohérentes dans 12 langues.
+- 24 scénarios DNS : 2 éditions × API 21/36 × VPN arrêté, Cloudflare DoH3,
+  Cloudflare DoH, Gcore DoH, Gcore UDP et UncensoredDNS DoH. 96 lignes de
+  résolveurs contrôlées et 40 réponses A/AAAA via VPN. DoH/DoT Gcore,
+  Cloudflare DoH3 et Control D DoQ contrôlés ; noms de certificat incorrects refusés.
+- 66 exécutions instrumentées dans validation.json : configuration, TLS,
+  bibliothèques natives, UI, DNS, DNSSEC, fermeture Unbound, ByeDPI,
+  préfiltre, mises à jour et DNS privé système. Les tests ADB sont conditionnés
+  à API >= 30 ; DNS privé système à API >= 28. Les cas inapplicables sur API 21
+  sont ignorés par le harness, pas présentés comme une fonctionnalité disponible.
+- Récursion contrôlée API 36 : renvoi UDP→TCP de la racine puis réponses A/AAAA
+  du serveur enfant ; règles DNAT limitées au UID de test retirées en finally.
+  Ne prouve pas l'absence d'interception vers les racines publiques sur Internet.
+- 199 messages SOCKS malformés contre ByeDPI hôte compilé avec ASan/UBSan :
+  pas d'anomalie détectée. C'est un smoke test borné, pas un fuzzing exhaustif.
+- Alignement des APK Debug : quatre ABIs conservées et pages 16 Ko valides.
+- 68 coordonnées Maven runtime identiques entre éditions : OSV retourne 0
+  résultat, mais l'avis Conscrypt serveur est explicitement traité ci-dessus.
+- Tentatives écartées : Conscrypt 2.10 échoue sur Android 5 ; OkHttp 5.5.1 exige
+  une nouvelle chaîne SDK ; une installation Debug Advanced a échoué faute
+  d'espace dans le petit AVD API 21, puis a réussi après retrait d'anciens APK
+  de test. Aucune suppression sur un appareil personnel.
+- IPv6 réel : trafic autorisé/bloqué selon le réglage avec ByeDPI sur API 21
+  et 36 ; réponses AAAA conservées. API 36 : bascule en direct du réglage
+  dans l'écran des paramètres avec Control D, trafic et routes vérifiés.
+- APK optimisés R8 : 12 exécutions framework réussies sur API 21/36.
+  Écrans, Argon2, échange ADB (API36), import/export ancien, VPN HTTP/3 ;
+  Advanced ajoute Unbound/DoT, DNSSEC, préfiltre et trafic ByeDPI TCP/TLS/UDP.
+  Le probe HTTPS externe standard est omis sur API21 (magasin CA système
+  ancien) ; TLS PDM est testé séparément et les transports locaux sont validés.
+- R8/alignement Release : 0 erreur. Avertissements SPI dnsjava Java récent
+  inutilisé sous Android et API/outils obsolètes conservés dans les logs.
+- Taille des APK optimisés non publiés : Lite 8 897 592 octets (~8,49 Mio),
+  Advanced 21 283 263 octets (~20,30 Mio). Ce n'est pas la taille installée.
+- Outil de tests Advanced : suppression d'une déclaration doublonnée qui
+  empêchait sa compilation et d'une branche dnsOnly redondante.
+Voir 2026-12-11-validation.json pour les détails structurés.
+OSV ne remplace pas les avis natifs ni la revue des sources vendored.
+Aucun push, tag, release ou déploiement n'est effectué par cet audit.
+
+SOURCES
+https://www.nlnetlabs.nl/projects/unbound/security-advisories/
+https://www.openssl-library.org/news/vulnerabilities-3.5/
+https://github.com/google/conscrypt/releases/tag/2.10.0
+https://www.bouncycastle.org/resources/new-release-bouncy-castle-java-1-87/
+https://github.com/ptrd/kwik/compare/v0.12.3...v0.12.5
+https://github.com/heiher/hev-socks5-tunnel/releases/tag/2.21.0
+https://raw.githubusercontent.com/square/okhttp/master/CHANGELOG.md
+
+Avis Conscrypt conservé pour suivi :
+https://github.com/google/conscrypt/security/advisories/GHSA-h3wp-2gww-26c4

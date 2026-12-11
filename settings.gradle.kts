@@ -28,3 +28,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Perfect DNS Manager"
 include(":app")
+
+include(":http3")

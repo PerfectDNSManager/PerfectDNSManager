@@ -7,6 +7,7 @@ import app.perfectdnsmanager.data.DnsType
 internal object DnsProtocolVisibility {
     fun allowedTypes(prefs: SharedPreferences): Set<DnsType> = buildSet {
         add(DnsType.DOH)
+        if (prefs.getBoolean("show_doh3_dns", false)) add(DnsType.DOH3)
         if (prefs.getBoolean("show_unbound_dns", false)) add(DnsType.UNBOUND)
         if (prefs.getBoolean("adb_dot_enabled", false)) add(DnsType.DOT)
         if (prefs.getBoolean("show_doq_dns", false)) add(DnsType.DOQ)

@@ -22,6 +22,10 @@ import java.util.concurrent.TimeUnit
  */
 object DnsLeakTester {
 
+    /** null means insufficient observations; a partial overlap must never look clean. */
+    fun hasResolverOverlap(isp: Set<String>, active: Set<String>): Boolean? =
+        if (isp.isEmpty() || active.isEmpty()) null else isp.any { it in active }
+
     private const val TAG = "DnsLeakTester"
 
     data class ResolverInfo(

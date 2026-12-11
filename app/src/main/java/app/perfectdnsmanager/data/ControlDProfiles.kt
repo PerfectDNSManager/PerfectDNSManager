@@ -55,7 +55,7 @@ object ControlDProfiles {
             DnsType.UNBOUND -> "unbound://$id.dns.controld.com"
             DnsType.DOT -> "$id.dns.controld.com"
             DnsType.DOQ -> "quic://$id.dns.controld.com:853"
-            DnsType.DEFAULT -> throw IllegalArgumentException("Personal resolvers require a secure endpoint")
+            DnsType.DOH3, DnsType.DEFAULT -> throw IllegalArgumentException("Personal resolvers require a secure endpoint")
         }
     }
 }

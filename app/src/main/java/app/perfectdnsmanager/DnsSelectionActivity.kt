@@ -165,7 +165,7 @@ class DnsSelectionActivity : AppCompatActivity() {
             val best = profiles.minByOrNull {
                 when (it.type) {
                     DnsType.UNBOUND -> 4
-                    DnsType.DOH -> 0; DnsType.DOQ -> 1; DnsType.DOT -> 2; DnsType.DEFAULT -> 3
+                    DnsType.DOH3 -> 1; DnsType.DOH -> 0; DnsType.DOQ -> 1; DnsType.DOT -> 2; DnsType.DEFAULT -> 3
                 }
             }
             if (best != null) returnProfileToMain(best)

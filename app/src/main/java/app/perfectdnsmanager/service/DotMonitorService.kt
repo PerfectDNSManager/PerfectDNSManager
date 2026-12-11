@@ -154,8 +154,13 @@ class DotMonitorService : Service() {
     /** Résolution DNS (= via le serveur DoT en mode strict) avec timeout borné. */
     private fun probeDnsWithTimeout(): Boolean {
         val host = PROBES[probeIndex % PROBES.size]; probeIndex++
-        val f = probeExecutor.submit<Boolean> {
-            try { InetAddress.getAllByName(host).isNotEmpty() } catch (_: Exception) { false }
+        val f = try {
+            probeExecutor.submit<Boolean> {
+                try { InetAddress.getAllByName(host).isNotEmpty() } catch (_: Exception) { false }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // onDestroy can shut down the pool while the background check starts.
+            return false
         }
         return try {
             f.get(CHECK_TIMEOUT_S, TimeUnit.SECONDS)

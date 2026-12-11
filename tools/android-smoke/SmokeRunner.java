@@ -28,12 +28,46 @@ public class SmokeRunner extends Instrumentation {
             long page=Os.sysconf(OsConstants._SC_PAGESIZE);
             check(page==Long.parseLong(args.getString("expectedPageSize")),"Page size: "+page);
             pass("actual page size "+page);
+            if("speedtest".equals(args.getString("mode"))) { speedtest(); result.putString("stream",output.toString()+"ALL PASSED\n");finish(-1,result);return; }
             if("tls".equals(args.getString("mode"))) { tls(); result.putString("stream",output.toString()+"ALL PASSED\n");finish(-1,result);return; }
             if(!"network".equals(args.getString("mode"))) { argon(); pairing(); profiles(); screens(); }
             if("true".equals(args.getString("antiDpiChecks"))) antiDpi();
             else if(!"offline".equals(args.getString("mode"))) vpn();
             result.putString("stream",output.toString()+"ALL PASSED\n"); finish(-1,result);
         } catch(Throwable e) { result.putString("stream",output.toString()+android.util.Log.getStackTraceString(e));finish(1,result); }
+    }
+    /** Exercise the real optimized UI and benchmark path on a disposable AVD. */
+    private void speedtest() throws Exception {
+        Context context=getTargetContext();
+        context.getSharedPreferences("prefs",0).edit().putBoolean("advanced_features_enabled",true).commit();
+        Class<?> cls=appClass("app.perfectdnsmanager.data.ProfileManager");
+        Object manager=cls.getConstructor(Context.class).newInstance(context);
+        java.util.List<?> all=(java.util.List<?>)method(cls,"loadProfiles").invoke(manager);
+        java.util.List<Object> selected=new java.util.ArrayList<>();
+        for(Object profile:all) {
+            String provider=(String)method(profile.getClass(),"getProviderName").invoke(profile);
+            if("Gcore".equalsIgnoreCase(provider)) selected.add(profile);
+        }
+        check(selected.size()==3,"Three Gcore profiles: "+selected.size());
+        method(cls,"saveProfiles",java.util.List.class).invoke(manager,selected);
+        android.app.Activity activity=startActivitySync(new Intent().setClassName(context,"app.perfectdnsmanager.DnsSpeedtestActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        android.widget.Button button=activity.findViewById(context.getResources().getIdentifier("btnStartStop","id",context.getPackageName()));
+        String[] initial={""};runOnMainSync(() -> {initial[0]=button.getText().toString();button.performClick();});
+        SystemClock.sleep(500);
+        long end=SystemClock.elapsedRealtime()+120000;boolean[] done={false};
+        while(SystemClock.elapsedRealtime()<end) {
+            runOnMainSync(() -> done[0]=initial[0].equals(button.getText().toString()));
+            if(done[0])break;SystemClock.sleep(200);
+        }
+        check(done[0],"Speedtest completed");
+        String[] ranking={""};runOnMainSync(() -> ranking[0]=((android.widget.TextView)activity.findViewById(context.getResources().getIdentifier("tvFullRanking","id",context.getPackageName()))).getText().toString());
+        output.append(ranking[0]).append("\n");
+        String error=context.getString(context.getResources().getIdentifier("speedtest_error_timeout","string",context.getPackageName()));
+        if(!"true".equals(args.getString("observeFailure"))) {
+            check(!ranking[0].contains(error),"No Gcore error: "+ranking[0]);
+            check(ranking[0].contains("DoH") && ranking[0].contains("DoT"),"Encrypted results rendered");
+        }
+        runOnMainSync(activity::finish);pass("Gcore real speedtest UI completed");
     }
     private void tls() throws Exception {
         javax.net.ssl.SSLSocketFactory factory=(javax.net.ssl.SSLSocketFactory)javax.net.ssl.SSLSocketFactory.getDefault();
@@ -109,6 +143,7 @@ public class SmokeRunner extends Instrumentation {
     private void antiDpi() throws Exception {
         Context context=getTargetContext();
         android.app.Activity activity=startActivitySync(new Intent().setClassName(context,"app.perfectdnsmanager.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        waitForIdleSync();
         Intent consent=android.net.VpnService.prepare(context);
         if(consent!=null && "true".equals(args.getString("allowConsentDialog"))) {
             runOnMainSync(() -> activity.startActivityForResult(consent,189));
@@ -135,16 +170,16 @@ public class SmokeRunner extends Instrumentation {
     }
     private void vpn() throws Exception {
         Context context=getTargetContext();
+        android.app.Activity activity=startActivitySync(new Intent().setClassName(context,"app.perfectdnsmanager.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        waitForIdleSync();
         Intent consent=android.net.VpnService.prepare(context);
         if(consent!=null && "true".equals(args.getString("allowConsentDialog"))) {
-            android.app.Activity activity=startActivitySync(new Intent().setClassName(context,"app.perfectdnsmanager.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             runOnMainSync(() -> activity.startActivityForResult(consent, 187));
             long until=SystemClock.elapsedRealtime()+60000;
             while(android.net.VpnService.prepare(context)!=null && SystemClock.elapsedRealtime()<until)SystemClock.sleep(200);
         }
         check(android.net.VpnService.prepare(context)==null,"VPN consent must be granted on disposable AVD");
         context.getSharedPreferences("prefs",0).edit().putBoolean("disable_ipv6",false).commit();
-        startActivitySync(new Intent().setClassName(context,"app.perfectdnsmanager.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));waitForIdleSync();
         String endpoint=args.getString("endpoint","https://one.one.one.one/dns-query");
         Intent start=new Intent("app.perfectdnsmanager.START_VPN").setClassName(context,"app.perfectdnsmanager.service.DnsVpnService").putExtra("dns_primary",endpoint);
         try {
@@ -192,14 +227,13 @@ public class SmokeRunner extends Instrumentation {
                 pass("Unbound DNSSEC A/AAAA, bogus signatures rejected and local prefilter A/AAAA");
             }
             if ("true".equals(args.getString("ipv6Toggle"))) ipv6Toggle();
-            if ("true".equals(args.getString("dnsOnly"))) {
-                pass("optimized VPN "+endpoint+": A and AAAA; IPv6 block disabled (separate HTTPS probe omitted)");
-                return;
+            boolean dnsOnly="true".equals(args.getString("dnsOnly"));
+            if (!dnsOnly) {
+                javax.net.ssl.HttpsURLConnection connection=(javax.net.ssl.HttpsURLConnection)new URL("https://example.com/").openConnection();
+                connection.setConnectTimeout(20000);connection.setReadTimeout(20000);
+                try {check(connection.getResponseCode()==200,"HTTPS after DNS VPN");}finally{connection.disconnect();}
             }
-            javax.net.ssl.HttpsURLConnection connection=(javax.net.ssl.HttpsURLConnection)new URL("https://example.com/").openConnection();
-            connection.setConnectTimeout(20000);connection.setReadTimeout(20000);
-            try {check(connection.getResponseCode()==200,"HTTPS after DNS VPN");}finally{connection.disconnect();}
-            pass("optimized VPN "+endpoint+": A, AAAA and HTTPS; IPv6 block disabled");
+            pass("optimized VPN "+endpoint+": A, AAAA"+(dnsOnly?" (external HTTPS omitted)":" and HTTPS")+"; IPv6 block disabled");
         } finally {context.startService(new Intent("app.perfectdnsmanager.STOP_VPN").setClassName(context,"app.perfectdnsmanager.service.DnsVpnService"));}
     }
     private void ipv6Toggle() throws Exception {

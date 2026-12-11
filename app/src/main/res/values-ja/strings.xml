@@ -42,8 +42,6 @@
     <string name="disable_ipv6_label">IPv6 を無効にする / IPv4 を強制</string>
 
     <!-- Beta updates -->
-    <string name="beta_updates_label">ベータ版アップデートを受け取る</string>
-    <string name="beta_updates_description">自動アップデート確認にベータ版を含める</string>
 
     <!-- Auto-start / Auto-reconnect -->
     <string name="auto_reconnect_label">起動時にDNSを有効化</string>
@@ -558,9 +556,6 @@
     <string name="dns_desc_fdn_restricted">FDN / FFDN ネットワーク専用です。それ以外では DoH または DoT を使用してください。</string>
     <string name="auto_reconnect_system_dot">プライベート DNS：%1$s。Android は再起動後もこの DNS を保持します。</string>
     <string name="system_dot_managed">DoT は Android が自動的に管理します</string>
-    <string name="return_stable_title">安定版に戻す</string>
-    <string name="return_stable_explanation">ベータ更新を無効にしても、インストール済みのバージョンは変わりません。安定版が古い場合、Android はベータ版のアンインストールを要求します。先に設定をエクスポートし、リンクとパスワードの両方を PDM の外に保存してください。その後、安定版 APK をダウンロードフォルダに保存します。</string>
-    <string name="return_stable_saved">安定版 APK を保存しました。このバージョンは古いため、先に設定を PDM の外に保存し、Android 設定から PDM をアンインストールしてください。ファイル管理アプリで保存した APK を開き、バックアップをインポートします。アンインストールすると PDM のデータが消去されます。</string>
     <string name="update_connecting">サーバーに接続中…</string>
     <string name="update_verifying">署名を確認中…</string>
     <string name="update_opening_installer">Android インストーラーを開いています…</string>
@@ -611,4 +606,6 @@
     <string name="variant_lite_beta">Lite — ベータ版</string>
     <string name="variant_advanced_stable">Advanced — 安定版</string>
     <string name="variant_advanced_beta">Advanced — ベータ版</string>
+    <string name="show_doh3_dns">DoH3プロファイルを表示</string>
+    <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
 </resources>

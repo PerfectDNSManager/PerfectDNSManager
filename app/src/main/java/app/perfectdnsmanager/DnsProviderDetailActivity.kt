@@ -90,7 +90,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         }
 
         // Group profiles by type, ordered: DoH > DoQ > DoT > Standard
-        val typeOrder = listOf(DnsType.DOH, DnsType.DOQ, DnsType.DOT, DnsType.UNBOUND, DnsType.DEFAULT)
+        val typeOrder = listOf(DnsType.DOH, DnsType.DOH3, DnsType.DOQ, DnsType.DOT, DnsType.UNBOUND, DnsType.DEFAULT)
         val grouped = typeOrder.mapNotNull { type ->
             val typeProfiles = profiles.filter { it.type == type }
             if (typeProfiles.isNotEmpty()) type to typeProfiles else null
@@ -336,13 +336,15 @@ class DnsProviderDetailActivity : AppCompatActivity() {
                 val type = protoCodes[selectedProto]
                 val typeLabel = when (type) {
                     DnsType.DOQ -> "DoQ"
-                    DnsType.DOH -> "DoH"
+                    DnsType.DOH3 -> "DoH3"
+        DnsType.DOH -> "DoH"
                     DnsType.UNBOUND -> "Unbound · DoT"
                     DnsType.DOT -> "DoT"
                     DnsType.DEFAULT -> "Standard"
                 }
                 val primary = when (type) {
                     DnsType.DOQ -> "quic://$profileId.dns.nextdns.io"
+                    DnsType.DOH3 -> "h3://dns.nextdns.io/$profileId"
                     DnsType.DOH -> "https://dns.nextdns.io/$profileId"
                     DnsType.UNBOUND -> "unbound://$profileId.dns.nextdns.io"
                     DnsType.DOT -> "$profileId.dns.nextdns.io"
@@ -402,7 +404,8 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         val ids = types.map { type ->
             val button = RadioButton(this).apply {
                 id = View.generateViewId(); text = when (type) {
-                    DnsType.DOH -> "DoH"; DnsType.DOQ -> "DoQ"; DnsType.UNBOUND -> "Unbound · DoT"; else -> "DoT"
+                    DnsType.DOH3 -> "DoH3"
+        DnsType.DOH -> "DoH"; DnsType.DOQ -> "DoQ"; DnsType.UNBOUND -> "Unbound · DoT"; else -> "DoT"
                 }
                 setTextColor(pdmTextPrimary()); isFocusable = true
             }

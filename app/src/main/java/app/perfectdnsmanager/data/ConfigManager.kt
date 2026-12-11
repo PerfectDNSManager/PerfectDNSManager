@@ -85,6 +85,7 @@ class ConfigManager(private val context: Context) {
             settings.addProperty("advanced_features_enabled", prefs.getBoolean("advanced_features_enabled", false))
             settings.addProperty("allow_adblock_profiles", prefs.getBoolean("allow_adblock_profiles", false))
             settings.addProperty("show_doq_dns", prefs.getBoolean("show_doq_dns", false))
+            settings.addProperty("show_doh3_dns", prefs.getBoolean("show_doh3_dns", false))
             settings.addProperty("show_profile_variants", prefs.getBoolean("show_profile_variants", false))
             settings.addProperty("show_standard_dns", prefs.getBoolean("show_standard_dns", false))
             settings.addProperty("antidpi_enabled", prefs.getBoolean("antidpi_enabled", false))
@@ -212,6 +213,7 @@ class ConfigManager(private val context: Context) {
                 editor.putBoolean("show_doq_dns", settings.get("show_doq_dns").asBoolean)
             }
 
+            if (settings.has("show_doh3_dns")) editor.putBoolean("show_doh3_dns", settings.get("show_doh3_dns").asBoolean)
             if (settings.has("show_profile_variants")) editor.putBoolean("show_profile_variants", settings.get("show_profile_variants").asBoolean)
             if (settings.has("show_standard_dns")) editor.putBoolean("show_standard_dns", settings.get("show_standard_dns").asBoolean)
             if (settings.has("antidpi_enabled")) editor.putBoolean("antidpi_enabled", settings.get("antidpi_enabled").asBoolean)
@@ -385,6 +387,7 @@ class ConfigManager(private val context: Context) {
             "advanced_features_enabled" -> R.string.advanced_features_title
             "allow_adblock_profiles" -> R.string.allow_adblock_profiles
             "show_doq_dns" -> R.string.show_doq_dns
+            "show_doh3_dns" -> R.string.show_doh3_dns
             "show_profile_variants" -> R.string.show_profile_variants
             "show_standard_dns" -> R.string.show_standard_dns
             else -> return key

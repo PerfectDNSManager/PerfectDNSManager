@@ -42,8 +42,6 @@
     <string name="disable_ipv6_label">禁用 IPv6 / 强制 IPv4</string>
 
     <!-- Beta updates -->
-    <string name="beta_updates_label">接收测试版更新</string>
-    <string name="beta_updates_description">在自动更新检查中包含测试版本</string>
 
     <!-- Auto-start / Auto-reconnect -->
     <string name="auto_reconnect_label">开机自动启用 DNS</string>
@@ -558,9 +556,6 @@
     <string name="dns_desc_fdn_restricted">仅限 FDN / FFDN 网络。其他网络请使用 DoH 或 DoT。</string>
     <string name="auto_reconnect_system_dot">私人 DNS：%1$s。Android 会在重启后保留此 DNS。</string>
     <string name="system_dot_managed">DoT 由 Android 自动管理</string>
-    <string name="return_stable_title">返回稳定版</string>
-    <string name="return_stable_explanation">关闭测试版更新仅影响后续更新，不会改变已安装的版本。如果稳定版更旧，Android 要求先卸载测试版。请先导出配置，并在 PDM 外保存链接和密码。然后下载稳定版 APK 并保存到下载文件夹。</string>
-    <string name="return_stable_saved">稳定版 APK 已保存。此版本更旧。请先在 PDM 外保存配置，再通过 Android 设置卸载 PDM，用文件管理器打开保存的 APK，然后导入备份。卸载会清除 PDM 数据。</string>
     <string name="update_connecting">正在连接服务器…</string>
     <string name="update_verifying">正在验证签名…</string>
     <string name="update_opening_installer">正在打开 Android 安装程序…</string>
@@ -611,4 +606,6 @@
     <string name="variant_lite_beta">Lite — 测试版</string>
     <string name="variant_advanced_stable">Advanced — 稳定版</string>
     <string name="variant_advanced_beta">Advanced — 测试版</string>
+    <string name="show_doh3_dns">显示 DoH3 配置</string>
+    <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
 </resources>
