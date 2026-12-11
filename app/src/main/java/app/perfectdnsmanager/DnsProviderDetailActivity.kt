@@ -161,7 +161,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
 
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.edit_profile_title))
-            .setView(layout)
+            .setView(android.widget.ScrollView(this).apply { addView(layout) })
             .setPositiveButton(getString(R.string.save_button)) { _, _ ->
                 val updated = profile.copy(
                     name = etName.text.toString().trim().ifEmpty { profile.name },
@@ -220,16 +220,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
      * Formats : quic://dns.nextdns.io/ID, https://dns.nextdns.io/ID, ID.dns.nextdns.io.
      * Renvoie null pour le mode Standard (IP sans ID).
      */
-    private fun extractNextDnsId(primary: String): String? {
-        val trimmed = primary.trim()
-        Regex("""(?:quic://|https://)dns\.nextdns\.io/([a-z0-9]+)""").find(trimmed)?.let {
-            return it.groupValues[1]
-        }
-        Regex("""^(?:quic://)?([a-zA-Z0-9-]+)\.dns\.nextdns\.io(?::853)?/?$""").find(trimmed)?.let {
-            return it.groupValues[1]
-        }
-        return null
-    }
+    private fun extractNextDnsId(primary: String): String? = app.perfectdnsmanager.data.NextDnsProfiles.resolverId(primary)
 
     private fun showAddNextDnsProfileDialog() {
         val layout = LinearLayout(this).apply {
@@ -333,7 +324,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
 
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.add_nextdns_profile))
-            .setView(layout)
+            .setView(android.widget.ScrollView(this).apply { addView(layout) })
             .setPositiveButton("OK") { _, _ ->
                 val profileId = etProfileId.text.toString().trim()
                 if (!Regex("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$").matches(profileId)) {
@@ -421,7 +412,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         }
         group.check(ids.first()); layout.addView(group)
         val dialog = AlertDialog.Builder(this).setTitle(R.string.add_controld_profile)
-            .setView(layout).setPositiveButton(R.string.save_button, null)
+            .setView(android.widget.ScrollView(this).apply { addView(layout) }).setPositiveButton(R.string.save_button, null)
             .setNegativeButton(R.string.cancel, null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {

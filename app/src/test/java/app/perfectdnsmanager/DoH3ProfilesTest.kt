@@ -27,6 +27,12 @@ class DoH3ProfilesTest {
         }
         assertFalse(app.perfectdnsmanager.data.ProfileCatalog.visible(h3, false, true).any { it.isAdblock })
     }
+    @Test fun removingPersonalNextDnsHttp3AlsoRemovesItsSavedIdentifier() {
+        for (endpoint in listOf("h3://dns.nextdns.io/abc123", "https://dns.nextdns.io/abc123", "abc123.dns.nextdns.io", "quic://abc123.dns.nextdns.io", "unbound://abc123.dns.nextdns.io"))
+            assertEquals("abc123", app.perfectdnsmanager.data.NextDnsProfiles.resolverId(endpoint))
+        for (endpoint in listOf("h3://dns.nextdns.io.evil.test/abc123", "h3://user@dns.nextdns.io/abc123", "h3://dns.nextdns.io/%61bc123", "45.90.28.0"))
+            assertNull(app.perfectdnsmanager.data.NextDnsProfiles.resolverId(endpoint))
+    }
     @Test fun defaultHttp3ProfilesHaveValidUniqueIdentities() {
         val profiles = DnsProfile.getDefaultPresets()
         assertEquals(profiles.size, profiles.map { it.id }.distinct().size)
