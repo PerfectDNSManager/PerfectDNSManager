@@ -61,9 +61,12 @@ public class SmokeRunner extends Instrumentation {
         check(done[0],"Speedtest completed");
         String[] ranking={""};runOnMainSync(() -> ranking[0]=((android.widget.TextView)activity.findViewById(context.getResources().getIdentifier("tvFullRanking","id",context.getPackageName()))).getText().toString());
         output.append(ranking[0]).append("\n");
-        String error=context.getString(context.getResources().getIdentifier("speedtest_error_timeout","string",context.getPackageName()));
+        String error=activity.getString(context.getResources().getIdentifier("speedtest_error_timeout","string",context.getPackageName()));
         if(!"true".equals(args.getString("observeFailure"))) {
             check(!ranking[0].contains(error),"No Gcore error: "+ranking[0]);
+            java.util.regex.Matcher times=java.util.regex.Pattern.compile("[0-9]+ ms").matcher(ranking[0]);
+            int count=0;while(times.find())count++;
+            check(count==3,"Three successful timings: "+ranking[0]);
             check(ranking[0].contains("DoH") && ranking[0].contains("DoT"),"Encrypted results rendered");
         }
         runOnMainSync(activity::finish);pass("Gcore real speedtest UI completed");
