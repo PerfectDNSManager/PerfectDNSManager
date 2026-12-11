@@ -69,7 +69,7 @@ for abi in os.environ.get('PDM_UNBOUND_ABIS', ','.join(ABIS)).split(','):
   run(['make','-j'+os.environ.get('PDM_NATIVE_JOBS','2'),'libunbound.la'], ub, env)
  jni=ROOT/'native/unbound/unbound_jni.cpp'
  if jni.exists():
-  output=ROOT/'app/src/main/jniLibs'/abi/'libpdm_unbound.so'
+  output=ROOT/'app/src/advanced/jniLibs'/abi/'libpdm_unbound.so'
   print('Linking JNI for', abi, flush=True)
   run([env['CXX'],'-std=c++17','-O2','-fPIC','-shared','-static-libstdc++',
        '-I'+str(SOURCES/'unbound-1.26.3/libunbound'), jni,

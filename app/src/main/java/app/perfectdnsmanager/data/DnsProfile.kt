@@ -482,6 +482,6 @@ data class DnsProfile(
                 providerName = "Unbound", name = "Recursive", type = DnsType.UNBOUND,
                 primary = UnboundMode.RECURSIVE_ENDPOINT, descResId = R.string.unbound_recursive_description)
         }
-        fun getDefaultPresets(): List<DnsProfile> = allPresets
+        fun getDefaultPresets(): List<DnsProfile> = if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED) allPresets else cachedDefaultPresets
     }
 }

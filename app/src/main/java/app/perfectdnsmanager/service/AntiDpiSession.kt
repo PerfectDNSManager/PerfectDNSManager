@@ -39,6 +39,7 @@ internal class AntiDpiSession(
         override fun onNullBinding(name: ComponentName) { connected.countDown(); failed() }
     }
     fun start(ipv6: Boolean) {
+        check(app.perfectdnsmanager.BuildConfig.PDM_ADVANCED) { "Advanced edition required" }
         try {
             bound = context.bindService(Intent(context, AntiDpiWorkerService::class.java), connection, Context.BIND_AUTO_CREATE)
             check(bound && connected.await(30, TimeUnit.SECONDS)) { "Anti-DPI worker unavailable" }

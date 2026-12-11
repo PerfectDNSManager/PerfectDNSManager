@@ -49,7 +49,7 @@ object ProfileValidation {
             val uri = URI(normalized)
             validUrl(normalized, "quic") && uri.rawPath in listOf("", "/") && uri.rawQuery == null
         } catch (_: Exception) { false }
-        DnsType.UNBOUND -> try {
+        DnsType.UNBOUND -> app.perfectdnsmanager.BuildConfig.PDM_ADVANCED && try {
             val uri = URI(raw)
             app.perfectdnsmanager.data.UnboundMode.isRecursive(raw) ||
                 (validUrl(raw, "unbound") && isHostname(uri.host) && uri.rawPath in listOf("", "/") && uri.rawQuery == null)

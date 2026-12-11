@@ -64,7 +64,7 @@ class DnsPrefilterTest {
         }
     }
     @Test fun bundledSnapshotContainsValidDomainsAndBlocksKnownAds() {
-        val file = File("src/main/assets/prefilter/hagezi-light.txt")
+        val file = File("src/advanced/assets/prefilter/hagezi-light.txt")
         val raw = file.readLines().filter { it.isNotBlank() && !it.startsWith("#") }
         assertEquals(raw, raw.map(DnsPrefilter::normalizeDomain))
         assertEquals(raw.size, raw.toSet().size)

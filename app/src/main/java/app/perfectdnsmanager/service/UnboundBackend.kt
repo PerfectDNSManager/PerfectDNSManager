@@ -45,6 +45,7 @@ class UnboundBackend private constructor(handle: Long) : Closeable {
     companion object {
         /** Run before establishing the VPN; only the provider hostname uses system bootstrap DNS. */
         fun open(context: Context, endpoint: String): UnboundBackend {
+            check(app.perfectdnsmanager.BuildConfig.PDM_ADVANCED) { "Advanced edition required" }
             require(ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.UNBOUND, endpoint))
             val recursive = app.perfectdnsmanager.data.UnboundMode.isRecursive(endpoint)
             val allowIpv6 = !context.getSharedPreferences("prefs", Context.MODE_PRIVATE).getBoolean("disable_ipv6", false)

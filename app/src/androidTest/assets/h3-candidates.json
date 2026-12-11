@@ -1,0 +1,110 @@
+[
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/p0"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/p1"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/p2"
+  },
+  {
+    "provider": "NextDNS",
+    "endpoint": "h3://dns.nextdns.io"
+  },
+  {
+    "provider": "AdGuard",
+    "endpoint": "h3://dns.adguard-dns.com/dns-query"
+  },
+  {
+    "provider": "Cloudflare",
+    "endpoint": "h3://one.one.one.one/dns-query"
+  },
+  {
+    "provider": "Digitale Gesellschaft",
+    "endpoint": "h3://dns.digitale-gesellschaft.ch/dns-query"
+  },
+  {
+    "provider": "dns.sb",
+    "endpoint": "h3://doh.dns.sb/dns-query"
+  },
+  {
+    "provider": "Google",
+    "endpoint": "h3://dns.google/dns-query"
+  },
+  {
+    "provider": "xdp.es",
+    "endpoint": "h3://lite.xdp.es/dns-query"
+  },
+  {
+    "provider": "xdp.es",
+    "endpoint": "h3://dns.xdp.es/dns-query"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/x-oisd"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/x-oisd-basic"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/x-stevenblack"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/x-1hosts-lite"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/x-1hosts-pro"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/x-1hosts-xtra"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/x-hagezi-light"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/x-hagezi-normal"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/x-hagezi-pro"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/x-hagezi-proplus"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/x-hagezi-ultimate"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/x-adguard"
+  },
+  {
+    "provider": "ControlD",
+    "endpoint": "h3://freedns.controld.com/family"
+  },
+  {
+    "provider": "AdGuard",
+    "endpoint": "h3://unfiltered.adguard-dns.com/dns-query"
+  },
+  {
+    "provider": "AdGuard",
+    "endpoint": "h3://family.adguard-dns.com/dns-query"
+  },
+  {
+    "provider": "Cloudflare control",
+    "endpoint": "h3://cloudflare-dns.com/dns-query"
+  }
+]

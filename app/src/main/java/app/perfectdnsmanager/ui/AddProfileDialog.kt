@@ -84,7 +84,7 @@ class AddProfileDialog(
         rbStandard.buttonTintList = ColorStateList.valueOf(DnsColors.colorForType(DnsType.DEFAULT))
 
         findViewById<RadioButton>(R.id.rbUnbound).apply {
-            visibility = if (advancedEnabled && context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+            visibility = if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED && advancedEnabled && context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
                 .getBoolean("show_unbound_dns", false)) View.VISIBLE else View.GONE
             buttonTintList = ColorStateList.valueOf(DnsColors.colorForType(DnsType.UNBOUND))
         }

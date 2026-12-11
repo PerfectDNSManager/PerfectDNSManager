@@ -525,6 +525,7 @@
                 android:layout_marginBottom="4dp"
                 android:focusable="true" />
 
+            <LinearLayout android:id="@+id/layoutAdvancedEdition" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
             <CheckBox
                 android:id="@+id/cbUnboundProfiles"
                 android:layout_width="match_parent"
@@ -571,6 +572,8 @@
                 android:nextFocusUp="@id/cbAntiDpi"
                 android:nextFocusDown="@id/btnSplitTunnel"
                 android:focusable="true" />
+
+            </LinearLayout>
 
             <!-- Split tunneling (bypass VPN per-app) -->
             <Button

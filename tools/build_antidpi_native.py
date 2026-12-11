@@ -69,8 +69,8 @@ shutil.copy2(ROOT/'native/antidpi/wrapper.c',OUT/'wrapper.c')
 run(NDK/'ndk-build','NDK_PROJECT_PATH=null','APP_BUILD_SCRIPT='+str(mk),'APP_ABI=armeabi-v7a arm64-v8a x86 x86_64','APP_PLATFORM=android-21','APP_SUPPORT_FLEXIBLE_PAGE_SIZES=true','APP_STL=none','NDK_OUT='+str(OUT/'obj'),'NDK_LIBS_OUT='+str(OUT/'libs'),'-j2')
 for abi in ['armeabi-v7a','arm64-v8a','x86','x86_64']:
  for lib in ['libpdm_antidpi.so','libhev-socks5-tunnel.so']:
-  target=ROOT/'app/src/main/jniLibs'/abi/lib;shutil.copy2(OUT/'libs'/abi/lib,target)
+  target=ROOT/'app/src/advanced/jniLibs'/abi/lib;shutil.copy2(OUT/'libs'/abi/lib,target)
 for abi in ['armeabi-v7a','arm64-v8a','x86','x86_64']:
- data=(ROOT/'app/src/main/jniLibs'/abi/'libpdm_antidpi.so').read_bytes()
+ data=(ROOT/'app/src/advanced/jniLibs'/abi/'libpdm_antidpi.so').read_bytes()
  assert not any(marker in data for marker in [b'host: %.*s',b'bytes: %s',b'not resolved: %.*s']), abi
 print('Anti-DPI: four ABIs built for API 21 with 16 KiB alignment')

@@ -5,11 +5,17 @@ import struct
 import zipfile
 
 
-def check(path):
+def check(path, edition=None):
     required = {'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'}
-    libraries = {'libpdm_unbound.so', 'libadb.so', 'libargon2jni.so', 'libargon2native.so', 'libconscrypt_jni.so'}
+    libraries = {'libadb.so', 'libargon2jni.so', 'libargon2native.so', 'libconscrypt_jni.so'}
     seen = set()
     with zipfile.ZipFile(path) as apk, open(path, 'rb') as raw:
+        optional = {'libpdm_unbound.so', 'libpdm_antidpi.so', 'libhev-socks5-tunnel.so'}
+        if edition is None: edition = 'advanced' if any(n.endswith('/libpdm_unbound.so') for n in apk.namelist()) else 'lite'
+        if edition == 'advanced': libraries |= optional
+        else:
+            assert not any(n.split('/')[-1] in optional for n in apk.namelist()), 'Advanced native library in Lite'
+            assert not any(n.startswith(('assets/unbound/', 'assets/antidpi/', 'assets/prefilter/')) for n in apk.namelist()), 'Advanced asset in Lite'
         for info in apk.infolist():
             if not info.filename.startswith('lib/') or not info.filename.endswith('.so'):
                 continue
@@ -55,4 +61,6 @@ def check(path):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('apk')
-    check(parser.parse_args().apk)
+    parser.add_argument('--edition', choices=['lite', 'advanced'])
+    args = parser.parse_args()
+    check(args.apk, args.edition)

@@ -1,290 +1,91 @@
-name: Android Release
-
+name: Android Beta Build
 on:
   workflow_dispatch:
     inputs:
-      channel:
-        description: "Separate application to build"
+      edition:
         type: choice
-        options: [stable, beta]
+        options: [lite, advanced]
+        default: lite
+      channel:
+        type: choice
+        options: [beta, legacy-beta]
         default: beta
-      version_suffix:
-        description: "Version suffix (ex: beta.1). Leave empty for stable."
-        required: false
-        default: "beta.0"
-      create_release:
-        description: "Create a GitHub Release with the APK"
-        type: boolean
-        default: false
-  push:
-    tags:
-      - "v*"
-
 permissions:
   contents: read
-
 jobs:
   build:
-    # Build and sign only. Publication is performed separately after artifact verification.
-    if: github.event_name == 'workflow_dispatch' && !inputs.create_release
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
+      PDM_EDITION: ${{ inputs.edition }}
       PDM_CHANNEL: ${{ inputs.channel }}
-      # Force Node.js 24 sur les actions encore livrées sous Node 20 (deprecation
-      # GH 2026-06-02). Sans ça : warning sur chaque run + actions cassées à terme.
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
           java-version: "17"
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
-          packages: platform-tools platforms;android-36 build-tools;34.0.0 build-tools;35.0.0 ndk;29.0.14206865 cmake;3.22.1
-
-      - name: Cache Gradle
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+          packages: platform-tools platforms;android-36 build-tools;35.0.0 ndk;29.0.14206865 cmake;3.22.1
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
-          restore-keys: ${{ runner.os }}-gradle-
-
-      - name: Build ADB native libraries from pinned source
+          key: ${{ runner.os }}-common-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: ${{ runner.os }}-common-gradle-
+      - name: Validate beta identity
+        run: |
+          test "$PDM_CHANNEL" = beta || test "$PDM_EDITION" = lite
+          grep -Eq '^VERSION_SUFFIX=beta\.[0-9]+$' app/version.properties
+      - name: Build common ADB native libraries
         run: python3 tools/build_adb_native.py
-
-      - name: Build optional Unbound native libraries from pinned sources
-        run: python3 tools/build_unbound_native.py
-
-      - name: Build optional anti-DPI native libraries from pinned sources
-        run: python3 tools/build_antidpi_native.py
-
-      - name: Validate all translations
-        run: python3 tools/check_translations.py
-
-      - name: Run unit tests
-        run: bash ./gradlew :http3:test :app:testDebugUnitTest :app:lintDebug -PpdmChannel="$PDM_CHANNEL" --no-daemon
-
-      - name: Decode keystore
+      - name: Build optional native engines
+        if: inputs.edition == 'advanced'
+        run: |
+          python3 tools/build_unbound_native.py
+          python3 tools/build_antidpi_native.py
+      - name: Check both editions and translations
+        run: |
+          python3 tools/check_translations.py
+          bash ./gradlew :http3:test :app:testLiteDebugUnitTest :app:testAdvancedDebugUnitTest :app:lintLiteDebug :app:lintAdvancedDebug -PpdmChannel="$PDM_CHANNEL" --no-daemon
+      - name: Decode signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Secret KEYSTORE_BASE64 is missing"
-            exit 1
-          fi
+          test -n "$KEYSTORE_BASE64"
           umask 077
           mkdir -p signing
           echo "$KEYSTORE_BASE64" | base64 -d > signing/release-keystore.jks
-          ls -l signing/release-keystore.jks
-
-      - name: Compute version and release metadata
-        id: meta
-        env:
-          REQUESTED_SUFFIX: ${{ github.event.inputs.version_suffix }}
-        run: |
-          SUFFIX=""
-          IS_PRERELEASE="false"
-          TAG_NAME=""
-          RELEASE_NAME=""
-
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            TAG_NAME="${GITHUB_REF_NAME}"
-            RELEASE_NAME="${GITHUB_REF_NAME}"
-            CLEAN="${GITHUB_REF_NAME#v}"
-            case "$CLEAN" in
-              *-*) SUFFIX="${CLEAN#*-}"; IS_PRERELEASE="true" ;;
-            esac
-          else
-            SUFFIX="$REQUESTED_SUFFIX"
-            TAG_NAME="v-dispatch-${GITHUB_RUN_NUMBER}"
-            RELEASE_NAME="Manual build #${GITHUB_RUN_NUMBER}"
-            if [ -n "$SUFFIX" ]; then IS_PRERELEASE="true"; fi
-          fi
-
-          if [ "$PDM_CHANNEL" = "stable" ]; then
-            SUFFIX=""; IS_PRERELEASE="false"
-          else
-            [ -n "$SUFFIX" ] || SUFFIX="beta.0"
-            [[ "$SUFFIX" = beta* ]] || exit 1
-            IS_PRERELEASE="true"
-          fi
-          [[ "$SUFFIX" =~ ^[a-zA-Z0-9.-]*$ ]] || exit 1
-          sed -i '/^VERSION_SUFFIX=/d' app/version.properties
-          if [ -n "$SUFFIX" ]; then
-            if grep -q "VERSION_SUFFIX" app/version.properties 2>/dev/null; then
-              sed -i "s/^VERSION_SUFFIX=.*/VERSION_SUFFIX=$SUFFIX/" app/version.properties
-            else
-              echo "VERSION_SUFFIX=$SUFFIX" >> app/version.properties
-            fi
-          fi
-
-          # On reproduit ici le calcul de gradle (computedVersionName) pour
-          # que le body du release latest-beta annonce la MÊME version que
-          # celle baked dans BuildConfig.VERSION_NAME côté APK. Sinon, le tag
-          # dit "v1.1.0-beta.54" mais l'APK porte "1.1.54-beta.54", et la
-          # comparaison sémantique côté UpdateManager dit "no update".
-          M=$(grep '^VERSION_MAJOR=' app/version.properties | cut -d= -f2)
-          N=$(grep '^VERSION_MINOR=' app/version.properties | cut -d= -f2)
-          B=$(grep '^VERSION_BUILD=' app/version.properties | cut -d= -f2)
-          if [ -n "$SUFFIX" ]; then
-            VERSION_NAME="${M}.${N}.${B}-${SUFFIX}"
-          else
-            VERSION_NAME="${M}.${N}.${B}"
-          fi
-
-          {
-            echo "suffix=$SUFFIX"
-            echo "prerelease=$IS_PRERELEASE"
-            echo "tag_name=$TAG_NAME"
-            echo "release_name=$RELEASE_NAME"
-            echo "version_name=$VERSION_NAME"
-          } >> "$GITHUB_OUTPUT"
-          cat app/version.properties
-
-      - name: Build release APK
+      - name: Build signed APK
         env:
           KEYSTORE_FILE: ${{ github.workspace }}/signing/release-keystore.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: bash ./gradlew ":app:assemble${PDM_EDITION^}Release" -PpdmChannel="$PDM_CHANNEL" --no-daemon
+      - name: Verify artifact and preserve mapping
         run: |
-          chmod +x gradlew
-          ./gradlew :app:assembleRelease -PpdmChannel="$PDM_CHANNEL" --no-daemon --stacktrace
-
-      - name: Locate APK
-        id: apk
-        run: |
-          APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n1)
-          if [ -z "$APK" ]; then
-            echo "::error::No APK found in app/build/outputs/apk/release"
-            exit 1
-          fi
-          echo "path=$APK" >> "$GITHUB_OUTPUT"
-          echo "name=$(basename "$APK")" >> "$GITHUB_OUTPUT"
-          ls -lh "$APK"
-
-      - name: Verify 16 KiB alignment and legacy ABIs
-        run: |
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "${{ steps.apk.outputs.path }}" > apk-metadata.txt
-          grep -Fq "sdkVersion:'21'" apk-metadata.txt
-          python3 tools/check_native_alignment.py "${{ steps.apk.outputs.path }}"
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "${{ steps.apk.outputs.path }}"
-
-      - name: Verify signature
-        run: |
-          BT_DIR=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)
-          "$ANDROID_HOME/build-tools/$BT_DIR/apksigner" verify --verbose --print-certs "${{ steps.apk.outputs.path }}" > signature.txt
-          cat signature.txt
-          grep -Fq 'Number of signers: 1' signature.txt
-          grep -Eq '^(Signer #[0-9]+|V[0-9]+ Signer):? certificate SHA-256 digest: c7fd0c977b2c8911c32268e3fa15e9fe50b14dccfae18f7232b28a9faa858f6d$' signature.txt
-
-      # Pour les stables : on duplique l'APK sous deux noms fixes joints à la
-      # release. GitHub route `releases/latest/download/X` vers la release
-      # marquée isLatest=true (par défaut, la dernière non-prerelease).
-      #   • PerfectDNSManager-latest.apk : nom self-documenting (préféré).
-      #     Code Downloader AFTVnews 9909387 pointe vers ce fichier.
-      #   • latest.apk : conservé pour compat Downloader AFTVnews 2759555
-      #     (legacy) + tout vieux lien externe. À retirer si on retire 2759555.
-      - name: Stage stable-name APK aliases
-        if: steps.meta.outputs.prerelease != 'true' && (github.event_name == 'push' || github.event.inputs.create_release == 'true')
-        id: stable_apk
-        run: |
-          OUT_DIR="app/build/outputs/apk/release"
-          PRETTY_PATH="$OUT_DIR/PerfectDNSManager-latest.apk"
-          LEGACY_PATH="$OUT_DIR/latest.apk"
-          cp "${{ steps.apk.outputs.path }}" "$PRETTY_PATH"
-          cp "${{ steps.apk.outputs.path }}" "$LEGACY_PATH"
-          echo "pretty=$PRETTY_PATH" >> "$GITHUB_OUTPUT"
-          echo "legacy=$LEGACY_PATH" >> "$GITHUB_OUTPUT"
-
-      - name: Preserve optimized crash mapping
-        run: gzip -c app/build/outputs/mapping/release/mapping.txt > app/build/outputs/mapping/release/mapping.txt.gz
-
-      - name: Retain signed build for verified beta publication
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+          mkdir -p verified
+          mapfile -t APKS < <(find "app/build/outputs/apk/$PDM_EDITION/release" -name '*.apk')
+          test "${#APKS[@]}" = 1
+          APK="${APKS[0]}"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/aapt" dump badging "$APK" > verified/metadata.txt
+          grep -Fq "sdkVersion:'21'" verified/metadata.txt
+          python3 tools/check_native_alignment.py "$APK" --edition "$PDM_EDITION"
+          "$BT/zipalign" -c -P 16 4 "$APK"
+          "$BT/apksigner" verify --verbose --print-certs "$APK" > verified/signature.txt
+          grep -Fq 'Number of signers: 1' verified/signature.txt
+          grep -Fq 'certificate SHA-256 digest: c7fd0c977b2c8911c32268e3fa15e9fe50b14dccfae18f7232b28a9faa858f6d' verified/signature.txt
+          cp "$APK" verified/
+          gzip -c "app/build/outputs/mapping/${PDM_EDITION}Release/mapping.txt" > verified/mapping.txt.gz
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: signed-advanced-${{ inputs.channel }}
-          path: |
-            ${{ steps.apk.outputs.path }}
-            app/build/outputs/mapping/release/mapping.txt.gz
+          name: signed-${{ inputs.edition }}-${{ inputs.channel }}
+          path: verified/
           retention-days: 1
           compression-level: 0
           if-no-files-found: error
-
-      - name: Prepare changelog notes
-        if: github.event_name == 'push' || github.event.inputs.create_release == 'true'
-        env:
-          CURRENT_VERSION: ${{ steps.meta.outputs.version_name }}
-        run: |
-          python3 - <<'PYTHON'
-          import os, re
-          from pathlib import Path
-          version = os.environ["CURRENT_VERSION"]
-          changelog = Path("CHANGELOG.md").read_text()
-          section = re.search(r"^## " + re.escape(version) + r"[^\n]*\n(.*?)(?=^## |\Z)", changelog, re.M | re.S)
-          if not section:
-              raise SystemExit("Missing changelog for " + version)
-          Path("release-notes.md").write_text("Build actuel : **v" + version + "**\n\n" + section[1].strip() + "\n")
-          PYTHON
-
-      - name: Create GitHub Release
-        if: github.event_name == 'push' || github.event.inputs.create_release == 'true'
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
-        with:
-          tag_name: ${{ steps.meta.outputs.tag_name }}
-          name: ${{ steps.meta.outputs.release_name }}
-          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
-          files: |
-            app/build/outputs/mapping/release/mapping.txt.gz
-            ${{ steps.apk.outputs.path }}
-            ${{ steps.stable_apk.outputs.pretty }}
-            ${{ steps.stable_apk.outputs.legacy }}
-          body_path: release-notes.md
-
-      - name: Stage stable-name APK for latest-beta pointer
-        if: steps.meta.outputs.prerelease == 'true' && (github.event_name == 'push' || github.event.inputs.create_release == 'true')
-        id: beta_apk
-        run: |
-          STABLE_NAME="PerfectDNSManager-latest-beta.apk"
-          STABLE_PATH="app/build/outputs/apk/release/$STABLE_NAME"
-          cp "${{ steps.apk.outputs.path }}" "$STABLE_PATH"
-          echo "path=$STABLE_PATH" >> "$GITHUB_OUTPUT"
-
-      - name: Update latest-beta pointer release
-        if: steps.meta.outputs.prerelease == 'true' && (github.event_name == 'push' || github.event.inputs.create_release == 'true')
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
-        with:
-          tag_name: latest-beta
-          name: Latest beta
-          prerelease: true
-          body_path: release-notes.md
-          files: ${{ steps.beta_apk.outputs.path }}
-
-      # Purge des bêtas précédentes : on ne garde que la nouvelle (TAG_NAME) et
-      # le pointeur rolling `latest-beta`. Pas d'historique — chaque bêta
-      # remplace la précédente. Les stables (non-prerelease) sont préservées.
-      - name: Prune old beta releases
-        if: steps.meta.outputs.prerelease == 'true' && github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          KEEP_TAG: ${{ steps.meta.outputs.tag_name }}
-        run: |
-          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 \
-            --json tagName,isPrerelease,isLatest \
-            -q '.[] | select(.isPrerelease == true and .isLatest == false) | .tagName' \
-            | while read -r tag; do
-                [ "$tag" = "$KEEP_TAG" ] && continue
-                [ "$tag" = "latest-beta" ] && continue
-                echo "→ delete $tag"
-                gh release delete --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes "$tag" || true
-              done

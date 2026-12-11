@@ -6,7 +6,7 @@ import com.google.gson.JsonObject
 class DnsPrefilterRepository(private val context: Context) {
     private val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
     data class Settings(val enabled: Boolean, val builtin: Boolean, val blocked: String, val allowed: String)
-    fun settings() = Settings(prefs.getBoolean(PREFIX + "enabled", false),
+    fun settings() = Settings(app.perfectdnsmanager.BuildConfig.PDM_ADVANCED && prefs.getBoolean(PREFIX + "enabled", false),
         prefs.getBoolean(PREFIX + "builtin", true), prefs.getString(PREFIX + "blocked", "") ?: "",
         prefs.getString(PREFIX + "allowed", "") ?: "")
 

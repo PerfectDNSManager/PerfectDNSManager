@@ -113,7 +113,6 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.NoDisplay" />
-        <activity android:name=".DnsPrefilterActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".DnsSelectionActivity" android:exported="false" />
         <activity android:name=".HowToActivity" android:exported="false" />
@@ -130,6 +129,5 @@
             android:theme="@style/Theme.PerfectDNSChanger"
             android:exported="false" />
 
-        <service android:name=".service.AntiDpiWorkerService" android:exported="false" android:process=":antidpi" android:stopWithTask="false" />
     </application>
 </manifest>

@@ -88,10 +88,10 @@ class ConfigManager(private val context: Context) {
             settings.addProperty("show_doh3_dns", prefs.getBoolean("show_doh3_dns", false))
             settings.addProperty("show_profile_variants", prefs.getBoolean("show_profile_variants", false))
             settings.addProperty("show_standard_dns", prefs.getBoolean("show_standard_dns", false))
-            settings.addProperty("antidpi_enabled", prefs.getBoolean("antidpi_enabled", false))
-            settings.addProperty("show_unbound_dns", prefs.getBoolean("show_unbound_dns", false))
+            if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED) settings.addProperty("antidpi_enabled", prefs.getBoolean("antidpi_enabled", false))
+            if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED) settings.addProperty("show_unbound_dns", prefs.getBoolean("show_unbound_dns", false))
             root.add("settings", settings)
-            root.add("dnsPrefilter", DnsPrefilterRepository(context).export())
+            if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED) root.add("dnsPrefilter", DnsPrefilterRepository(context).export())
         }
 
         // Test domains
@@ -216,13 +216,13 @@ class ConfigManager(private val context: Context) {
             if (settings.has("show_doh3_dns")) editor.putBoolean("show_doh3_dns", settings.get("show_doh3_dns").asBoolean)
             if (settings.has("show_profile_variants")) editor.putBoolean("show_profile_variants", settings.get("show_profile_variants").asBoolean)
             if (settings.has("show_standard_dns")) editor.putBoolean("show_standard_dns", settings.get("show_standard_dns").asBoolean)
-            if (settings.has("antidpi_enabled")) editor.putBoolean("antidpi_enabled", settings.get("antidpi_enabled").asBoolean)
-            if (settings.has("show_unbound_dns")) editor.putBoolean("show_unbound_dns", settings.get("show_unbound_dns").asBoolean)
+            if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED && settings.has("antidpi_enabled")) editor.putBoolean("antidpi_enabled", settings.get("antidpi_enabled").asBoolean)
+            if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED && settings.has("show_unbound_dns")) editor.putBoolean("show_unbound_dns", settings.get("show_unbound_dns").asBoolean)
             editor.apply()
             settingsRestored = true
         }
 
-        if (importSettings && root.has("dnsPrefilter")) {
+        if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED && importSettings && root.has("dnsPrefilter")) {
             val filter = root.getAsJsonObject("dnsPrefilter")
             DnsPrefilterRepository(context).save(DnsPrefilterRepository.Settings(
                 filter.get("enabled").asBoolean, filter.get("builtin").asBoolean,

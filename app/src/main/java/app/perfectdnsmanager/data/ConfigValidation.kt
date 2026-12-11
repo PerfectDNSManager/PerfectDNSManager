@@ -107,6 +107,10 @@ object ConfigValidation {
                 DnsPrefilter.parseDomains(v.asString)
             }
         }
+        if (!app.perfectdnsmanager.BuildConfig.PDM_ADVANCED) {
+            root.getAsJsonObject("settings")?.apply { remove("antidpi_enabled"); remove("show_unbound_dns") }
+            root.remove("dnsPrefilter")
+        }
         root.get("version")?.let { text(it, 64) }
         root.get("exportDate")?.let { text(it, 64) }
         return root

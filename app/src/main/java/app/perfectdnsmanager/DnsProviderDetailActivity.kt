@@ -259,7 +259,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         for (i in protocols.indices) {
             val rb = RadioButton(this).apply {
                 text = protocols[i]
-                if (protoCodes[i] == DnsType.UNBOUND && !getSharedPreferences("prefs", MODE_PRIVATE).getBoolean("show_unbound_dns", false)) visibility = View.GONE
+                if (protoCodes[i] == DnsType.UNBOUND && (!BuildConfig.PDM_ADVANCED || !getSharedPreferences("prefs", MODE_PRIVATE).getBoolean("show_unbound_dns", false))) visibility = View.GONE
                 setTextColor(pdmTextPrimary())
                 buttonTintList = ColorStateList.valueOf(protoColors[i])
                 id = View.generateViewId()
@@ -398,7 +398,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         val types = mutableListOf(DnsType.DOH)
         if (prefs.getBoolean("show_doq_dns", false)) types.add(DnsType.DOQ)
         if (prefs.getBoolean("adb_dot_enabled", false)) types.add(DnsType.DOT)
-        if (prefs.getBoolean("show_unbound_dns", false)) types.add(DnsType.UNBOUND)
+        if (BuildConfig.PDM_ADVANCED && prefs.getBoolean("show_unbound_dns", false)) types.add(DnsType.UNBOUND)
         layout.addView(TextView(this).apply { setText(R.string.protocol_label); setTextColor(pdmTextSecondary()) })
         val group = RadioGroup(this)
         val ids = types.map { type ->

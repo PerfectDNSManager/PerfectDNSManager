@@ -1,5 +1,7 @@
 > Branche **Advanced** — voir [le découpage Lite / Advanced](EDITIONS.md). Aucune nouvelle publication.
 
+Lite et Advanced partagent désormais une seule base de code. Voir [les variantes de compilation](docs/BUILD-VARIANTS.md). Les branches historiques par édition sont conservées pour référence ; les corrections se font sur `codex/pdm-common`.
+
 <div align="center">
 
 <img src="docs/logo.png" alt="Perfect DNS Manager" width="160">
