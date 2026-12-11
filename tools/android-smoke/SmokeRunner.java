@@ -45,7 +45,7 @@ public class SmokeRunner extends Instrumentation {
         java.util.List<Object> selected=new java.util.ArrayList<>();
         for(Object profile:all) {
             String provider=(String)method(profile.getClass(),"getProviderName").invoke(profile);
-            if("Gcore".equalsIgnoreCase(provider)) selected.add(profile);
+            if("Gcore".equalsIgnoreCase(provider) && !"UNBOUND".equals(method(profile.getClass(),"getType").invoke(profile).toString())) selected.add(profile);
         }
         check(selected.size()==3,"Three Gcore profiles: "+selected.size());
         method(cls,"saveProfiles",java.util.List.class).invoke(manager,selected);
