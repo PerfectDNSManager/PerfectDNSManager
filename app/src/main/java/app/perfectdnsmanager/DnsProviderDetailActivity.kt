@@ -245,21 +245,28 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         }
         layout.addView(tvProto)
 
-        val protocols = arrayOf("DoH (recommand\u00e9)", "DoQ", "DoT", "Standard (DNS classique)", "Unbound · DoT")
-        val protoCodes = arrayOf(DnsType.DOH, DnsType.DOQ, DnsType.DOT, DnsType.DEFAULT, DnsType.UNBOUND)
-        val protoColors = arrayOf(
-            DnsColors.colorForType(DnsType.DOH),
-            DnsColors.colorForType(DnsType.DOQ),
-            DnsColors.colorForType(DnsType.DOT),
-            DnsColors.colorForType(DnsType.DEFAULT),
-            DnsColors.colorForType(DnsType.UNBOUND)
-        )
+        val dialogPrefs = getSharedPreferences("prefs", MODE_PRIVATE)
+        val protoCodes = listOf(DnsType.DOH, DnsType.DOH3, DnsType.DOQ, DnsType.DOT, DnsType.DEFAULT, DnsType.UNBOUND).filter {
+            when (it) {
+                DnsType.DOH3 -> dialogPrefs.getBoolean("show_doh3_dns", false)
+                DnsType.UNBOUND -> BuildConfig.PDM_ADVANCED && dialogPrefs.getBoolean("show_unbound_dns", false)
+                else -> true
+            }
+        }
+        val protocols = protoCodes.map { type -> when (type) {
+            DnsType.DOH -> getString(R.string.dns_type_doh_label)
+            DnsType.DOH3 -> getString(R.string.dns_type_doh3_label)
+            DnsType.DOQ -> getString(R.string.dns_type_doq_label)
+            DnsType.DOT -> getString(R.string.dns_type_dot_label)
+            DnsType.DEFAULT -> getString(R.string.dns_type_standard_label)
+            DnsType.UNBOUND -> "Unbound · DoT"
+        } }
+        val protoColors = protoCodes.map(DnsColors::colorForType)
         var selectedProto = 0
         val rgProto = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
         for (i in protocols.indices) {
             val rb = RadioButton(this).apply {
                 text = protocols[i]
-                if (protoCodes[i] == DnsType.UNBOUND && (!BuildConfig.PDM_ADVANCED || !getSharedPreferences("prefs", MODE_PRIVATE).getBoolean("show_unbound_dns", false))) visibility = View.GONE
                 setTextColor(pdmTextPrimary())
                 buttonTintList = ColorStateList.valueOf(protoColors[i])
                 id = View.generateViewId()
@@ -396,6 +403,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         layout.addView(name)
         val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
         val types = mutableListOf(DnsType.DOH)
+        if (prefs.getBoolean("show_doh3_dns", false)) types.add(DnsType.DOH3)
         if (prefs.getBoolean("show_doq_dns", false)) types.add(DnsType.DOQ)
         if (prefs.getBoolean("adb_dot_enabled", false)) types.add(DnsType.DOT)
         if (BuildConfig.PDM_ADVANCED && prefs.getBoolean("show_unbound_dns", false)) types.add(DnsType.UNBOUND)

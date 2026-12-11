@@ -48,7 +48,7 @@ class ProviderProfilesTest {
     }
     @Test fun keepsControlDDeviceNameAcrossProtocols() {
         // Formats documentés par Control D : /id/appareil en DoH, id-appareil en DoT/DoQ.
-        for (input in listOf("https://dns.controld.com/abc12345/living-tv",
+        for (input in listOf("https://dns.controld.com/abc12345/living-tv", "h3://dns.controld.com/abc12345/living-tv",
             "abc12345-living-tv.dns.controld.com", "quic://abc12345-living-tv.dns.controld.com",
             "abc12345-living-tv")) {
             assertEquals(input, "abc12345-living-tv", ControlDProfiles.resolverId(input))
@@ -57,6 +57,11 @@ class ProviderProfilesTest {
             ControlDProfiles.primary("abc12345-living-tv", DnsType.DOH))
         assertEquals("abc12345-living-tv.dns.controld.com",
             ControlDProfiles.primary("abc12345-living-tv", DnsType.DOT))
+    }
+    @Test fun personalControlDHttp3KeepsDeviceAndRejectsUnsafeAuthority() {
+        assertEquals("h3://dns.controld.com/abc12345/living-tv", ControlDProfiles.primary("abc12345-living-tv", DnsType.DOH3))
+        for (url in listOf("h3://dns.controld.com.evil.test/id", "h3://user@dns.controld.com/id", "h3://dns.controld.com:853/id", "h3://dns.controld.com/id?token=x"))
+            assertNull(url, ControlDProfiles.resolverId(url))
     }
     @Test fun rejectsWrongHostsAndAmbiguousInputs() {
         for (input in listOf("", "bad id", "-abc", "a".repeat(64),
@@ -68,7 +73,7 @@ class ProviderProfilesTest {
         }
     }
     @Test fun personalProfilesSurviveExportImportValidation() {
-        for (type in listOf(DnsType.DOH, DnsType.DOT, DnsType.DOQ) + if (BuildConfig.PDM_ADVANCED) listOf(DnsType.UNBOUND) else emptyList()) {
+        for (type in listOf(DnsType.DOH, DnsType.DOH3, DnsType.DOT, DnsType.DOQ) + if (BuildConfig.PDM_ADVANCED) listOf(DnsType.UNBOUND) else emptyList()) {
             val profile = DnsProfile(id = 50001, providerName = "ControlD", name = "My TV",
                 type = type, primary = ControlDProfiles.primary("abc12345", type), isCustom = true)
             assertTrue(ProfileValidation.isUsable(profile))
@@ -82,7 +87,7 @@ class ProviderProfilesTest {
     @Test fun xdpIncludesOptionalAdblockResolvers() {
         val all = DnsProfile.getDefaultPresets()
         assertEquals(all.size, all.map { it.id }.distinct().size)
-        val xdp = all.filter { it.providerName == "xdp.es" }
+        val xdp = all.filter { it.providerName == "xdp.es" && it.type != DnsType.DOH3 }
         assertEquals(if (BuildConfig.PDM_ADVANCED) 10 else 8, xdp.size)
         assertEquals(if (BuildConfig.PDM_ADVANCED) 5 else 4, xdp.count { it.isAdblock })
         assertTrue(xdp.all(ProfileValidation::isUsable))

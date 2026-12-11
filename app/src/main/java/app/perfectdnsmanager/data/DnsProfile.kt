@@ -466,8 +466,10 @@ data class DnsProfile(
             ).plus(EuropeanDnsPresets.profiles).sortedBy { ProfileCatalog.providerOrder.indexOf(it.providerName).let { rank -> if (rank < 0) Int.MAX_VALUE else rank } }
         }
 
+        private val presetsWithDoh3 by lazy { cachedDefaultPresets + Doh3Presets.from(cachedDefaultPresets) }
+
         private val presetsWithUnbound by lazy {
-            cachedDefaultPresets + cachedDefaultPresets.filter {
+            presetsWithDoh3 + cachedDefaultPresets.filter {
                 // Family rewrites the DS answer for "com" (verified 2026-12-02),
                 // breaking Unbound's DNSSEC chain even for ordinary domains.
                 // Keep its regular DoH/DoT profiles; never weaken DNSSEC validation.
@@ -482,6 +484,6 @@ data class DnsProfile(
                 providerName = "Unbound", name = "Recursive", type = DnsType.UNBOUND,
                 primary = UnboundMode.RECURSIVE_ENDPOINT, descResId = R.string.unbound_recursive_description)
         }
-        fun getDefaultPresets(): List<DnsProfile> = if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED) allPresets else cachedDefaultPresets
+        fun getDefaultPresets(): List<DnsProfile> = if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED) allPresets else presetsWithDoh3
     }
 }

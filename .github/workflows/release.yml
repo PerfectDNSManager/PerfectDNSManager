@@ -35,7 +35,9 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: ${{ runner.os }}-common-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
-          restore-keys: ${{ runner.os }}-common-gradle-
+          restore-keys: |
+            ${{ runner.os }}-common-gradle-
+            ${{ runner.os }}-gradle-
       - name: Validate beta identity
         run: |
           test "$PDM_CHANNEL" = beta || test "$PDM_EDITION" = lite

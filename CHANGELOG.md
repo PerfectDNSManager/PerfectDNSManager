@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.19-beta.1 — 11 décembre 2026
+
+- Lite et Advanced sont désormais construits depuis une seule base de code. Les corrections, traductions, fournisseurs et dépendances sont communs ; chaque modification déclenche les contrôles des deux éditions.
+- Les APK et identifiants existants sont conservés, y compris la bêta installable par-dessus l’application classique. Unbound, ByeDPI et les données du préfiltre restent exclusivement dans l’APK Advanced ; Lite ignore leurs réglages importés.
+- DoH3 : catalogue étendu aux adresses vérifiées de Control D, NextDNS, AdGuard, DNS.SB, Google, Digitale Gesellschaft et xdp.es, en plus de Cloudflare. DoH reste le choix par défaut ; DoH3 et les profils Adblock restent activables séparément dans les paramètres.
+- Profils personnels : choix DoH3 dans les assistants NextDNS et Control D ; chemins et noms d’appareils Control D conservés. Les libellés de protocole NextDNS utilisent les traductions existantes.
+- Aucun profil DoH3 ajouté pour un fournisseur dont les essais n’ont pas abouti. UncensoredDNS annonce ce protocole, mais n’a pas pu être validé depuis le réseau de test.
+- Publication réservée au canal bêta. Version stable inchangée.
+
 ## 2.4.18-beta.1 — 11 décembre 2026
 
 - Gcore : le speedtest DoH/DoT utilise désormais les racines TLS complémentaires sur Android 5–7 ; correction absente des bêtas précédemment publiées. Vérification des noms de serveur conservée.

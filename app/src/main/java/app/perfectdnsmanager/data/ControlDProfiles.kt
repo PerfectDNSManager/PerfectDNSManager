@@ -34,7 +34,7 @@ object ControlDProfiles {
             val scheme = uri.scheme?.lowercase()
             val host = uri.host?.lowercase() ?: ""
             if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) null
-            else if (scheme == "https" && host == "dns.controld.com" && uri.port in listOf(-1, 443)) {
+            else if (scheme in listOf("https", "h3") && host == "dns.controld.com" && uri.port in listOf(-1, 443)) {
                 val parts = uri.rawPath.removePrefix("/").removeSuffix("/").split('/')
                 when (parts.size) {
                     1 -> token(parts[0], null)
@@ -55,7 +55,8 @@ object ControlDProfiles {
             DnsType.UNBOUND -> "unbound://$id.dns.controld.com"
             DnsType.DOT -> "$id.dns.controld.com"
             DnsType.DOQ -> "quic://$id.dns.controld.com:853"
-            DnsType.DOH3, DnsType.DEFAULT -> throw IllegalArgumentException("Personal resolvers require a secure endpoint")
+            DnsType.DOH3 -> "h3://dns.controld.com/" + id.replaceFirst('-', '/')
+            DnsType.DEFAULT -> throw IllegalArgumentException("Personal resolvers require a secure endpoint")
         }
     }
 }

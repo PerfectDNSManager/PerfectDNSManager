@@ -14,6 +14,19 @@ class DoH3ProfilesTest {
             "h3://user:password@dns.example.com/", "h3://dns.example.com/#fragment", "h3://dns.example.com:0/", "h3://dns.example.com:65536/"))
             assertFalse(url, ProfileValidation.isValidPrimary(DnsType.DOH3, url))
     }
+    @Test fun onlyVerifiedProvidersReceiveHttp3AndKeepFilteringPolicy() {
+        val all = DnsProfile.getDefaultPresets()
+        val h3 = all.filter { it.type == DnsType.DOH3 }
+        assertEquals(setOf("Cloudflare", "ControlD", "NextDNS", "AdGuard", "dns.sb", "Google", "Digitale Gesellschaft", "xdp.es"), h3.map { it.providerName }.toSet())
+        assertEquals(26, h3.size)
+        for (profile in h3.filter { it.id != 2210L }) {
+            val source = all.single { it.id == profile.id - 200000L }
+            assertEquals(source.isAdblock, profile.isAdblock)
+            assertEquals(source.name, profile.name)
+            assertEquals(source.primary.replaceFirst("https://", "h3://"), profile.primary)
+        }
+        assertFalse(app.perfectdnsmanager.data.ProfileCatalog.visible(h3, false, true).any { it.isAdblock })
+    }
     @Test fun defaultHttp3ProfilesHaveValidUniqueIdentities() {
         val profiles = DnsProfile.getDefaultPresets()
         assertEquals(profiles.size, profiles.map { it.id }.distinct().size)
