@@ -26,6 +26,13 @@ class ProviderNavigationInstrumentedTest {
         try {
             ActivityScenario.launch<DnsSelectionActivity>(Intent(ctx, DnsSelectionActivity::class.java)).use { scenario ->
                 inst.waitForIdleSync()
+                var windowReady = false
+                val windowDeadline = android.os.SystemClock.elapsedRealtime() + 5000
+                while (!windowReady && android.os.SystemClock.elapsedRealtime() < windowDeadline) {
+                    scenario.onActivity { windowReady = it.hasWindowFocus() }
+                    if (!windowReady) android.os.SystemClock.sleep(50)
+                }
+                assertTrue("Window must receive DPAD events before the first key", windowReady)
                 var count = 0
                 scenario.onActivity { a ->
                     val list = a.findViewById<RecyclerView>(R.id.rvDnsList)
@@ -35,6 +42,18 @@ class ProviderNavigationInstrumentedTest {
                 }
                 fun key(code: Int) { inst.sendKeyDownUpSync(code); inst.waitForIdleSync() }
                 fun checkFocus(position: Int, id: Int) {
+                    // RecyclerView can post the focus transfer to the next layout frame.
+                    // An idle message queue alone does not mean that frame has happened.
+                    val deadline = android.os.SystemClock.elapsedRealtime() + 3000
+                    var ready = false
+                    while (!ready && android.os.SystemClock.elapsedRealtime() < deadline) {
+                        scenario.onActivity { a ->
+                            val list = a.findViewById<RecyclerView>(R.id.rvDnsList)
+                            val focus = a.currentFocus
+                            ready = focus != null && focus.id == id && list.findContainingItemView(focus)?.let { list.getChildAdapterPosition(it) } == position
+                        }
+                        if (!ready) android.os.SystemClock.sleep(50)
+                    }
                     scenario.onActivity { a ->
                         val focus = a.currentFocus!!
                         assertEquals("row=$position", id, focus.id)

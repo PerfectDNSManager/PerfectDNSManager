@@ -48,6 +48,18 @@ class SystemDotMainInstrumentedTest {
                     while (android.provider.Settings.Global.getString(ctx.contentResolver,"private_dns_mode") != expected &&
                         android.os.SystemClock.elapsedRealtime() < until) android.os.SystemClock.sleep(50)
                     assertEquals(expected, android.provider.Settings.Global.getString(ctx.contentResolver,"private_dns_mode"))
+                    // The Settings write precedes the asynchronous UI completion.
+                    // Wait for the visible action before sending the next user click.
+                    var ready = false
+                    val uiDeadline = android.os.SystemClock.elapsedRealtime() + 5000
+                    while (!ready && android.os.SystemClock.elapsedRealtime() < uiDeadline) {
+                        scenario.onActivity { activity ->
+                            ready = activity.findViewById<TextView>(R.id.tvActivationStatus).text ==
+                                activity.getString(if (expected == "off") R.string.activate else R.string.deactivate)
+                        }
+                        if (!ready) android.os.SystemClock.sleep(50)
+                    }
+                    assertTrue("Activation UI must reflect $expected", ready)
                     inst.waitForIdleSync()
                 }
                 awaitMode("off")

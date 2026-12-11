@@ -29,6 +29,7 @@ public class SmokeRunner extends Instrumentation {
             check(page==Long.parseLong(args.getString("expectedPageSize")),"Page size: "+page);
             pass("actual page size "+page);
             if("speedtest".equals(args.getString("mode"))) { speedtest(); result.putString("stream",output.toString()+"ALL PASSED\n");finish(-1,result);return; }
+            if("forms".equals(args.getString("mode"))) { personalForms(); result.putString("stream",output.toString()+"ALL PASSED\n");finish(-1,result);return; }
             if("tls".equals(args.getString("mode"))) { tls(); result.putString("stream",output.toString()+"ALL PASSED\n");finish(-1,result);return; }
             if(!"network".equals(args.getString("mode"))) { argon(); pairing(); profiles(); screens(); }
             if("true".equals(args.getString("antiDpiChecks"))) antiDpi();
@@ -77,6 +78,50 @@ public class SmokeRunner extends Instrumentation {
         try(javax.net.ssl.SSLSocket socket=(javax.net.ssl.SSLSocket)factory.createSocket("one.one.one.one",443)) {
             socket.setSoTimeout(15000);socket.startHandshake();pass("TLS handshake: "+socket.getSession().getProtocol());
         }
+    }
+    private boolean hasNode(android.view.accessibility.AccessibilityNodeInfo node, String text, String className) {
+        if(node==null) return false;
+        if((text==null || (node.getText()!=null && node.getText().toString().contains(text))) &&
+                (className==null || className.contentEquals(node.getClassName()))) return true;
+        for(int i=0;i<node.getChildCount();i++) if(hasNode(node.getChild(i),text,className)) return true;
+        return false;
+    }
+    private boolean scrollForward(android.view.accessibility.AccessibilityNodeInfo node) {
+        if(node==null) return false;
+        if(node.isScrollable() && node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) return true;
+        for(int i=0;i<node.getChildCount();i++) if(scrollForward(node.getChild(i))) return true;
+        return false;
+    }
+    private void personalForms() throws Exception {
+        Context context=getTargetContext();
+        boolean advanced="advanced".equals(context.getPackageManager().getApplicationInfo(context.getPackageName(), android.content.pm.PackageManager.GET_META_DATA).metaData.getString("app.perfectdnsmanager.EDITION"));
+        for(boolean enabled:new boolean[]{false,true}) for(String provider:new String[]{"NextDNS","ControlD"}) {
+            context.getSharedPreferences("prefs",0).edit().putBoolean("show_doh3_dns",enabled)
+                .putBoolean("show_unbound_dns",true).putBoolean("advanced_features_enabled",true).commit();
+            android.app.Activity activity=startActivitySync(new Intent().setClassName(context,"app.perfectdnsmanager.DnsProviderDetailActivity")
+                .putExtra("PROVIDER_NAME",provider).putExtra("PROFILES_JSON","[]").putExtra("IS_NEXTDNS",provider.equals("NextDNS"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            try {
+                android.view.View button=activity.findViewById(context.getResources().getIdentifier("btnAddProfile","id",context.getPackageName()));
+                runOnMainSync(button::performClick);SystemClock.sleep(800);
+                android.view.accessibility.AccessibilityNodeInfo root=getUiAutomation().getRootInActiveWindow();
+                long dialogDeadline=SystemClock.elapsedRealtime()+5000;
+                while(!hasNode(root,null,"android.widget.ScrollView") && SystemClock.elapsedRealtime()<dialogDeadline) {
+                    SystemClock.sleep(50);root=getUiAutomation().getRootInActiveWindow();
+                }
+                check(hasNode(root,null,"android.widget.ScrollView"),provider+" scrollable form");
+                boolean h3=false,unbound=false;
+                for(int step=0;step<6;step++) {
+                    h3|=hasNode(root,"DoH3",null);unbound|=hasNode(root,"Unbound",null);
+                    if(!scrollForward(root)) break;
+                    SystemClock.sleep(300);root=getUiAutomation().getRootInActiveWindow();
+                }
+                check(h3==enabled,provider+" HTTP/3 visibility "+enabled);
+                if(!advanced) check(!unbound,"No Unbound in Lite form");
+                sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            } finally {runOnMainSync(activity::finish);}
+        }
+        pass("NextDNS/Control D forms: HTTP/3 opt-in, scrolling, Lite capability boundary");
     }
     private void screens() throws Exception {
         boolean advanced="advanced".equals(getTargetContext().getPackageManager().getApplicationInfo(getTargetContext().getPackageName(), android.content.pm.PackageManager.GET_META_DATA).metaData.getString("app.perfectdnsmanager.EDITION"));
