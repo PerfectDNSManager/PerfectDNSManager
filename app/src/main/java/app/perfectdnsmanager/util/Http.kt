@@ -21,6 +21,7 @@ object Http {
 
     private val base: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            .sslSocketFactory(DnsTls.socketFactory, DnsTls.trustManager)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)
@@ -62,8 +63,6 @@ object Http {
         .retryOnConnectionFailure(false)
         .build()
 
-    /** Le client de base, pour les usages sans exigence particulière. */
-    fun shared(): OkHttpClient = base
     /** Bounded text for small remote metadata, never APKs or speed-test payloads. */
     fun readText(body: okhttp3.ResponseBody?, maxBytes: Int = 1024 * 1024): String {
         if (body == null) return ""

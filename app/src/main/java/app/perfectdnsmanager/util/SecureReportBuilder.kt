@@ -140,9 +140,9 @@ class SecureReportBuilder(context: Context, private val snapshot: Snapshot) : Co
                         if (snapshot.lastLeakIspResult != null) {
                             val ispIps = snapshot.lastLeakIspResult!!.resolverIps.map { it.ip }.toSet()
                             val vpnIps = leak.resolverIps.map { it.ip }.toSet()
-                            if (ispIps.isNotEmpty() && vpnIps.isNotEmpty() && ispIps != vpnIps) {
+                            if (DnsLeakTester.hasResolverOverlap(ispIps, vpnIps) == false) {
                                 appendLine("> ${getString(R.string.report_no_leak)}")
-                            } else if (ispIps.isNotEmpty() && ispIps == vpnIps) {
+                            } else if (DnsLeakTester.hasResolverOverlap(ispIps, vpnIps) == true) {
                                 appendLine("> ${getString(R.string.report_leak_detected)}")
                             }
                             appendLine()

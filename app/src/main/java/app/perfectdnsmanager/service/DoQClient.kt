@@ -39,9 +39,9 @@ class DoQClient(private val vpnService: VpnService) {
     private val lifecycleLock = Any()
     @Volatile private var closed = false
     /** Watchdog : ferme un stream/conn bloqué en lecture (kwik n'a pas de read-timeout). */
-    private val watchdog = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
+    private val watchdog = java.util.concurrent.ScheduledThreadPoolExecutor(1, java.util.concurrent.ThreadFactory { r ->
         Thread(r, "DoQWatchdog").apply { isDaemon = true }
-    }
+    }).apply { removeOnCancelPolicy = true }
 
     /** Masque le label gauche du hostname (souvent l'ID de compte NextDNS/ControlD). */
     private fun redactHost(h: String): String {
@@ -56,7 +56,7 @@ class DoQClient(private val vpnService: VpnService) {
      * @return la réponse DNS brute (avec transaction ID restauré), ou null si erreur
      */
     fun query(dnsPayload: ByteArray, quicUrl: String): ByteArray? {
-        if (closed || dnsPayload.size < 12) return null
+        if (closed || dnsPayload.size !in 12..DnsMessages.MAX_BYTES) return null
         val uri = try { URI(app.perfectdnsmanager.util.ProfileValidation.normalizeEndpoint(quicUrl)) } catch (_: Exception) { return null }
         if (!app.perfectdnsmanager.util.ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOQ, quicUrl)) return null
         val host = uri.host ?: return null
@@ -141,6 +141,9 @@ class DoQClient(private val vpnService: VpnService) {
             var candidate: QuicClientConnection? = null
             return try {
                 val conn = QuicClientConnection.newBuilder()
+                    // P-256 is available on API 21; advertising X25519 can crash agent15 on a TLS retry.
+                    .supportedGroups(listOf(tech.kwik.agent15.TlsConstants.NamedGroup.secp256r1))
+                    .preferredGroups(listOf(tech.kwik.agent15.TlsConstants.NamedGroup.secp256r1))
                     .uri(URI("https://$host:$port")) // host = hostname (pas .host(ip))
                     .applicationProtocol("doq")
                     .connectTimeout(Duration.ofMillis(CONNECT_TIMEOUT_MS))

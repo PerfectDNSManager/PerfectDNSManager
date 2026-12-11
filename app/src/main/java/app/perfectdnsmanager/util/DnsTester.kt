@@ -43,6 +43,13 @@ object DnsTester {
      * @param client client HTTP à utiliser (réutiliser pour bénéficier du pool de connexions)
      * @return latence en millisecondes, ou null si erreur
      */
+    fun measureDoh3Latency(url: String, domain: String = "google.com"): Long? {
+        val started = System.nanoTime()
+        return app.perfectdnsmanager.service.DoH3Client().use { client ->
+            if (client.query(buildQuery(domain).array(), url) != null) (System.nanoTime() - started) / 1_000_000 else null
+        }
+    }
+
     fun measureDohLatency(url: String, domain: String = "google.com", client: OkHttpClient = dohClient): Long? {
         return try {
             val queryBuffer = buildQuery(domain)
@@ -105,6 +112,9 @@ object DnsTester {
             val wireMsgBytes = wireMsg.array()
 
             val conn = tech.kwik.core.QuicClientConnection.newBuilder()
+                    // P-256 is available on API 21; advertising X25519 can crash agent15 on a TLS retry.
+                    .supportedGroups(listOf(tech.kwik.agent15.TlsConstants.NamedGroup.secp256r1))
+                    .preferredGroups(listOf(tech.kwik.agent15.TlsConstants.NamedGroup.secp256r1))
                 .uri(java.net.URI("https://$host:$port"))
                 .applicationProtocol("doq")
                 .connectTimeout(java.time.Duration.ofMillis(5000))
@@ -152,7 +162,7 @@ object DnsTester {
             wireMsg.put(queryBytes)
             val wireMsgBytes = wireMsg.array()
 
-            val sslFactory = javax.net.ssl.SSLSocketFactory.getDefault() as javax.net.ssl.SSLSocketFactory
+            val sslFactory = DnsTls.socketFactory
             val start = System.currentTimeMillis()
             java.net.Socket().use { raw ->
             raw.connect(java.net.InetSocketAddress(hostname, 853), 5000)

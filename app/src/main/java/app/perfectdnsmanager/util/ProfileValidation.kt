@@ -43,6 +43,7 @@ object ProfileValidation {
     } catch (_: Exception) { false }
     fun isValidPrimary(type: DnsType, raw: String): Boolean = when (type) {
         DnsType.DOH -> validUrl(raw, "https")
+        DnsType.DOH3 -> validUrl(raw, "h3")
         DnsType.DOQ -> try {
             val normalized = normalizeEndpoint(raw)
             val uri = URI(normalized)

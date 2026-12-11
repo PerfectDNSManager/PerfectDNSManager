@@ -66,7 +66,7 @@ jobs:
         run: python3 tools/check_translations.py
 
       - name: Run unit tests
-        run: bash ./gradlew :app:testDebugUnitTest :app:lintDebug -PpdmChannel="$PDM_CHANNEL" --no-daemon
+        run: bash ./gradlew :http3:test :app:testDebugUnitTest :app:lintDebug -PpdmChannel="$PDM_CHANNEL" --no-daemon
 
       - name: Decode keystore
         env:

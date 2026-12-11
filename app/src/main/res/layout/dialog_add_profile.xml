@@ -86,6 +86,15 @@
                 android:background="@drawable/focusable_item_background"
                 android:padding="8dp"
                 android:focusable="true" />
+            <RadioButton
+                android:id="@+id/rbDoh3"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:text="@string/dns_type_doh3_label"
+                android:textColor="@color/pdm_text_primary"
+                android:background="@drawable/focusable_item_background"
+                android:padding="8dp"
+                android:focusable="true" />
 
             <RadioButton
                 android:id="@+id/rbStandard"

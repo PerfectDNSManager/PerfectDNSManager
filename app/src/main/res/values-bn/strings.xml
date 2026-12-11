@@ -42,8 +42,6 @@
     <string name="disable_ipv6_label">IPv6 নিষ্ক্রিয় করুন / শুধু IPv4 ব্যবহার করুন</string>
 
     <!-- Beta updates -->
-    <string name="beta_updates_label">বিটা আপডেট গ্রহণ করুন</string>
-    <string name="beta_updates_description">স্বয়ংক্রিয় আপডেট চেকে বিটা সংস্করণগুলি অন্তর্ভুক্ত করুন</string>
 
     <!-- Auto-start / Auto-reconnect -->
     <string name="auto_reconnect_label">ডিভাইস চালু হলে DNS সক্রিয় করুন</string>
@@ -560,9 +558,6 @@
     <string name="dns_desc_fdn_restricted">শুধু FDN / FFDN নেটওয়ার্কের জন্য। অন্য নেটওয়ার্কে DoH বা DoT ব্যবহার করুন।</string>
     <string name="auto_reconnect_system_dot">ব্যক্তিগত DNS: %1$s। পুনরায় চালু করার পরও Android এই DNS রাখে।</string>
     <string name="system_dot_managed">Android স্বয়ংক্রিয়ভাবে DoT পরিচালনা করে</string>
-    <string name="return_stable_title">স্থিতিশীল সংস্করণে ফিরুন</string>
-    <string name="return_stable_explanation">বিটা আপডেট বন্ধ করলে কেবল ভবিষ্যতের আপডেট বদলায়, ইনস্টল করা সংস্করণ নয়। স্থিতিশীল সংস্করণ পুরোনো হলে Android বিটা সরাতে বলে। আগে কনফিগারেশন এক্সপোর্ট করে লিংক এবং পাসওয়ার্ড দুটিই PDM-এর বাইরে রাখুন। তারপর স্থিতিশীল APK ডাউনলোড করে Downloads-এ রাখুন।</string>
-    <string name="return_stable_saved">স্থিতিশীল APK সংরক্ষিত। এই সংস্করণ পুরোনো। কনফিগারেশন PDM-এর বাইরে রাখার পর Android সেটিংস থেকে PDM সরান, ফাইল ম্যানেজার দিয়ে সংরক্ষিত APK খুলুন এবং ব্যাকআপ ইম্পোর্ট করুন। আনইনস্টল করলে PDM-এর ডেটা মুছে যায়।</string>
     <string name="update_connecting">সার্ভারের সাথে সংযোগ হচ্ছে…</string>
     <string name="update_verifying">স্বাক্ষর যাচাই করা হচ্ছে…</string>
     <string name="update_opening_installer">Android ইনস্টলার খোলা হচ্ছে…</string>
@@ -594,4 +589,6 @@
     <string name="variant_lite_beta">Lite — বিটা</string>
     <string name="variant_advanced_stable">Advanced — স্থিতিশীল</string>
     <string name="variant_advanced_beta">Advanced — বিটা</string>
+    <string name="show_doh3_dns">DoH3 প্রোফাইল দেখান</string>
+    <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
 </resources>

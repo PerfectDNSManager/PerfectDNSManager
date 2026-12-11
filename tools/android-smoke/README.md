@@ -13,3 +13,5 @@ Default checks: actual page size; production Argon2 known vector; API 30+ native
 On API 21, use `-e allowConsentDialog true` and accept the normal Android VPN consent dialog on the owned AVD; the newer ACTIVATE_VPN appops command is unavailable there. The runner waits up to 60 seconds for consent.
 
 `-e mode tls` diagnoses the platform TLS trust chain without starting a VPN. The pristine API 21 emulator has an obsolete root store; see the audit CA-fixture record for the network-test setup. No trust override is implemented by the runner.
+
+`-e endpoint h3://cloudflare-dns.com/dns-query` exercises DoH3 in the optimized APK. `-e dnsOnly true` explicitly omits the separate system HTTPS check on obsolete Android trust stores; DNS A/AAAA and encrypted upstream validation remain required.

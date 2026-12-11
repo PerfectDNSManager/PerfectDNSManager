@@ -35,7 +35,6 @@ class AdbPairingManager(private val context: Context) {
     companion object {
         private const val TAG = "AdbPairingManager"
         private const val MDNS_TIMEOUT_MS = 30_000L  // 30s pour découvrir port
-        private const val ADB_CONNECT_TIMEOUT_MS = 10_000L
     }
 
     interface Callback {

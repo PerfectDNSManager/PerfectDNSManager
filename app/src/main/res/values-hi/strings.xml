@@ -42,8 +42,6 @@
     <string name="disable_ipv6_label">IPv6 निष्क्रिय करें / केवल IPv4 उपयोग करें</string>
 
     <!-- Beta updates -->
-    <string name="beta_updates_label">बीटा अपडेट प्राप्त करें</string>
-    <string name="beta_updates_description">स्वचालित अपडेट जाँच में बीटा संस्करण शामिल करें</string>
 
     <!-- Auto-start / Auto-reconnect -->
     <string name="auto_reconnect_label">बूट पर DNS सक्रिय करें</string>
@@ -560,9 +558,6 @@
     <string name="dns_desc_fdn_restricted">केवल FDN / FFDN नेटवर्क के लिए। अन्य नेटवर्क पर DoH या DoT का उपयोग करें।</string>
     <string name="auto_reconnect_system_dot">निजी DNS: %1$s। Android पुनः आरंभ होने के बाद भी यह DNS रखता है।</string>
     <string name="system_dot_managed">Android द्वारा DoT का स्वचालित प्रबंधन</string>
-    <string name="return_stable_title">स्थिर संस्करण पर वापस जाएँ</string>
-    <string name="return_stable_explanation">बीटा अपडेट बंद करने से केवल आगे के अपडेट बदलते हैं, इंस्टॉल किया संस्करण नहीं। स्थिर संस्करण पुराना होने पर Android बीटा हटाने को कहता है। पहले कॉन्फ़िगरेशन निर्यात करें और लिंक तथा पासवर्ड दोनों PDM से बाहर सहेजें। फिर स्थिर APK डाउनलोड करके Downloads में सहेजें।</string>
-    <string name="return_stable_saved">स्थिर APK सहेजा गया। यह संस्करण पुराना है। कॉन्फ़िगरेशन PDM से बाहर सहेजने के बाद Android सेटिंग से PDM हटाएँ, फ़ाइल प्रबंधक से सहेजा APK खोलें और बैकअप आयात करें। ऐप हटाने से PDM का डेटा मिट जाता है।</string>
     <string name="update_connecting">सर्वर से कनेक्ट हो रहा है…</string>
     <string name="update_verifying">हस्ताक्षर की जाँच हो रही है…</string>
     <string name="update_opening_installer">Android इंस्टॉलर खुल रहा है…</string>
@@ -594,4 +589,6 @@
     <string name="variant_lite_beta">Lite — बीटा</string>
     <string name="variant_advanced_stable">Advanced — स्थिर</string>
     <string name="variant_advanced_beta">Advanced — बीटा</string>
+    <string name="show_doh3_dns">DoH3 प्रोफ़ाइल दिखाएँ</string>
+    <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
 </resources>

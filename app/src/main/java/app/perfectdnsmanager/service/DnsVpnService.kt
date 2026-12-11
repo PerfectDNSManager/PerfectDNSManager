@@ -56,6 +56,7 @@ class DnsVpnService : VpnService() {
     private val tunOutLock = Any()
 
     private var doqClient: DoQClient? = null
+    private var doh3Client: DoH3Client? = null
     private val upstreamMap = ConcurrentHashMap<String, String>()
 
     /**
@@ -100,6 +101,7 @@ class DnsVpnService : VpnService() {
     /** OkHttpClient with protected sockets (bypass VPN) and custom DNS resolver */
     private val okHttpClient by lazy {
         OkHttpClient.Builder()
+            .sslSocketFactory(app.perfectdnsmanager.util.DnsTls.socketFactory, app.perfectdnsmanager.util.DnsTls.trustManager)
             .socketFactory(object : SocketFactory() {
                 override fun createSocket(): Socket = protectedSocket()
 
@@ -255,7 +257,8 @@ class DnsVpnService : VpnService() {
                 }
                 fun usable(v: String) = ProfileValidation.isIpv4(v) ||
                     ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOH, v) ||
-                    ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOQ, v)
+                    ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOQ, v) ||
+                    ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOH3, v)
                 require(usable(primary) && (secondary.isNullOrBlank() || usable(secondary)))
                 if (!PrivateDnsGuard.tryDisable(this)) {
                     postPrivateDnsLockedNotification()
@@ -369,6 +372,7 @@ class DnsVpnService : VpnService() {
                 return
             }
             doqClient = DoQClient(this)
+            doh3Client = if (dnsServer.startsWith("h3://", true) || dnsServerSecondary?.startsWith("h3://", true) == true) DoH3Client(this) else null
             tunOut = FileOutputStream(vpnInterface!!.fileDescriptor)
             // Pool borné : 16 requêtes upstream simultanées max, file de 512. Si
             // saturée (flood DNS extrême), DiscardOldestPolicy jette la requête la
@@ -496,6 +500,10 @@ class DnsVpnService : VpnService() {
             when {
                 // DoH/DoQ : la réponse est traitée dans la tâche même (closure sur `p`),
                 // plus besoin de la map `pending` → pas de collision d'ID possible.
+                real.startsWith("h3://", true) -> {
+                    val q = query; val client = doh3Client
+                    submitQuery { writeUpstreamResult(p, client?.query(q, real)) }
+                }
                 isDoH(real) -> {
                     val q = query
                     submitQuery { val resp = doH(q, real); writeUpstreamResult(p, resp) }
@@ -682,6 +690,8 @@ class DnsVpnService : VpnService() {
      * network's resolver (also works where public UDP/53 is blocked).
      * Protected public bootstrap remains a last resort for broken router DNS.
      */
+    internal fun resolveForEncryptedDns(host: String): List<InetAddress> = resolveHostBypass(host)
+
     private fun resolveHostBypass(host: String): List<InetAddress> {
         if (ProfileValidation.isIpv4(host)) return listOf(InetAddress.getByName(host))
         return app.perfectdnsmanager.util.BootstrapAddresses.resolve(
@@ -765,6 +775,7 @@ class DnsVpnService : VpnService() {
         if (instance === this) instance = null
         try { okHttpClient.dispatcher.cancelAll(); okHttpClient.connectionPool.evictAll() } catch (_: Exception) {}
         try { queryExecutor?.shutdownNow() } catch (_: Exception) {}; queryExecutor = null
+        try { doh3Client?.close() } catch (_: Exception) {}; doh3Client = null
         try { doqClient?.closeAll() } catch (_: Exception) {}; doqClient = null
         synchronized(tunOutLock) { try { tunOut?.close() } catch (_: Exception) {}; tunOut = null }
         try { vpnInterface?.close() } catch (_: Exception) {}; vpnInterface = null

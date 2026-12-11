@@ -44,7 +44,8 @@ data class DnsProfile(
         // Pas de suffixe sur les types DEFAULT (UDP cleartext) — la variante
         // est implicite par la liste UI.
         val suffix = when (type) {
-            DnsType.DOH -> "DoH"
+            DnsType.DOH3 -> "DoH3"
+        DnsType.DOH -> "DoH"
             DnsType.DOT -> "DoT"
             DnsType.DOQ -> "DoQ"
             else -> null
@@ -208,6 +209,18 @@ data class DnsProfile(
                 primary = "95.85.95.85", secondary = "2.56.220.2",
                 primaryV6 = "2a03:90c0:999d::1", secondaryV6 = "2a03:90c0:9992::1",
                 descResId = R.string.dns_desc_no_logs),
+
+            // https://blog.uncensoreddns.org/dns-servers/ and /blog/43-full-doq-and-doh3-support/
+            // DoH/DoT verified. DoQ/DoH3 presets deferred: QUIC fails from the test network.
+            // Cleartext port 53 has been retired.
+            DnsProfile(id = 2201, providerName = "UncensoredDNS", name = "Anycast", type = DnsType.DOH,
+                primary = "https://anycast.uncensoreddns.org/dns-query", descResId = R.string.dns_desc_no_logs),
+            DnsProfile(id = 2202, providerName = "UncensoredDNS", name = "Anycast", type = DnsType.DOT,
+                primary = "anycast.uncensoreddns.org", descResId = R.string.dns_desc_no_logs),
+
+
+            DnsProfile(id = 2210, providerName = "Cloudflare", name = "Standard", type = DnsType.DOH3,
+                primary = "h3://cloudflare-dns.com/dns-query", descResId = R.string.dns_desc_no_logs),
 
             // Swiss public encrypted resolver. No plaintext port 53 service.
             // Official configuration: https://www.digitale-gesellschaft.ch/dns/

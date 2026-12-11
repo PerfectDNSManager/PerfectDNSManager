@@ -42,8 +42,6 @@
     <string name="disable_ipv6_label">Disattiva IPv6 / Forza IPv4</string>
 
     <!-- Beta updates -->
-    <string name="beta_updates_label">Ricevi aggiornamenti beta</string>
-    <string name="beta_updates_description">Includi le versioni beta nel controllo automatico degli aggiornamenti</string>
 
     <!-- Auto-start / Auto-reconnect -->
     <string name="auto_reconnect_label">Attiva DNS all’avvio</string>
@@ -564,9 +562,6 @@
     <string name="dns_desc_fdn_restricted">Riservato alle reti FDN / FFDN. Altrove usa DoH o DoT.</string>
     <string name="auto_reconnect_system_dot">DNS privato: %1$s. Android conserva questo DNS dopo il riavvio.</string>
     <string name="system_dot_managed">DoT gestito automaticamente da Android</string>
-    <string name="return_stable_title">Torna alla versione stabile</string>
-    <string name="return_stable_explanation">Disattivare gli aggiornamenti beta riguarda solo gli aggiornamenti futuri. Non cambia la versione installata. Se la stabile è precedente, Android richiede di disinstallare la beta. Esporta la configurazione e conserva link E password fuori da PDM. Poi scarica la APK stabile e salvala in Download.</string>
-    <string name="return_stable_saved">APK stabile salvata. Questa versione è precedente. Dopo aver salvato la configurazione fuori da PDM, disinstalla PDM dalle impostazioni Android, apri la APK salvata con il gestore file e importa il backup. La disinstallazione elimina i dati di PDM.</string>
     <string name="update_connecting">Connessione al server…</string>
     <string name="update_verifying">Verifica della firma…</string>
     <string name="update_opening_installer">Apertura del programma di installazione Android…</string>
@@ -598,4 +593,6 @@
     <string name="variant_lite_beta">Lite — beta</string>
     <string name="variant_advanced_stable">Advanced — stabile</string>
     <string name="variant_advanced_beta">Advanced — beta</string>
+    <string name="show_doh3_dns">Mostra profili DoH3</string>
+    <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
 </resources>

@@ -11,7 +11,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.security.SecureRandom
-import java.util.concurrent.TimeUnit
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
@@ -52,11 +51,6 @@ class EncryptedSharer {
         /** Plafond d'un blob téléchargé (le worker limite déjà l'upload à 20 Mo). */
         private const val MAX_BLOB_BYTES = 20 * 1024 * 1024
 
-        // Le worker alloue des slugs de 6 caractères (allocateSlug(6)) : à 4,
-        // l'espace (36^4 ≈ 1,7 M) était énumérable. On accepte 4-16 en LECTURE
-        // pour que les anciens liens (4 et 8 chars) continuent de résoudre.
-        private val SLUG_RE = Regex("^[a-z0-9]{4,16}$")
-
         data class UploadResult(
             val shortCode: String,
             val password: String,
@@ -85,7 +79,7 @@ class EncryptedSharer {
 
             // Client dérivé du pool partagé (cf. Http) : plus de dispatcher ni de
             // pool de connexions dédiés à fermer à la main.
-            val client = Http.withTimeouts(connectSec = 15, readSec = 15, writeSec = 30)
+            val client = Http.withTimeouts(connectSec = 15, readSec = 15, writeSec = 30).newBuilder().followRedirects(false).build()
 
             // Token éphémère — pas de clé statique extractible de l'APK.
             // Le worker rate-limite /api/challenge, donc un attaquant ne peut
@@ -110,9 +104,7 @@ class EncryptedSharer {
 
             val json = JSONObject(body)
             val slug = json.optString("slug", "")
-            val shortUrl = json.optString("short_url", "")
-            val rawUrl = json.optString("raw_url", "")
-            if (slug.isBlank() || shortUrl.isBlank()) throw Exception("Upload response invalid")
+            val (shortUrl, rawUrl) = ShareLinks.uploadUrls(slug, PDM_BASE_URL)
 
             return UploadResult(
                 shortCode = slug,
@@ -127,7 +119,7 @@ class EncryptedSharer {
                 ?: throw IllegalArgumentException(context.getString(R.string.es_err_invalid_code_fmt, ""))
             val slug = link.slug
             require(password.isNotBlank() && password.length <= 128) { "Invalid password" }
-            val client = Http.withTimeouts(connectSec = 15, readSec = 15)
+            val client = Http.withTimeouts(connectSec = 15, readSec = 15).newBuilder().followRedirects(false).build()
             val sourceBase = link.origin ?: PDM_BASE_URL
             // Un code court seul ne dit pas sur quel backend il a été créé : la bêta
             // stocke ses partages à part (beta.perfectdnsmanager.app). On essaie le

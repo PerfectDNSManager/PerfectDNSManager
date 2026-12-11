@@ -139,6 +139,7 @@ android.applicationVariants.all {
 }
 
 dependencies {
+    implementation(project(":http3"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat.appcompat)
     implementation(libs.androidx.recyclerview.recyclerview)

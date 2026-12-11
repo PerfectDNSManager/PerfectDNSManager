@@ -1,0 +1,15 @@
+Flupke 0.9.6 Android client sources
+https://github.com/ptrd/flupke
+Commit 9a74814208d48a11067e9fd542a402bbaff7a51a
+LGPL-3.0-or-later; full licenses beside this file.
+Android adaptation follows upstream android/build.gradle: java.net.http imports use the provided compatibility API.
+Local fix: HttpRequest.headers() returns the headers supplied to its builder.
+Server, samples and WebTransport sources are excluded.
+Local fix: preserve percent-encoded request path/query in HTTP/3 pseudo-headers.
+Android API 21 compatibility: CompletableFuture/CompletionStage use the android-retrofuture 1.7.4 backport (java9.util.concurrent).
+Android API 21 compatibility: readNBytes uses readFully/bounded byte reads; URI paths use isEmpty, structured-field whitespace uses trim.
+
+QPACK 2.1 sources from https://repo.maven.apache.org/maven2/tech/kwik/qpack/2.1/qpack-2.1-sources.jar
+Archive SHA-256: dc13f3638afe2d8d410be1e5a4ab7a0f356b33032aa47e977e3c9d955960ba0d
+LGPL-3.0-or-later, same author/licenses. Local changes: readFully for API 21; checked 62-bit integer arithmetic; 16 KiB strings/decoded field section limits before allocation.
+Resources use absolute classpath paths so R8 class renaming cannot break the QPACK tables/version lookup.

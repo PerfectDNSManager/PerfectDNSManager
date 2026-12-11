@@ -52,7 +52,7 @@ object DnsWire {
             val bytes = label.toByteArray(Charsets.ISO_8859_1)
             require(bytes.size <= MAX_LABEL) { "label > $MAX_LABEL octets" }
             total += bytes.size + 1
-            require(total <= MAX_NAME) { "nom > $MAX_NAME octets" }
+            require(total <= MAX_NAME + 1) { "nom > $MAX_NAME octets" }
             out.write(bytes.size)
             out.write(bytes)
         }

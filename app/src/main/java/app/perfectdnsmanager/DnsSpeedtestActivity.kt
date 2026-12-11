@@ -216,6 +216,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
 
                     val latency = try {
                         when (profile.type) {
+                            DnsType.DOH3 -> DnsTester.measureDoh3Latency(profile.primary)
                             DnsType.DOH -> {
                                 DnsTester.measureDohLatency(profile.primary, client = sharedClient)
                                 DnsTester.measureDohLatency(profile.primary, client = sharedClient)
@@ -449,6 +450,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
 
                     val typeColor = when (r.type) {
                         "DoH" -> DnsColors.colorForType(DnsType.DOH)
+                        "DoH3" -> DnsColors.colorForType(DnsType.DOH3)
                         "DoQ" -> DnsColors.colorForType(DnsType.DOQ)
                         "DoT" -> DnsColors.colorForType(DnsType.DOT)
                         else -> DnsColors.colorForType(DnsType.DEFAULT)
@@ -568,7 +570,8 @@ class DnsSpeedtestActivity : AppCompatActivity() {
 
     private fun protocolColorForLabel(typeLabel: String): Int = when (typeLabel) {
         "DoH" -> DnsColors.colorForType(DnsType.DOH)
-        "DoQ" -> DnsColors.colorForType(DnsType.DOQ)
+        "DoH3" -> DnsColors.colorForType(DnsType.DOH3)
+                        "DoQ" -> DnsColors.colorForType(DnsType.DOQ)
         "DoT" -> DnsColors.colorForType(DnsType.DOT)
         else -> DnsColors.colorForType(DnsType.DEFAULT)
     }

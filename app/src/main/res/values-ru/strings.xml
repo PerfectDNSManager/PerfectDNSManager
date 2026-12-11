@@ -42,8 +42,6 @@
     <string name="disable_ipv6_label">Отключить IPv6 / Принудительно IPv4</string>
 
     <!-- Beta updates -->
-    <string name="beta_updates_label">Получать бета-обновления</string>
-    <string name="beta_updates_description">Включить бета-версии в автоматическую проверку обновлений</string>
 
     <!-- Auto-start / Auto-reconnect -->
     <string name="auto_reconnect_label">Включать DNS при запуске</string>
@@ -564,9 +562,6 @@
     <string name="dns_desc_fdn_restricted">Только для сетей FDN / FFDN. В других сетях используйте DoH или DoT.</string>
     <string name="auto_reconnect_system_dot">Частный DNS: %1$s. Android сохраняет этот DNS после перезапуска.</string>
     <string name="system_dot_managed">Android автоматически управляет DoT</string>
-    <string name="return_stable_title">Вернуться к стабильной версии</string>
-    <string name="return_stable_explanation">Отключение бета-обновлений влияет только на будущие обновления. Установленная версия не меняется. Если стабильная версия старее, Android требует удалить бета-версию. Экспортируйте настройки и сохраните ссылку И пароль вне PDM. Затем загрузите стабильный APK в папку загрузок.</string>
-    <string name="return_stable_saved">Стабильный APK сохранён. Эта версия старее. Сохраните настройки вне PDM, удалите PDM через настройки Android, откройте сохранённый APK в файловом менеджере и импортируйте копию. Удаление приложения стирает данные PDM.</string>
     <string name="update_connecting">Подключение к серверу…</string>
     <string name="update_verifying">Проверка подписи…</string>
     <string name="update_opening_installer">Открытие установщика Android…</string>
@@ -598,4 +593,6 @@
     <string name="variant_lite_beta">Lite — бета</string>
     <string name="variant_advanced_stable">Advanced — стабильная</string>
     <string name="variant_advanced_beta">Advanced — бета</string>
+    <string name="show_doh3_dns">Показывать профили DoH3</string>
+    <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
 </resources>

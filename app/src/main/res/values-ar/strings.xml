@@ -42,8 +42,6 @@
     <string name="disable_ipv6_label">تعطيل IPv6 / فرض IPv4</string>
 
     <!-- Beta updates -->
-    <string name="beta_updates_label">تلقّي تحديثات البيتا</string>
-    <string name="beta_updates_description">تضمين إصدارات البيتا في الفحص التلقائي للتحديثات</string>
 
     <!-- Auto-start / Auto-reconnect -->
     <string name="auto_reconnect_label">تفعيل DNS عند الإقلاع</string>
@@ -568,9 +566,6 @@
     <string name="dns_desc_fdn_restricted">مخصص لشبكات FDN / FFDN. خارجها، استخدم DoH أو DoT.</string>
     <string name="auto_reconnect_system_dot">DNS الخاص: %1$s. يحتفظ Android بهذا DNS بعد إعادة التشغيل.</string>
     <string name="system_dot_managed">يدير Android خدمة DoT تلقائيًا</string>
-    <string name="return_stable_title">العودة إلى الإصدار المستقر</string>
-    <string name="return_stable_explanation">إيقاف تحديثات بيتا يؤثر فقط على التحديثات القادمة ولا يغير الإصدار المثبت. إذا كان المستقر أقدم، يتطلب Android إزالة بيتا. صدّر الإعدادات واحتفظ بالرابط وكلمة المرور خارج PDM قبل الإزالة. ثم نزّل APK المستقر واحفظه في التنزيلات.</string>
-    <string name="return_stable_saved">تم حفظ APK المستقر. هذا الإصدار أقدم. بعد حفظ الإعدادات خارج PDM، أزل PDM من إعدادات Android وافتح APK المحفوظ بمدير الملفات ثم استورد النسخة الاحتياطية. الإزالة تمسح بيانات PDM.</string>
     <string name="update_connecting">جارٍ الاتصال بالخادم…</string>
     <string name="update_verifying">جارٍ التحقق من التوقيع…</string>
     <string name="update_opening_installer">جارٍ فتح مثبّت Android…</string>
@@ -602,4 +597,6 @@
     <string name="variant_lite_beta">Lite — تجريبي</string>
     <string name="variant_advanced_stable">Advanced — مستقر</string>
     <string name="variant_advanced_beta">Advanced — تجريبي</string>
+    <string name="show_doh3_dns">عرض ملفات DoH3</string>
+    <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
 </resources>
