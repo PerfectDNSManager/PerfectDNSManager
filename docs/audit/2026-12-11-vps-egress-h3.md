@@ -1,5 +1,9 @@
 # VPS egress validation — 2026-12-11
 
+## Follow-up
+
+[The deeper UncensoredDNS investigation](2026-12-11-uncensored-http3-diagnosis.md) later obtained intermittent successful HTTP/3 answers with another QUIC client. The negative results below are test observations, not proof that the provider lacks HTTP/3 support.
+
 ## Method
 
 A temporary WireGuard tunnel connects an isolated local Linux network namespace to a dedicated temporary container on the existing VPS. The AVD and its network simulator run inside this namespace. PDM retains its Android VPN slot. The ordinary workstation route and existing VPS services are unchanged.
