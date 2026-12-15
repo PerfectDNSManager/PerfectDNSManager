@@ -1,9 +1,6 @@
 package app.perfectdnsmanager.util
 
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
-import android.os.Build
 import android.util.Log
 import app.perfectdnsmanager.service.DnsVpnService
 import java.net.DatagramPacket
@@ -98,23 +95,8 @@ object UrlBlockingTester {
 
         // Try raw UDP DNS query first
         val udpResult = try {
-            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-
-            // Trouver le DNS opérateur via le réseau physique
-            val ispDnsServer: InetAddress = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                val physicalNetwork = cm.allNetworks.firstOrNull { network ->
-                    val caps = cm.getNetworkCapabilities(network)
-                    caps != null &&
-                        !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
-                        (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                         caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
-                         caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
-                }
-                val linkProps = physicalNetwork?.let { cm.getLinkProperties(it) }
-                linkProps?.dnsServers?.firstOrNull() ?: return unknown(context.getString(app.perfectdnsmanager.R.string.isp_dns_unavailable))
-            } else {
-                return unknown(context.getString(app.perfectdnsmanager.R.string.isp_dns_unavailable))
-            }
+            val ispDnsServer = context.physicalDnsServer()
+                ?: return unknown(context.getString(app.perfectdnsmanager.R.string.isp_dns_unavailable))
 
             // Créer un socket : protégé si VPN actif, normal sinon.
             // `use{}` ferme le socket MÊME sur SocketTimeoutException (cas très

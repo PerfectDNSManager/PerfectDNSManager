@@ -1,7 +1,4 @@
 import java.io.FileInputStream
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.Properties
 
 plugins {
@@ -31,7 +28,6 @@ val betaChannel = pdmChannel != "stable"
 val runtimeChannel = if (betaChannel) "beta" else "stable"
 val channelSuffix = if (betaChannel) vSuffix.takeIf { it.startsWith("beta") } ?: "beta.0" else ""
 val computedVersionName = "$vMajor.$vMinor.$vBuild" + if (channelSuffix.isEmpty()) "" else "-$channelSuffix"
-val buildTimestamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
 
 android {
     namespace = "app.perfectdnsmanager"
@@ -47,8 +43,6 @@ android {
         buildConfigField("String", "PDM_BASE_URL", "\"${if (betaChannel) "https://beta.perfectdnsmanager.app" else "https://perfectdnsmanager.app"}\"")
         manifestPlaceholders["pdmChannel"] = runtimeChannel
         buildConfigField("String", "PDM_CHANNEL", "\"$runtimeChannel\"")
-        buildConfigField("String", "BUILD_TIMESTAMP", "\"$buildTimestamp\"")
-        buildConfigField("String", "VERSION_DISPLAY", "\"v$computedVersionName (build $vBuild — $buildTimestamp)\"")
         buildConfigField("int", "BUILD_NUMBER", "$vBuild")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -141,10 +135,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
 
-    @Suppress("DEPRECATION")
-    kotlinOptions {
-        jvmTarget = "17"
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 

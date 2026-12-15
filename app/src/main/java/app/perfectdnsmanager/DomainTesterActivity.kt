@@ -77,7 +77,7 @@ class DomainTesterActivity : AppCompatActivity() {
             text = getString(R.string.back_arrow)
             setTextColor(pdmTextPrimary())
             setBackgroundResource(R.drawable.focusable_item_background)
-            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = resources.getDrawable(R.drawable.btn_focus_foreground, theme)
+            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.btn_focus_foreground)
             isFocusable = true
             textSize = 13f
             minWidth = 0
@@ -139,7 +139,7 @@ class DomainTesterActivity : AppCompatActivity() {
             text = getString(R.string.domain_tester_add)
             setTextColor(pdmAccent())
             setBackgroundResource(R.drawable.pdm_btn_primary)
-            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = resources.getDrawable(R.drawable.btn_focus_foreground, theme)
+            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.btn_focus_foreground)
             isFocusable = true
             textSize = 14f
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -165,7 +165,7 @@ class DomainTesterActivity : AppCompatActivity() {
             text = dnsButtonText()
             setTextColor(pdmAccentAlt())
             setBackgroundResource(R.drawable.focusable_item_background)
-            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = resources.getDrawable(R.drawable.btn_focus_foreground, theme)
+            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.btn_focus_foreground)
             isFocusable = true
             textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -187,7 +187,7 @@ class DomainTesterActivity : AppCompatActivity() {
             text = getString(R.string.domain_tester_run)
             setTextColor(pdmAccentAlt())
             setBackgroundResource(R.drawable.pdm_btn_info)
-            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = resources.getDrawable(R.drawable.btn_focus_foreground, theme)
+            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.btn_focus_foreground)
             isFocusable = true
             textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -295,7 +295,7 @@ class DomainTesterActivity : AppCompatActivity() {
             setTextColor(pdmTextPrimary())
             textSize = 15f
             buttonTintList = android.content.res.ColorStateList.valueOf(pdmAccentAlt())
-            background = resources.getDrawable(R.drawable.focusable_item_background, theme)
+            background = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.focusable_item_background)
             setPadding(16, 20, 16, 20)
             isFocusable = true
             isChecked = localSelected.size == allDnsOptions.size
@@ -321,7 +321,7 @@ class DomainTesterActivity : AppCompatActivity() {
                 setTextColor(pdmTextPrimary())
                 textSize = 15f
                 buttonTintList = android.content.res.ColorStateList.valueOf(pdmAccentAlt())
-                background = resources.getDrawable(R.drawable.focusable_item_background, theme)
+                background = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.focusable_item_background)
                 setPadding(16, 20, 16, 20)
                 isFocusable = true
                 isChecked = option in localSelected

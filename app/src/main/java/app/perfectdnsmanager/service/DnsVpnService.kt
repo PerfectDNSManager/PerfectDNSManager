@@ -300,31 +300,29 @@ class DnsVpnService : VpnService() {
             val disableIpv6 = getSharedPreferences("prefs", Context.MODE_PRIVATE)
                 .getBoolean("disable_ipv6", false)
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                builder.allowBypass()
-                try { builder.allowFamily(OsConstants.AF_INET) } catch (_: Exception) {}
-                // Without an IPv6 address/route Android blocks this family by default.
-                // Permit bypass when IPv6 blocking is OFF; the ::/0 route below captures it when ON.
-                if (!disableIpv6) builder.allowFamily(OsConstants.AF_INET6)
+            builder.allowBypass()
+            try { builder.allowFamily(OsConstants.AF_INET) } catch (_: Exception) {}
+            // Without an IPv6 address/route Android blocks this family by default.
+            // Permit bypass when IPv6 blocking is OFF; the ::/0 route below captures it when ON.
+            if (!disableIpv6) builder.allowFamily(OsConstants.AF_INET6)
 
-                // Split tunneling : exclure certaines apps du VPN
-                val excludedAppsJson = getSharedPreferences("prefs", Context.MODE_PRIVATE)
-                    .getString("excluded_apps_json", null)
-                if (!excludedAppsJson.isNullOrEmpty()) {
-                    try {
-                        val arr = org.json.JSONArray(excludedAppsJson)
-                        for (i in 0 until arr.length()) {
-                            val pkg = arr.getString(i)
-                            try {
-                                builder.addDisallowedApplication(pkg)
-                                Log.i(T, "Split tunnel: excluded $pkg")
-                            } catch (e: Exception) {
-                                Log.w(T, "Split tunnel: cannot exclude $pkg: ${e.message}")
-                            }
+            // Split tunneling : exclure certaines apps du VPN
+            val excludedAppsJson = getSharedPreferences("prefs", Context.MODE_PRIVATE)
+                .getString("excluded_apps_json", null)
+            if (!excludedAppsJson.isNullOrEmpty()) {
+                try {
+                    val arr = org.json.JSONArray(excludedAppsJson)
+                    for (i in 0 until arr.length()) {
+                        val pkg = arr.getString(i)
+                        try {
+                            builder.addDisallowedApplication(pkg)
+                            Log.i(T, "Split tunnel: excluded $pkg")
+                        } catch (e: Exception) {
+                            Log.w(T, "Split tunnel: cannot exclude $pkg: ${e.message}")
                         }
-                    } catch (e: Exception) {
-                        Log.w(T, "Split tunnel parse error: ${e.message}")
                     }
+                } catch (e: Exception) {
+                    Log.w(T, "Split tunnel parse error: ${e.message}")
                 }
             }
 

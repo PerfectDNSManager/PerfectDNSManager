@@ -491,8 +491,8 @@
     <string name="split_tunnel_search_min_chars">2 文字以上を入力…</string>
     <string name="split_tunnel_all_apps_label">すべてのアプリ</string>    <string name="primary_dns_invalid">プライマリ DNS が無効です。選択したプロトコルの形式を確認してください。</string>    <string name="update_signature_mismatch">エラー : APK の署名が一致しません。更新を中止しました。</string>    <string name="btn_stop">⏹ 停止</string>
     <string name="speedtest_stop">停止</string>
-    <string name="speedtest_fast_urls_loaded_fmt">%1$d 個のテスト URL を読み込みました。</string>
-    <string name="speedtest_providers_count_fmt">%1$d 個のプロバイダー</string>
+    <string name="speedtest_fast_urls_loaded_fmt">読み込んだテスト URL (%1$d)</string>
+    <string name="speedtest_providers_count_fmt">プロバイダー (%1$d)</string>
     <string name="speedtest_cancelled">>> キャンセル済み。</string>
     <string name="speedtest_finished">完了。</string>
     <string name="speedtest_partial_count_fmt">%1$d/%2$d テスト済み。</string>
@@ -608,4 +608,6 @@
     <string name="variant_advanced_beta">Advanced — ベータ版</string>
     <string name="show_doh3_dns">DoH3プロファイルを表示</string>
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
+    <string name="speedtest_fast_none">利用可能な Fast.com サーバーがありません。</string>
+    <string name="split_tunnel_missing_app">%1$s (未インストール)</string>
 </resources>

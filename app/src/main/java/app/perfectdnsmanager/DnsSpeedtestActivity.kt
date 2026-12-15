@@ -400,10 +400,10 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                 isFocusable = true
             }
 
-            val arrow = if (isExpanded) "\u25BC " else "\u25B6 "
+            val titleFormat = if (isExpanded) R.string.section_expanded else R.string.section_collapsed
             val headerText = TextView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                text = "$arrow$provider"
+                text = getString(titleFormat, provider)
                 setTextColor(COLOR_WHITE)
                 textSize = 12f
                 typeface = Typeface.MONOSPACE
@@ -416,7 +416,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 )
                 val latencyLabel = if (bestLatency != null) "${bestLatency}ms" else "---"
-                text = "($successCount/${providerResults.size}) $latencyLabel"
+                text = getString(R.string.provider_score, successCount, providerResults.size, latencyLabel)
                 setTextColor(bestColor)
                 textSize = 11f
                 typeface = Typeface.MONOSPACE
@@ -456,7 +456,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                         layoutParams = LinearLayout.LayoutParams(
                             0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
                         ).apply { marginEnd = dp8 }
-                        text = "${r.profileName} · ${r.type}"
+                        text = getString(R.string.profile_transport, r.profileName, r.type)
                         setTextColor(typeColor)
                         textSize = 11f
                         typeface = Typeface.MONOSPACE

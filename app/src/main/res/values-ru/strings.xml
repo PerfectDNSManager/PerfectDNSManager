@@ -491,8 +491,8 @@
     <string name="split_tunnel_search_min_chars">Введите минимум 2 символа…</string>
     <string name="split_tunnel_all_apps_label">Все приложения</string>    <string name="primary_dns_invalid">Неверный основной DNS. Проверьте формат для выбранного протокола.</string>    <string name="update_signature_mismatch">Ошибка: подпись APK не совпадает. Обновление отменено.</string>    <string name="btn_stop">⏹ Стоп</string>
     <string name="speedtest_stop">Стоп</string>
-    <string name="speedtest_fast_urls_loaded_fmt">Загружено тестовых URL: %1$d.</string>
-    <string name="speedtest_providers_count_fmt">%1$d провайдеров</string>
+    <string name="speedtest_fast_urls_loaded_fmt">Загружено тестовых URL (%1$d)</string>
+    <string name="speedtest_providers_count_fmt">Провайдеры (%1$d)</string>
     <string name="speedtest_cancelled">>> Отменено.</string>
     <string name="speedtest_finished">Готово.</string>
     <string name="speedtest_partial_count_fmt">Протестировано %1$d/%2$d.</string>
@@ -614,4 +614,6 @@
     <string name="variant_advanced_beta">Advanced — бета</string>
     <string name="show_doh3_dns">Показывать профили DoH3</string>
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
+    <string name="speedtest_fast_none">Нет доступных серверов Fast.com.</string>
+    <string name="split_tunnel_missing_app">%1$s (не установлено)</string>
 </resources>

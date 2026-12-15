@@ -479,8 +479,8 @@ class SettingsActivity : AppCompatActivity() {
         // Bouton 2 lignes : action en haut, "Version actuelle : X.Y.Z" en bas.
         // current_version_fmt est traduit dans toutes les locales (12) — pas
         // de hardcode FR.
-        btnCheck.text = "${getString(R.string.check_for_updates)}\n" +
-            getString(R.string.current_version_fmt, BuildConfig.VERSION_NAME)
+        btnCheck.text = getString(R.string.two_line_label, getString(R.string.check_for_updates),
+            getString(R.string.current_version_fmt, BuildConfig.VERSION_NAME))
         btnCheck.setOnClickListener {
             Toast.makeText(this, getString(R.string.checking_for_updates), Toast.LENGTH_SHORT).show()
             updateManager.checkForUpdateGitHub("PerfectDNSManager/PerfectDNSManager", BuildConfig.VERSION_NAME)
@@ -696,7 +696,7 @@ class SettingsActivity : AppCompatActivity() {
             val contentRef = arrayOfNulls<LinearLayout>(1)
 
             val header = TextView(this).apply {
-                text = "\u25B6 $title"
+                text = getString(R.string.section_collapsed, title)
                 setTextColor(pdmWarning()); textSize = 14f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setPadding(16, 16, 16, 16)
@@ -749,7 +749,7 @@ class SettingsActivity : AppCompatActivity() {
                     }
                 }
                 row.addView(cb)
-                val label = if (isInstalled) app.name else "${app.name} (non install\u00e9)"
+                val label = if (isInstalled) app.name else getString(R.string.split_tunnel_missing_app, app.name)
                 row.addView(TextView(this).apply {
                     text = label
                     setTextColor(if (isInstalled) pdmBorder() else pdmTextDisabled())
@@ -764,10 +764,10 @@ class SettingsActivity : AppCompatActivity() {
             header.setOnClickListener {
                 if (content.visibility == View.GONE) {
                     content.visibility = View.VISIBLE
-                    header.text = "\u25BC $title"
+                    header.text = getString(R.string.section_expanded, title)
                 } else {
                     content.visibility = View.GONE
-                    header.text = "\u25B6 $title"
+                    header.text = getString(R.string.section_collapsed, title)
                 }
             }
 
@@ -782,8 +782,9 @@ class SettingsActivity : AppCompatActivity() {
         rootLayout.addView(categoriesLayout)
 
         // ── Collapsible "All apps" section ──
+        val allAppsTitle = getString(R.string.all_apps_heading, getString(R.string.split_tunnel_all_apps_label))
         val allAppsHeader = TextView(this).apply {
-            text = "\u25B6 \uD83D\uDCF1 ${getString(R.string.split_tunnel_all_apps_label)}"
+            text = getString(R.string.section_collapsed, allAppsTitle)
             setTextColor(pdmWarning()); textSize = 14f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setPadding(16, 16, 16, 16)
@@ -873,13 +874,12 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         allAppsHeader.setOnClickListener {
-            val label = getString(R.string.split_tunnel_all_apps_label)
             if (allAppsContent.visibility == View.GONE) {
                 allAppsContent.visibility = View.VISIBLE
-                allAppsHeader.text = "\u25BC \uD83D\uDCF1 $label"
+                allAppsHeader.text = getString(R.string.section_expanded, allAppsTitle)
             } else {
                 allAppsContent.visibility = View.GONE
-                allAppsHeader.text = "\u25B6 \uD83D\uDCF1 $label"
+                allAppsHeader.text = getString(R.string.section_collapsed, allAppsTitle)
             }
         }
 

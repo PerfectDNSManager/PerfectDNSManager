@@ -1156,7 +1156,8 @@ open class MainActivity : AppCompatActivity() {
         if (selectedProfile != null) {
             val typeLabel = typeLabelFor(selectedProfile!!.type)
             val methodLabel = if (selectedProfile!!.type == DnsType.DOT) "ADB" else "VPN"
-            tvSelectDns.text = "${selectedProfile!!.providerName} - ${selectedProfile!!.displayName(this)} ($typeLabel / $methodLabel)"
+            tvSelectDns.text = getString(R.string.selected_dns_summary, selectedProfile!!.providerName,
+                selectedProfile!!.displayName(this), typeLabel, methodLabel)
             ivSelectedDnsIcon.setImageResource(DnsProfile.getProviderIcon(selectedProfile!!.providerName))
             ivSelectedDnsIcon.visibility = View.VISIBLE
         } else {
@@ -1211,7 +1212,7 @@ open class MainActivity : AppCompatActivity() {
             else -> "\uD83C\uDDEC\uD83C\uDDE7"
         }
         // Chevron ▾ signale que c'est un dropdown de langue (sinon le flag seul est ambigu)
-        btnLanguage.text = "$flag ▾"
+        btnLanguage.text = getString(R.string.language_menu, flag)
     }
 
     private fun checkVersionMigration() {

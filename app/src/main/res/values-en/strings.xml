@@ -506,8 +506,8 @@
     <string name="split_tunnel_search_min_chars">Type at least 2 characters…</string>
     <string name="split_tunnel_all_apps_label">All applications</string>    <string name="primary_dns_invalid">Invalid primary DNS. Check the format for the chosen protocol.</string>    <string name="update_signature_mismatch">Error: APK signature mismatch. Update aborted.</string>    <string name="btn_stop">⏹ Stop</string>
     <string name="speedtest_stop">Stop</string>
-    <string name="speedtest_fast_urls_loaded_fmt">%1$d test URL(s) loaded.</string>
-    <string name="speedtest_providers_count_fmt">%1$d providers</string>
+    <string name="speedtest_fast_urls_loaded_fmt">Test URLs loaded (%1$d)</string>
+    <string name="speedtest_providers_count_fmt">Providers (%1$d)</string>
     <string name="speedtest_cancelled">>> Cancelled.</string>
     <string name="speedtest_finished">Done.</string>
     <string name="speedtest_partial_count_fmt">%1$d/%2$d tested.</string>
@@ -625,4 +625,6 @@
     <string name="variant_advanced_beta">Advanced — beta</string>
     <string name="show_doh3_dns">Show DoH3 profiles</string>
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
+    <string name="speedtest_fast_none">No Fast.com servers available.</string>
+    <string name="split_tunnel_missing_app">%1$s (not installed)</string>
 </resources>

@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
     <!-- MainActivity -->
     <string name="dns_switcher">Perfect DNS Manager</string>
     <string name="add_new_profile">➕ NOUVEAU PROFIL</string>
@@ -506,8 +506,8 @@
     <string name="split_tunnel_search_min_chars">Tapez au moins 2 caractères…</string>
     <string name="split_tunnel_all_apps_label">Toutes les applications</string>    <string name="primary_dns_invalid">DNS principal invalide. Vérifiez le format selon le protocole choisi.</string>    <string name="update_signature_mismatch">Erreur : signature de l\'APK incompatible. Mise à jour annulée.</string>    <string name="btn_stop">⏹ Arrêter</string>
     <string name="speedtest_stop">Arrêter</string>
-    <string name="speedtest_fast_urls_loaded_fmt">%1$d URL(s) de test chargée(s).</string>
-    <string name="speedtest_providers_count_fmt">%1$d fournisseurs</string>
+    <string name="speedtest_fast_urls_loaded_fmt">URL de test chargées (%1$d)</string>
+    <string name="speedtest_providers_count_fmt">Fournisseurs (%1$d)</string>
     <string name="speedtest_cancelled">>> Annulé.</string>
     <string name="speedtest_finished">Terminé.</string>
     <string name="speedtest_partial_count_fmt">%1$d/%2$d testés.</string>
@@ -624,4 +624,6 @@
     <string name="variant_advanced_beta">Advanced — bêta</string>
     <string name="show_doh3_dns">Afficher les profils DoH3</string>
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
+    <string name="speedtest_fast_none">Aucun serveur Fast.com disponible.</string>
+    <string name="split_tunnel_missing_app">%1$s (non installée)</string>
 </resources>

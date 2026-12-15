@@ -307,7 +307,8 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         layout.addView(tvWarning)
 
         val tvId = TextView(this).apply {
-            text = "\n${getString(R.string.nextdns_profile_id_label)}"
+            setText(R.string.nextdns_profile_id_label)
+            setPadding(0, lineHeight, 0, 0)
             setTextColor(pdmTextSecondary())
             textSize = 13f
         }

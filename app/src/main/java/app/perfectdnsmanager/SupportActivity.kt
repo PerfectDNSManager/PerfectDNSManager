@@ -35,7 +35,7 @@ class SupportActivity : AppCompatActivity() {
             .appendQueryParameter("tv", if ((resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) "1" else "0")
             .appendQueryParameter("lang", (androidx.core.os.ConfigurationCompat.getLocales(resources.configuration)[0]?.language ?: "en")).build()
         findViewById<Button>(R.id.btnBack).apply { setOnClickListener { finish() }; requestFocus() }
-        findViewById<TextView>(R.id.supportPageUrl).text = base.host + "/support.html"
+        findViewById<TextView>(R.id.supportPageUrl).text = page.buildUpon().clearQuery().build().toString().removePrefix("https://")
         findViewById<ImageButton>(R.id.supportPageQr).apply {
             setImageResource(if (base.host == "beta.perfectdnsmanager.app") R.drawable.qr_support_beta else R.drawable.qr_support_stable)
             setOnClickListener { openBrowser(page) }

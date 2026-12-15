@@ -491,8 +491,8 @@
     <string name="split_tunnel_search_min_chars">اكتب حرفين على الأقل…</string>
     <string name="split_tunnel_all_apps_label">كل التطبيقات</string>    <string name="primary_dns_invalid">DNS الأساسي غير صالح. تحقق من التنسيق وفقاً للبروتوكول المختار.</string>    <string name="update_signature_mismatch">خطأ : توقيع APK غير متطابق. تم إلغاء التحديث.</string>    <string name="btn_stop">⏹ إيقاف</string>
     <string name="speedtest_stop">إيقاف</string>
-    <string name="speedtest_fast_urls_loaded_fmt">تم تحميل %1$d عنوان URL للاختبار.</string>
-    <string name="speedtest_providers_count_fmt">%1$d موفر</string>
+    <string name="speedtest_fast_urls_loaded_fmt">روابط الاختبار المحمّلة (%1$d)</string>
+    <string name="speedtest_providers_count_fmt">مزوّدو الخدمة (%1$d)</string>
     <string name="speedtest_cancelled">>> ملغى.</string>
     <string name="speedtest_finished">تم.</string>
     <string name="speedtest_partial_count_fmt">تم اختبار %1$d/%2$d.</string>
@@ -618,4 +618,6 @@
     <string name="variant_advanced_beta">Advanced — تجريبي</string>
     <string name="show_doh3_dns">عرض ملفات DoH3</string>
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
+    <string name="speedtest_fast_none">لا تتوفر خوادم Fast.com.</string>
+    <string name="split_tunnel_missing_app">%1$s (غير مثبّت)</string>
 </resources>

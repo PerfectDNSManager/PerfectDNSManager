@@ -41,7 +41,7 @@ class DnsRewriteAdapter(
 
         fun bind(rule: DnsRewriteRule) {
             tvFromDomain.text = rule.fromDomain
-            tvToDomain.text = "→ ${rule.toDomain}"
+            tvToDomain.text = itemView.context.getString(R.string.domain_destination, rule.toDomain)
             switchEnable.setOnCheckedChangeListener(null)
             switchEnable.isChecked = rule.isEnabled
 

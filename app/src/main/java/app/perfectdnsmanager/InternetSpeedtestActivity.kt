@@ -229,7 +229,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
             setTextColor(COLOR_WHITE)
             textSize = 13f
             setBackgroundResource(R.drawable.focusable_item_background)
-            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = resources.getDrawable(R.drawable.btn_focus_foreground, theme)
+            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.btn_focus_foreground)
             isFocusable = true
             minWidth = 0
             minHeight = 0
@@ -261,7 +261,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
             setTypeface(typeface, Typeface.BOLD)
             isFocusable = true
             background = chipBackground(dp(12), COLOR_CYAN, false)
-            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = resources.getDrawable(R.drawable.btn_focus_foreground, theme)
+            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.btn_focus_foreground)
             setPadding(dp(20), dp(12), dp(20), dp(12))
             layoutParams = lp(matchParent, wrapContent).apply { bottomMargin = dp(6) }
             gravity = Gravity.CENTER
@@ -324,8 +324,8 @@ class InternetSpeedtestActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = lp(matchParent, wrapContent).apply { bottomMargin = dp(8) }
         }
-        tvPing = metricBlock(pingRow, getString(R.string.speed_ping_label), "-- ms", COLOR_CYAN, dp(0))
-        tvJitter = metricBlock(pingRow, getString(R.string.speed_jitter_label), "-- ms", COLOR_CYAN, dp(0))
+        tvPing = metricBlock(pingRow, getString(R.string.speed_ping_label), getString(R.string.latency_placeholder), COLOR_CYAN, dp(0))
+        tvJitter = metricBlock(pingRow, getString(R.string.speed_jitter_label), getString(R.string.latency_placeholder), COLOR_CYAN, dp(0))
         resultsCard.addView(pingRow)
 
         // Download
@@ -340,7 +340,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
         }
         dlRow.addView(label("\u2B07 ${getString(R.string.speed_download_label)}", COLOR_GREEN, 13f, dp(0)))
         tvDownload = TextView(this).apply {
-            text = "-- Mbps"; setTextColor(COLOR_WHITE); textSize = 20f
+            text = getString(R.string.rate_placeholder); setTextColor(COLOR_WHITE); textSize = 20f
             setTypeface(typeface, Typeface.BOLD); gravity = Gravity.END
         }
         dlRow.addView(tvDownload)
@@ -361,7 +361,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
         }
         ulRow.addView(label("\u2B06 ${getString(R.string.speed_upload_label)}", COLOR_VIOLET, 13f, dp(0)))
         tvUpload = TextView(this).apply {
-            text = "-- Mbps"; setTextColor(COLOR_WHITE); textSize = 20f
+            text = getString(R.string.rate_placeholder); setTextColor(COLOR_WHITE); textSize = 20f
             setTypeface(typeface, Typeface.BOLD); gravity = Gravity.END
         }
         ulRow.addView(tvUpload)
@@ -397,7 +397,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
             background = GradientDrawable().apply {
                 setColor(pdmSurfaceInput()); cornerRadius = dp(8).toFloat()
             }
-            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = resources.getDrawable(R.drawable.btn_focus_foreground, theme)
+            if (android.os.Build.VERSION.SDK_INT >= 23) foreground = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.btn_focus_foreground)
             foregroundGravity = Gravity.FILL
             isFocusable = true
             isFocusableInTouchMode = false
@@ -602,7 +602,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                 text = be.label
                 setTextColor(COLOR_WHITE); textSize = 15f
                 buttonTintList = android.content.res.ColorStateList.valueOf(COLOR_CYAN)
-                background = resources.getDrawable(R.drawable.focusable_item_background, theme)
+                background = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.focusable_item_background)
                 setPadding(dp(8), dp(10), dp(8), dp(10))
                 isFocusable = true; isFocusableInTouchMode = false
                 isChecked = be == currentBackend
@@ -636,7 +636,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                     text = ooklaServerLabel(srv)
                     setTextColor(COLOR_WHITE); textSize = 13f
                     buttonTintList = android.content.res.ColorStateList.valueOf(COLOR_CYAN)
-                    background = resources.getDrawable(R.drawable.focusable_item_background, theme)
+                    background = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.focusable_item_background)
                     setPadding(dp(8), dp(8), dp(8), dp(8))
                     isFocusable = true; isFocusableInTouchMode = false
                     isChecked = srv.id == selectedOoklaServer?.id
@@ -772,9 +772,9 @@ class InternetSpeedtestActivity : AppCompatActivity() {
     }
 
     private fun resetResults() {
-        tvPing.text = "-- ms"; tvJitter.text = "-- ms"
-        tvDownload.text = "-- Mbps"
-        tvUpload.text = "-- Mbps"
+        tvPing.text = getString(R.string.latency_placeholder); tvJitter.text = getString(R.string.latency_placeholder)
+        tvDownload.text = getString(R.string.rate_placeholder)
+        tvUpload.text = getString(R.string.rate_placeholder)
         tvClientIp.text = getString(R.string.speedtest_ip_none)
         pbDownload.progress = 0; pbUpload.progress = 0
         tvConsole.text = ""
@@ -837,8 +837,8 @@ class InternetSpeedtestActivity : AppCompatActivity() {
             val jitter = if (pings.size > 1)
                 pings.zipWithNext { a, b -> abs(b - a) }.average() else 0.0
             ui {
-                tvPing.text = "${"%.1f".format(avg)} ms"
-                tvJitter.text = "${"%.1f".format(jitter)} ms"
+                tvPing.text = getString(R.string.latency_metric, avg)
+                tvJitter.text = getString(R.string.latency_metric, jitter)
                 logConsole(getString(R.string.speedtest_ping_avg_fmt, avg, jitter))
             }
         }
@@ -991,8 +991,8 @@ class InternetSpeedtestActivity : AppCompatActivity() {
             val avg = pings.average()
             val jitter = if (pings.size > 1) pings.zipWithNext { a, b -> abs(b - a) }.average() else 0.0
             ui {
-                tvPing.text = "${"%.1f".format(avg)} ms"
-                tvJitter.text = "${"%.1f".format(jitter)} ms"
+                tvPing.text = getString(R.string.latency_metric, avg)
+                tvJitter.text = getString(R.string.latency_metric, jitter)
                 logConsole(getString(R.string.speedtest_ping_avg_fmt, avg, jitter))
             }
         }
@@ -1026,7 +1026,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
             try {
                 val testUrls = fetchNetflixTestUrls()
                 if (testUrls.isEmpty()) {
-                    ui { logConsole(getString(R.string.speedtest_error_fmt, "Fast.com URLs unavailable")) }
+                    ui { logConsole(getString(R.string.speedtest_fast_none)) }
                     return@Thread
                 }
                 ui { logConsole(getString(R.string.speedtest_fast_urls_loaded_fmt, testUrls.size)) }
@@ -1123,8 +1123,8 @@ class InternetSpeedtestActivity : AppCompatActivity() {
             val jitter = if (pings.size > 1)
                 pings.zipWithNext { a, b -> abs(b - a) }.average() else 0.0
             ui {
-                tvPing.text = "${"%.1f".format(avg)} ms"
-                tvJitter.text = "${"%.1f".format(jitter)} ms"
+                tvPing.text = getString(R.string.latency_metric, avg)
+                tvJitter.text = getString(R.string.latency_metric, jitter)
                 logConsole(getString(R.string.speedtest_ping_avg_fmt, avg, jitter))
             }
         }
@@ -1202,7 +1202,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
         }
         try {
             monitorProgress(total, start, deadline, duration) { mbps, pct ->
-                metric.text = "${"%.2f".format(mbps)} Mbps"
+                metric.text = getString(R.string.rate_metric, mbps)
                 progress.progress = pct
             }
         } finally {
@@ -1216,7 +1216,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
             val bytes = total.get()
             val mbps = bytes * 8.0 / (elapsed * 1e6)
             ui {
-                metric.text = if (bytes == 0L) getString(R.string.result_error) else "${"%.2f".format(mbps)} Mbps"
+                metric.text = if (bytes == 0L) getString(R.string.result_error) else getString(R.string.rate_metric, mbps)
                 progress.progress = 1000
                 logConsole(if (bytes == 0L) getString(R.string.result_error)
                     else getString(R.string.speedtest_mbps_fmt, mbps, bytes / 1_048_576.0, elapsed))

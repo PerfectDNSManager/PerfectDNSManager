@@ -491,8 +491,8 @@
     <string name="split_tunnel_search_min_chars">কমপক্ষে 2টি অক্ষর টাইপ করুন…</string>
     <string name="split_tunnel_all_apps_label">সব অ্যাপ</string>    <string name="primary_dns_invalid">প্রাথমিক DNS অবৈধ। নির্বাচিত প্রোটোকল অনুযায়ী ফরম্যাট যাচাই করুন।</string>    <string name="update_signature_mismatch">ত্রুটি : APK স্বাক্ষর মিলছে না। আপডেট বাতিল করা হয়েছে।</string>    <string name="btn_stop">⏹ থামান</string>
     <string name="speedtest_stop">থামান</string>
-    <string name="speedtest_fast_urls_loaded_fmt">%1$d টি পরীক্ষার URL লোড হয়েছে।</string>
-    <string name="speedtest_providers_count_fmt">%1$dটি প্রদানকারী</string>
+    <string name="speedtest_fast_urls_loaded_fmt">লোড করা পরীক্ষার URL (%1$d)</string>
+    <string name="speedtest_providers_count_fmt">প্রদানকারী (%1$d)</string>
     <string name="speedtest_cancelled">>> বাতিল করা হয়েছে।</string>
     <string name="speedtest_finished">সম্পন্ন।</string>
     <string name="speedtest_partial_count_fmt">%1$d/%2$d পরীক্ষিত।</string>
@@ -610,4 +610,6 @@
     <string name="variant_advanced_beta">Advanced — বিটা</string>
     <string name="show_doh3_dns">DoH3 প্রোফাইল দেখান</string>
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
+    <string name="speedtest_fast_none">কোনো Fast.com সার্ভার পাওয়া যায়নি।</string>
+    <string name="split_tunnel_missing_app">%1$s (ইনস্টল করা নেই)</string>
 </resources>

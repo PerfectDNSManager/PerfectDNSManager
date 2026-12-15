@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.20-beta.1 — 15 décembre 2026
+
+- Le classement DNS écarte les réponses en erreur, vides ou tronquées. Les profils personnels restent identifiables et un test arrêté conserve ses résultats partiels.
+- Le VPN et le test DoH vérifient les réponses de la même façon. Les serveurs DoH personnalisés doivent renvoyer le type application/dns-message. La lecture des trames HTTP/3 a été corrigée.
+- Les tests de débit utilisent HTTPS, consomment moins de mémoire lors des envois et libèrent les connexions à l’arrêt. Les serveurs uniquement HTTP ne sont plus proposés.
+- Au démarrage, PDM vérifie à nouveau le profil et les préférences avant de relancer le VPN. Les diagnostics cherchent un réseau physique disposant de DNS.
+- Affichage et traductions corrigés dans les 12 langues. Kotlin passe à 2.3.21 et SLF4J à 2.0.20. Android 5 minimum, quatre architectures et prise en charge des pages de 16 Ko conservés.
+- UncensoredDNS reste disponible en DoH et DoT. Son profil DoH3 reste en attente de résultats fiables.
+
 ## 2.4.19-beta.1 — 11 décembre 2026
 
 - Lite et Advanced sont désormais construits depuis une seule base de code. Les corrections, traductions, fournisseurs et dépendances sont communs ; chaque modification déclenche les contrôles des deux éditions.

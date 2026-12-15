@@ -4,7 +4,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/pdm_background"
     android:padding="16dp"
     tools:context=".MainActivity">
 
@@ -112,7 +111,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="▸"
+            android:text="@string/menu_chevron"
             android:textColor="@color/pdm_text_secondary"
             android:textSize="18sp"
             android:layout_marginStart="8dp" />

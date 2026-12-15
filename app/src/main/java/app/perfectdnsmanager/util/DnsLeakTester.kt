@@ -1,9 +1,6 @@
 package app.perfectdnsmanager.util
 
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
-import android.os.Build
 import android.util.Log
 import app.perfectdnsmanager.service.DnsVpnService
 import okhttp3.OkHttpClient
@@ -82,23 +79,7 @@ object DnsLeakTester {
     private fun detectResolversViaProtectedSocket(context: Context): Set<String> {
         val resolverIps = mutableSetOf<String>()
         try {
-            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-
-            // Trouver le DNS ISP
-            val ispDns: InetAddress = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                val physicalNetwork = cm.allNetworks.firstOrNull { network ->
-                    val caps = cm.getNetworkCapabilities(network)
-                    caps != null &&
-                        !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
-                        (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                         caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
-                         caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
-                }
-                val linkProps = physicalNetwork?.let { cm.getLinkProperties(it) }
-                linkProps?.dnsServers?.firstOrNull() ?: return emptySet()
-            } else {
-                return emptySet()
-            }
+            val ispDns = context.physicalDnsServer() ?: return emptySet()
 
             // whoami.akamai.net
             val ip1 = resolveViaProtectedSocket(ispDns, "whoami.akamai.net")
