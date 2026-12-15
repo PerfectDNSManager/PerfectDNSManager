@@ -269,7 +269,7 @@
             <!-- Left: Status info (focusable, scrollable au D-pad — symétrique du Report).
                  Sur TV, infos hardware peuvent déborder (modèle long + Android version),
                  le user a besoin de pouvoir scroller au D-pad. -->
-            <FrameLayout
+            <ScrollView
                 android:id="@+id/wrapStatus"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -281,33 +281,27 @@
                 android:focusable="true"
                 android:descendantFocusability="blocksDescendants"
                 android:nextFocusUp="@id/btnSpeedtest"
-                android:nextFocusRight="@id/wrapReport">
-                <ScrollView
-                    android:id="@+id/scrollStatus"
+                android:nextFocusRight="@id/wrapReport"
+                android:fillViewport="true"
+                android:scrollbars="vertical"
+                android:fadeScrollbars="false"
+                android:scrollbarSize="6dp"
+                android:scrollbarThumbVertical="@color/pdm_accent_alt"
+                android:scrollbarStyle="outsideInset">
+                <TextView
+                    android:id="@+id/tvStatusInfo"
+                    style="@style/PDMText.Body"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:fillViewport="true"
-                    android:focusable="false"
-                    android:scrollbars="vertical"
-                    android:fadeScrollbars="false"
-                    android:scrollbarSize="6dp"
-                    android:scrollbarThumbVertical="@color/pdm_accent_alt"
-                    android:scrollbarStyle="outsideInset">
-                    <TextView
-                        android:id="@+id/tvStatusInfo"
-                        style="@style/PDMText.Body"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/no_active_dns"
-                        android:textSize="13sp"
-                        android:lineSpacingExtra="2dp"
-                        android:textColor="@color/pdm_text_secondary"
-                        android:padding="10dp" />
-                </ScrollView>
-            </FrameLayout>
+                    android:layout_height="wrap_content"
+                    android:text="@string/no_active_dns"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="@color/pdm_text_secondary"
+                    android:padding="10dp" />
+            </ScrollView>
 
             <!-- Right: Report (focusable, scrollable au D-pad) -->
-            <FrameLayout
+            <ScrollView
                 android:id="@+id/wrapReport"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -319,30 +313,24 @@
                 android:focusable="true"
                 android:descendantFocusability="blocksDescendants"
                 android:nextFocusUp="@id/btnShareReport"
-                android:nextFocusLeft="@id/wrapStatus">
-                <ScrollView
-                    android:id="@+id/scrollReport"
+                android:nextFocusLeft="@id/wrapStatus"
+                android:fillViewport="true"
+                android:scrollbars="vertical"
+                android:fadeScrollbars="false"
+                android:scrollbarSize="6dp"
+                android:scrollbarThumbVertical="@color/pdm_accent_alt"
+                android:scrollbarStyle="outsideInset">
+                <TextView
+                    android:id="@+id/tvReportContent"
+                    style="@style/PDMText.Body"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:fillViewport="true"
-                    android:focusable="false"
-                    android:scrollbars="vertical"
-                    android:fadeScrollbars="false"
-                    android:scrollbarSize="6dp"
-                    android:scrollbarThumbVertical="@color/pdm_accent_alt"
-                    android:scrollbarStyle="outsideInset">
-                    <TextView
-                        android:id="@+id/tvReportContent"
-                        style="@style/PDMText.Body"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/no_report_yet"
-                        android:textSize="13sp"
-                        android:lineSpacingExtra="2dp"
-                        android:textColor="@color/pdm_text_secondary"
-                        android:padding="10dp" />
-                </ScrollView>
-            </FrameLayout>
+                    android:layout_height="wrap_content"
+                    android:text="@string/no_report_yet"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="@color/pdm_text_secondary"
+                    android:padding="10dp" />
+            </ScrollView>
         </LinearLayout>
     </LinearLayout>
 

@@ -50,7 +50,7 @@ class AddProfileDialog(
             // (constaté visuellement : "Choisir un serveur DNS" + Mullvad row
             // visibles à travers la zone Nom du profil / Type de DNS).
             setBackgroundDrawable(
-                androidx.core.content.ContextCompat.getColor(context, R.color.pdm_surface).toDrawable()
+                androidx.core.content.ContextCompat.getColor(context, R.color.pdm_background).toDrawable()
             )
         }
 

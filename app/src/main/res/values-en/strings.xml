@@ -70,7 +70,7 @@
     <string name="import_done">✅ Import complete!</string>
     <string name="import_profiles_count">• %1$d DNS profiles</string>
 
-    <string name="import_rewrite_count">• %1$d rewrite rules</string>
+    <string name="import_rewrite_count">• Rewrite rules: %1$d</string>
     <string name="import_nextdns_count">• %1$d NextDNS custom profiles</string>
     <string name="import_selected_restored">• Selected DNS restored</string>
     <string name="import_settings_restored">• Settings restored</string>
@@ -317,7 +317,7 @@
     <string name="split_tunnel_button">Exclude applications</string>
     <string name="split_tunnel_title">Exclude applications from VPN</string>
     <string name="split_tunnel_desc">Selected apps will not go through the DNS VPN. Useful for apps that don\'t work with the VPN active.</string>
-    <string name="split_tunnel_apps_count">%d excluded app(s)</string>
+    <string name="split_tunnel_apps_count">Excluded apps: %d</string>
     <string name="split_tunnel_loading">Loading apps…</string>
     <string name="split_tunnel_search">Search…</string>
     <string name="split_tunnel_save">Save</string>
@@ -420,14 +420,14 @@
     <string name="speedtest_stopping_msg">Stopping test…</string>
     <string name="speedtest_interrupted">Test interrupted.</string>
     <string name="speedtest_error_fmt">Error: %1$s</string>
-    <string name="speedtest_ping_section_fmt">\n--- Ping %1$s (%2$d requests) ---</string>
+    <string name="speedtest_ping_section_fmt">\n--- Ping %1$s (requests: %2$d) ---</string>
     <string name="speedtest_ping_attempt_fmt">  #%1$d: %2$.1f ms</string>
     <string name="speedtest_ping_fail_fmt">  #%1$d: failed</string>
     <string name="speedtest_ping_avg_fmt">  Avg: %1$.1f ms | Jitter: %2$.1f ms</string>
-    <string name="speedtest_dl_section_fmt">\n--- Download %1$s (%2$d conn., %3$ds) ---</string>
-    <string name="speedtest_ul_section_fmt">\n--- Upload %1$s (%2$d conn., %3$ds) ---</string>
+    <string name="speedtest_dl_section_fmt">\n--- Download %1$s (connections: %2$d, %3$ds) ---</string>
+    <string name="speedtest_ul_section_fmt">\n--- Upload %1$s (connections: %2$d, %3$ds) ---</string>
     <string name="speedtest_mbps_fmt">  %1$.2f Mbps (%2$.1f MB / %3$.1fs)</string>
-<string name="speedtest_ip_none">IP: --</string>
+<string name="speedtest_ip_none">IP: —</string>
     <string name="speedtest_netflix_title">Netflix / Fast.com</string>
     <string name="speedtest_cloudflare_title">Cloudflare</string>
 
@@ -466,7 +466,7 @@
     <string name="dns_desc_isp_fmt">ISP DNS — %1$s</string>
     <string name="es_err_download_failed_fmt">Download failed (%1$d)</string>
     <string name="es_err_format_unsupported">Unsupported format (old link?)</string>
-    <string name="es_err_content_too_short_fmt">Content too short (%1$d bytes)</string>
+    <string name="es_err_content_too_short_fmt">Content too short (%1$d B)</string>
     <string name="es_err_wrong_password">Wrong password or corrupted content</string>
     <string name="es_err_invalid_code_fmt">Invalid code: %1$s</string>
     <string name="adb_err_key_creation_failed">Failed to create ADB keys</string>
@@ -502,7 +502,7 @@
     <string name="dns_standard_warning_fmt">⚠️ Classic DNS: link your IP on %1$s to activate your custom profile.</string>
     <!-- Strings ajoutées beta.88 (sortie de hardcode) -->
     <string name="protocol_label">Protocol:</string>
-    <string name="split_tunnel_search_hint_fmt">Type to search among %1$d apps…</string>
+    <string name="split_tunnel_search_hint_fmt">Search apps (%1$d)…</string>
     <string name="split_tunnel_search_min_chars">Type at least 2 characters…</string>
     <string name="split_tunnel_all_apps_label">All applications</string>    <string name="primary_dns_invalid">Invalid primary DNS. Check the format for the chosen protocol.</string>    <string name="update_signature_mismatch">Error: APK signature mismatch. Update aborted.</string>    <string name="btn_stop">⏹ Stop</string>
     <string name="speedtest_stop">Stop</string>
@@ -510,7 +510,7 @@
     <string name="speedtest_providers_count_fmt">Providers (%1$d)</string>
     <string name="speedtest_cancelled">>> Cancelled.</string>
     <string name="speedtest_finished">Done.</string>
-    <string name="speedtest_partial_count_fmt">%1$d/%2$d tested.</string>
+    <string name="speedtest_partial_count_fmt">Tested %1$d of %2$d.</string>
     <string name="speedtest_best_dns">Best DNS</string>
     <string name="speedtest_recommended">Recommended:</string>
     <string name="speedtest_full_ranking">Full ranking</string>
@@ -523,7 +523,7 @@
     <string name="nextdns_profile_id_label">NextDNS profile ID:</string>    <string name="speedtest_backend_label_fmt">Test server: %1$s  ▾</string>
     <string name="speedtest_backend_picker_title">Pick test server</string>    <string name="speedtest_ookla_loading">Loading Ookla server list…</string>
     <string name="speedtest_ookla_latency">Testing Ookla server latency…</string>
-    <string name="speedtest_ookla_loaded_fmt">%1$d Ookla server(s) loaded.</string>
+    <string name="speedtest_ookla_loaded_fmt">Ookla servers loaded: %1$d.</string>
     <string name="speedtest_ookla_err_code_fmt">Ookla server error: %1$d</string>
     <string name="speedtest_ookla_err_load_fmt">Ookla load error: %1$s</string>
     <string name="speedtest_ookla_none">No Ookla servers available.</string>
@@ -559,7 +559,7 @@
     <string name="dot_disable_action">Disable</string>
     <string name="report_undetermined">Undetermined</string>
     <string name="md_blocking_undetermined">Inconclusive test: DNS resolution failed (network unavailable or server silent). No conclusion about blocking can be drawn.</string>
-    <string name="import_profiles_rejected">⚠ %1$d profile(s) discarded: invalid or incomplete endpoint.</string>
+    <string name="import_profiles_rejected">⚠ Profiles skipped due to invalid or incomplete endpoints: %1$d.</string>
     <string name="add_controld_profile">➕ Add a custom Control D profile</string>
     <string name="controld_resolver_hint">Control D ID or DNS address</string>
     <string name="controld_resolver_help">Paste your Control D device Resolver ID or its DoH / DoT / DoQ address.</string>
@@ -585,9 +585,9 @@
     <string name="speed_upload_label">Upload</string>
     <string name="speed_ping_label">Latency</string>
     <string name="speed_jitter_label">Jitter</string>
-    <string name="config_profiles_summary">DNS profiles: %1$d, including %2$d custom</string>
-    <string name="config_rules_summary">DNS rules: %1$d, including %2$d enabled</string>
-    <string name="config_domains_summary">Test domains: %1$d, including %2$d enabled</string>
+    <string name="config_profiles_summary">DNS profiles: %1$d (custom: %2$d)</string>
+    <string name="config_rules_summary">DNS rules: %1$d (enabled: %2$d)</string>
+    <string name="config_domains_summary">Test domains: %1$d (enabled: %2$d)</string>
     <string name="config_settings_enabled">Enabled settings: %1$s</string>
     <string name="config_settings_disabled">All included settings are disabled</string>
     <string name="config_invalid_fmt">Invalid configuration: %1$s</string>

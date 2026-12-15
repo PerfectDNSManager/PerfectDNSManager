@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.4.21-beta.1 — en préparation
+## 2.4.21-beta.1 — 15 décembre 2026
 
 - PDM réunit Lite et Advanced dans une seule application. Unbound, le préfiltre local et ByeDPI restent facultatifs et désactivés par défaut.
 - Dans Paramètres → À propos, un interrupteur permet de recevoir les bêtas ou d’attendre la prochaine mise à jour stable. Le paquet classique conserve les réglages existants.
@@ -8,6 +8,10 @@
 - La liste des fournisseurs applique vos préférences en une seule passe. Ouvrir ou fermer un groupe de profils conserve le focus de la télécommande sur son en-tête.
 - Désactiver les fonctions avancées désactive toutes les règles de réécriture en une seule sauvegarde. Les listes et les profils personnels sont conservés.
 - PDM contrôle la taille du téléchargement puis la version de l’APK en plus du canal, du paquet et de la signature. Un téléchargement incomplet affiche une erreur de téléchargement.
+- Les boutons utilisent le même mécanisme de focus sur les anciennes box et les appareils récents. Les panneaux d’état et de rapport sur TV sont allégés et la fenêtre d’ajout de profil conserve un fond opaque.
+- Le sélecteur d’exclusions VPN regroupe les applications lançables sur mobile et sur TV sans doublons. Les exclusions déjà enregistrées restent modifiables.
+- Correction des compteurs anglais et de l’affichage d’une adresse IP indisponible dans les 12 langues. Nettoyage des icônes dupliquées et ajustement de la densité de la bannière TV.
+- Android 5 minimum, quatre architectures et compatibilité avec les pages mémoire de 16 Ko conservés.
 
 ## 2.4.20-beta.1 — 15 décembre 2026
 

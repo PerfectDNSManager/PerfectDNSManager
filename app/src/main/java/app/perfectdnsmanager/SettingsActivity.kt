@@ -528,14 +528,30 @@ class SettingsActivity : AppCompatActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             val pm = packageManager
-            val installedApps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
-                .filter { it.packageName != packageName } // exclude ourselves
-                .sortedBy { pm.getApplicationLabel(it).toString().lowercase() }
-
+            // Match both launcher categories declared in the manifest. Some TV apps
+            // expose multiple activities, and old exclusions may have no launcher.
             val excluded = loadExcludedApps()
-            val labels = installedApps.map { pm.getApplicationLabel(it).toString() }.toTypedArray()
-            val packages = installedApps.map { it.packageName }
-            val checked = BooleanArray(installedApps.size) { packages[it] in excluded }
+            val apps = linkedMapOf<String, String>()
+            for (category in listOf(Intent.CATEGORY_LAUNCHER, Intent.CATEGORY_LEANBACK_LAUNCHER)) {
+                val intent = Intent(Intent.ACTION_MAIN).addCategory(category)
+                for (entry in pm.queryIntentActivities(intent, 0)) {
+                    val info = entry.activityInfo?.applicationInfo ?: continue
+                    if (info.packageName != packageName) {
+                        apps.getOrPut(info.packageName) { pm.getApplicationLabel(info).toString() }
+                    }
+                }
+            }
+            for (pkg in excluded) {
+                if (pkg != packageName && pkg !in apps) {
+                    apps[pkg] = try {
+                        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+                    } catch (_: PackageManager.NameNotFoundException) { pkg }
+                }
+            }
+            val sorted = apps.entries.sortedBy { it.value.lowercase() }
+            val labels = sorted.map { it.value }.toTypedArray()
+            val packages = sorted.map { it.key }
+            val checked = BooleanArray(packages.size) { packages[it] in excluded }
 
             runOnUiThread {
                 loadingDialog.dismiss()

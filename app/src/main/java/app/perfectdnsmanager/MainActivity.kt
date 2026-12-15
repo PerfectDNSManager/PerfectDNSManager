@@ -612,18 +612,9 @@ open class MainActivity : AppCompatActivity() {
         btnGenerateReport.setOnClickListener { generateReport() }
         btnShareReport.setOnClickListener { shareReport() }
 
-        // D-pad scroll uniquement présent dans le layout TV (layout-television/) :
-        // wrapStatus + wrapReport contiennent chacun un ScrollView dédié. Sur mobile,
-        // le scroll est géré par le ScrollView parent global (touch-driven), no-op ici.
-        val wrapStatusFl = findViewById<android.widget.FrameLayout>(R.id.wrapStatus)
-        val scrollStatus = findViewById<android.widget.ScrollView>(R.id.scrollStatus)
-        if (wrapStatusFl != null && scrollStatus != null) {
-            attachDpadScroll(wrapStatusFl, scrollStatus)
-        }
-        val wrapReportFl = findViewById<android.widget.FrameLayout>(R.id.wrapReport)
-        val scrollReport = findViewById<android.widget.ScrollView>(R.id.scrollReport)
-        if (wrapReportFl != null && scrollReport != null) {
-            attachDpadScroll(wrapReportFl, scrollReport)
+        // TV panels scroll independently. Mobile uses one outer scroll view.
+        for (id in intArrayOf(R.id.wrapStatus, R.id.wrapReport)) {
+            (findViewById<View>(id) as? android.widget.ScrollView)?.let { attachDpadScroll(it) }
         }
 
         // Focus initial sur le CTA principal pour navigation D-pad prévisible
@@ -631,12 +622,12 @@ open class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Permet le scroll D-pad sur un panneau wrapper TV : UP/DOWN scrollent
-     * le contenu interne tant qu'il y a de quoi scroller, sinon laissent la nav
+     * Permet le scroll D-pad sur un panneau TV : UP/DOWN scrollent
+     * le contenu tant qu'il y a de quoi scroller, sinon laissent la nav
      * D-pad opérer (nextFocusUp/Down). Mobile n'utilise pas cette fonction.
      */
-    private fun attachDpadScroll(wrapper: View, sv: android.widget.ScrollView) {
-        wrapper.setOnKeyListener { _, keyCode, event ->
+    private fun attachDpadScroll(sv: android.widget.ScrollView) {
+        sv.setOnKeyListener { _, keyCode, event ->
             if (event.action != android.view.KeyEvent.ACTION_DOWN) return@setOnKeyListener false
             val step = (sv.height * 0.85f).toInt().coerceAtLeast(80)
             when (keyCode) {

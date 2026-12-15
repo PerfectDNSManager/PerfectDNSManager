@@ -97,7 +97,6 @@
         android:textSize="14sp"
         android:textStyle="bold"
         android:background="@drawable/pdm_btn_primary"
-        android:foreground="@drawable/btn_focus_foreground"
         android:paddingStart="24dp"
         android:paddingEnd="24dp"
         android:focusable="true"

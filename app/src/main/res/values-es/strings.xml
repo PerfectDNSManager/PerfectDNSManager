@@ -422,7 +422,7 @@
     <string name="speedtest_dl_section_fmt"> --- Descarga %1$s (%2$d conex., %3$ds) ---</string>
     <string name="speedtest_ul_section_fmt"> --- Subida %1$s (%2$d conex., %3$ds) ---</string>
     <string name="speedtest_mbps_fmt">  %1$.2f Mbps (%2$.1f MB / %3$.1fs)</string>
-<string name="speedtest_ip_none">IP : --</string>
+<string name="speedtest_ip_none">IP : —</string>
     <string name="speedtest_netflix_title">Netflix / Fast.com</string>
     <string name="speedtest_cloudflare_title">Cloudflare</string>
     <string name="report_conn_fmt">Conexión: %1$s</string>
