@@ -54,6 +54,7 @@ class UpdateProgressInstrumentedTest {
 
     @Test fun explicitCancellationAndActivityDestructionCancelTheTransfer() {
         val inst = InstrumentationRegistry.getInstrumentation()
+        val destroyed = java.util.concurrent.CountDownLatch(1)
         var cancelled = false
         lateinit var ui: UpdateProgressUi
         val activity = inst.startActivitySync(Intent(inst.targetContext, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as SettingsActivity
@@ -62,12 +63,13 @@ class UpdateProgressInstrumentedTest {
             ui = UpdateProgressUi(it) { cancelled = true }; ui.show()
             dialog(ui).getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
             assertTrue(cancelled); assertTrue(ui.cancelled.get())
-            ui.close(); cancelled = false
-            ui = UpdateProgressUi(it) { cancelled = true }; ui.show()
+            ui.close()
+            ui = UpdateProgressUi(it) { destroyed.countDown() }; ui.show()
         }
         inst.runOnMainSync { activity.finish() }
-        val deadline = android.os.SystemClock.elapsedRealtime() + 5000
-        while (!ui.cancelled.get() && android.os.SystemClock.elapsedRealtime() < deadline) android.os.SystemClock.sleep(20)
-        assertTrue(cancelled); assertTrue(ui.cancelled.get())
+        // onDestroy sets the flag before invoking cancelCall. Wait for the actual callback.
+        assertTrue("Destroy did not cancel the HTTP call",
+            destroyed.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertTrue(ui.cancelled.get())
     }
 }

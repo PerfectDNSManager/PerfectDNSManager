@@ -497,7 +497,7 @@ public class Http3ConnectionImpl implements Http3Connection {
         return data;
     }
 
-    private void skipExact(InputStream inputStream, long length) throws IOException {
+    static void skipExact(InputStream inputStream, long length) throws IOException {
         long remaining = length;
         while (remaining > 0) {
             long skipped = inputStream.skip(remaining);
@@ -691,7 +691,7 @@ public class Http3ConnectionImpl implements Http3Connection {
                         frameType = VariableLengthInteger.parseLong(sourceInputStream);    // will throw if eof
                         frameLength = VariableLengthInteger.parseLong(sourceInputStream);  // will throw if eof
                         if (frameType != FRAME_TYPE_DATA) {
-                            sourceInputStream.skip(frameLength);
+                            Http3ConnectionImpl.skipExact(sourceInputStream, frameLength);
                         }
                     }
                     while (frameType != FRAME_TYPE_DATA || frameLength == 0);

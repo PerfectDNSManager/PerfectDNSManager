@@ -65,10 +65,12 @@ class DnsSpeedtestActivity : AppCompatActivity() {
 
     private data class SpeedResult(
         val provider: String,
-        val address: String,
+        val profileName: String,
         val latency: Long?,
         val type: String
-    )
+    ) {
+        val label get() = "$provider · $profileName"
+    }
 
     /** Recent progress lines (keep last 3 for the compact tvCurrentTest) */
     private val recentProgressLines = mutableListOf<Pair<String, Int>>()
@@ -121,14 +123,10 @@ class DnsSpeedtestActivity : AppCompatActivity() {
         }
     }
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        // Do not steal focus — user may be browsing results
-    }
-
     private fun toggleStartStop() {
         if (running) {
             cancelled = true
+            testThread?.interrupt()
             btnStartStop.text = getString(R.string.cancelling)
             btnStartStop.isEnabled = false
         } else {
@@ -197,7 +195,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                     allowDot = advancedEnabled
                 )
 
-                appendProgress(getString(R.string.speedtest_providers_count_fmt, testProfiles.size), COLOR_WHITE)
+                appendProgress(getString(R.string.speedtest_providers_count_fmt, testProfiles.map { it.providerName }.distinct().size), COLOR_WHITE)
 
                 val sharedClient = app.perfectdnsmanager.util.Http
                     .withTimeouts(connectSec = 5, readSec = 5, writeSec = 5)
@@ -210,7 +208,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                         break
                     }
 
-                    val typeLabel = DnsColors.labelForType(profile.type)
+                    val typeLabel = DnsColors.labelForType(this, profile.type)
 
                     appendProgress("[${index + 1}/${testProfiles.size}] ${profile.providerName} · ${profile.name} ($typeLabel)...", COLOR_WHITE)
 
@@ -218,18 +216,19 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                         when (profile.type) {
                             DnsType.DOH3 -> DnsTester.measureDoh3Latency(profile.primary)
                             DnsType.DOH -> {
-                                DnsTester.measureDohLatency(profile.primary, client = sharedClient)
-                                DnsTester.measureDohLatency(profile.primary, client = sharedClient)
+                                val first = DnsTester.measureDohLatency(profile.primary, client = sharedClient)
+                                if (cancelled) break else DnsTester.measureDohLatency(profile.primary, client = sharedClient) ?: first
                             }
                             DnsType.DOT -> {
-                                DnsTester.measureDotLatency(profile.primary)
-                                DnsTester.measureDotLatency(profile.primary)
+                                val first = DnsTester.measureDotLatency(profile.primary)
+                                if (cancelled) break else DnsTester.measureDotLatency(profile.primary) ?: first
                             }
                             DnsType.DOQ -> DnsTester.measureDoqLatency(profile.primary)
                             else -> DnsTester.measureLatency(profile.primary)
                         }
                     } catch (_: Exception) { null }
 
+                    if (cancelled) break
                     if (latency != null) {
                         val color = when {
                             latency < 50 -> COLOR_GREEN
@@ -242,7 +241,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                         appendProgress("   ${getString(R.string.speedtest_error_timeout)}", COLOR_GREY)
                     }
 
-                    results.add(SpeedResult("${profile.providerName} · ${profile.name}", profile.primary, latency, typeLabel))
+                    results.add(SpeedResult(profile.providerName, profile.name, latency, typeLabel))
                     updatePanels(results, final = false)
                 }
 
@@ -254,23 +253,26 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                     updatePanels(results, final = true)
                 } else {
                     appendProgress(getString(R.string.speedtest_partial_count_fmt, results.size, testProfiles.size), COLOR_ORANGE)
-                    updatePanels(results, final = true)
+                    updatePanels(results, final = false)
                 }
 
             } catch (e: Exception) {
-                appendProgress("ERREUR : ${e.message}", COLOR_RED)
+                appendProgress(getString(R.string.speedtest_error_fmt, e.javaClass.simpleName), COLOR_RED)
             } finally {
                 setButtonStart()
             }
         }.also { it.start() }
     }
 
-    private fun updatePanels(results: List<SpeedResult>, final: Boolean) {
+    private fun updatePanels(measurements: List<SpeedResult>, final: Boolean) {
+        // The worker keeps appending while the TV may be rendering or expanding a provider.
+        val results = measurements.toList()
+        val sorted = results.sortedWith(compareBy(nullsLast()) { it.latency })
         runOnUiThread {
-            val sorted = results.sortedWith(compareBy(nullsLast()) { it.latency })
+            if (isFinishing || isDestroyed) return@runOnUiThread
 
             // --- LEFT panel: Providers grouped ---
-            buildProviderPanel(results, final)
+            buildProviderPanel(results)
 
             // Only restore focus to btnStartStop when test finishes
             // (do NOT steal focus during test — user may be browsing results)
@@ -297,7 +299,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                         else -> COLOR_WHITE
                     }
                     val protoColor = protocolColorForLabel(r.type)
-                    appendToBuf(topBuf, "$medal ${r.provider}", color)
+                    appendToBuf(topBuf, "$medal ${r.label}", color)
                     appendTwoPart(topBuf, "   (", r.type, protoColor, ") ${r.latency} ms", color)
                     appendToBuf(topBuf, "", COLOR_WHITE)
                 }
@@ -306,7 +308,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                     appendToBuf(topBuf, "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500", COLOR_GREEN)
                     appendToBuf(topBuf, getString(R.string.speedtest_recommended), COLOR_GREEN)
                     val recProtoColor = protocolColorForLabel(top5[0].type)
-                    appendToBuf(topBuf, top5[0].provider, COLOR_GOLD)
+                    appendToBuf(topBuf, top5[0].label, COLOR_GOLD)
                     appendTwoPart(topBuf, "(", top5[0].type, recProtoColor, ") ${top5[0].latency} ms", COLOR_GOLD)
                 }
             }
@@ -325,7 +327,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                     }
                 } else COLOR_GREY
                 val protoColor = protocolColorForLabel(r.type)
-                appendTwoPart(fullBuf, "${String.format(java.util.Locale.getDefault(), "%2d", i + 1)}. ${r.provider} (", r.type, protoColor, ")", color)
+                appendTwoPart(fullBuf, "${String.format(java.util.Locale.getDefault(), "%2d", i + 1)}. ${r.label} (", r.type, protoColor, ")", color)
                 appendToBuf(fullBuf, "    $latencyStr", color)
             }
 
@@ -340,7 +342,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
      * Build the left panel with expandable provider groups.
      * Each provider is a header; clicking it expands/collapses the results underneath.
      */
-    private fun buildProviderPanel(results: List<SpeedResult>, final: Boolean) {
+    private fun buildProviderPanel(results: List<SpeedResult>) {
         // Save current focus state so we don't steal focus during rebuild
         val focusedView = currentFocus
         val focusInPanel = focusedView != null &&
@@ -429,7 +431,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                 } else {
                     expandedProviders.add(provider)
                 }
-                buildProviderPanel(results, final)
+                buildProviderPanel(results)
             }
 
             layoutProviders.addView(headerLayout)
@@ -448,20 +450,13 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                         isFocusable = true
                     }
 
-                    val typeColor = when (r.type) {
-                        "DoH" -> DnsColors.colorForType(DnsType.DOH)
-                        "DoH3" -> DnsColors.colorForType(DnsType.DOH3)
-                        "DoQ" -> DnsColors.colorForType(DnsType.DOQ)
-                        "DoT" -> DnsColors.colorForType(DnsType.DOT)
-                        else -> DnsColors.colorForType(DnsType.DEFAULT)
-                    }
+                    val typeColor = protocolColorForLabel(r.type)
 
                     val typeLabel = TextView(this).apply {
                         layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
+                            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
                         ).apply { marginEnd = dp8 }
-                        text = r.type
+                        text = "${r.profileName} · ${r.type}"
                         setTextColor(typeColor)
                         textSize = 11f
                         typeface = Typeface.MONOSPACE
@@ -502,8 +497,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = (4 * resources.displayMetrics.density).toInt() }
-                val title = if (final) "Fournisseurs (final)" else "Fournisseurs..."
-                text = title
+                text = getString(R.string.speedtest_providers_count_fmt, grouped.size)
                 setTextColor(COLOR_CYAN)
                 textSize = 12f
                 typeface = Typeface.MONOSPACE
@@ -571,7 +565,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
     private fun protocolColorForLabel(typeLabel: String): Int = when (typeLabel) {
         "DoH" -> DnsColors.colorForType(DnsType.DOH)
         "DoH3" -> DnsColors.colorForType(DnsType.DOH3)
-                        "DoQ" -> DnsColors.colorForType(DnsType.DOQ)
+        "DoQ" -> DnsColors.colorForType(DnsType.DOQ)
         "DoT" -> DnsColors.colorForType(DnsType.DOT)
         else -> DnsColors.colorForType(DnsType.DEFAULT)
     }
@@ -607,6 +601,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         cancelled = true
+        testThread?.interrupt()
         super.onDestroy()
     }
 }

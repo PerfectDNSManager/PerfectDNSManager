@@ -73,5 +73,4 @@ object ProfileValidation {
             isValidPrimary(profile.type, profile.primary) &&
             (profile.secondary.isNullOrBlank() || isValidPrimary(profile.type, profile.secondary))
     }
-    fun endpointsOf(profile: DnsProfile): String = listOfNotNull(profile.primary, profile.secondary?.takeIf { it.isNotBlank() }).joinToString(", ")
 }

@@ -13,7 +13,7 @@ import java.util.concurrent.Flow;
 
 public class FileBodyHandlerImpl implements HttpResponse.BodyHandler<Path> {
 
-    private Path file;
+    private final Path file;
 
     public FileBodyHandlerImpl(Path file) {
         this.file = file;
@@ -25,44 +25,53 @@ public class FileBodyHandlerImpl implements HttpResponse.BodyHandler<Path> {
         return new HttpResponse.BodySubscriber<Path>() {
             private FileOutputStream outputStream;
             private Flow.Subscription subscription;
-            private CompletableFuture<Path> future = new CompletableFuture<>();
+            private final CompletableFuture<Path> future = new CompletableFuture<>();
 
             @Override
             public void onSubscribe(Flow.Subscription subscription) {
                 this.subscription = subscription;
-                subscription.request(Long.MAX_VALUE);
                 try {
                     outputStream = new FileOutputStream(file.toFile());
                 } catch (FileNotFoundException e) {
+                    future.completeExceptionally(e);
                     subscription.cancel();
-                    throw new RuntimeException(e);
+                    return;
                 }
+                subscription.request(Long.MAX_VALUE);
             }
 
             @Override
             public void onNext(List<ByteBuffer> buffers) {
-                buffers.forEach(buffer -> {
-                    try {
-                        outputStream.write(buffer.array());
-                    } catch (IOException e) {
-                        subscription.cancel();
-                        throw new RuntimeException(e);
+                if (future.isDone()) return;
+                try {
+                    for (ByteBuffer buffer : buffers) {
+                        while (buffer.hasRemaining()) outputStream.getChannel().write(buffer);
                     }
-                });
+                } catch (IOException e) {
+                    onError(e);
+                    subscription.cancel();
+                }
             }
 
             @Override
             public void onError(Throwable throwable) {
+                if (future.isDone()) return;
+                try {
+                    outputStream.close();
+                } catch (IOException closeError) {
+                    throwable.addSuppressed(closeError);
+                }
                 future.completeExceptionally(throwable);
             }
 
             @Override
             public void onComplete() {
+                if (future.isDone()) return;
                 try {
-                    future.complete(file);
                     outputStream.close();
+                    future.complete(file);
                 } catch (IOException e) {
-                    // Never mind.
+                    future.completeExceptionally(e);
                 }
             }
 

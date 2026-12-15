@@ -335,7 +335,7 @@ public class Http3ClientConnectionImpl extends Http3ConnectionImpl implements Ht
             while (frameType != FRAME_TYPE_HEADERS) {
                 VariableLengthInteger.parseLong(inputStream);  // Consume the (peeked) frame type
                 long frameLength = VariableLengthInteger.parseLong(inputStream);
-                inputStream.skip(frameLength);  // Skip: looking for the headers frame
+                Http3ConnectionImpl.skipExact(inputStream, frameLength);  // Skip: looking for the headers frame
                 if (frameType == FRAME_TYPE_DATA) {
                     frameSequenceChecker.gotData();
                 }
@@ -826,7 +826,7 @@ public class Http3ClientConnectionImpl extends Http3ConnectionImpl implements Ht
                     frameSequenceChecker.gotOther(frameType);
                     // If it gets here, the frame can and should be ignored.
                     long frameLength = VariableLengthInteger.parseLong(inputStream);
-                    inputStream.skip(frameLength);
+                    Http3ConnectionImpl.skipExact(inputStream, frameLength);
                 }
                 catch (IOException e) {
                     throw new UncheckedIOException(e);

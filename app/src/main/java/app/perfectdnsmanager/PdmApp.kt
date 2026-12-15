@@ -49,9 +49,6 @@ class PdmApp : Application() {
     }
 
     companion object {
-        /** True pour le package bêta, indépendamment du suffixe Debug local. */
-        fun isBetaBuild(): Boolean = BuildConfig.PDM_CHANNEL == "beta"
-
         fun applyThemeMode(mode: String) {
             AppCompatDelegate.setDefaultNightMode(
                 when (mode) {

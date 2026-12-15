@@ -93,7 +93,7 @@ public class CapsuleProtocolStreamImpl implements CapsuleProtocolStream {
     private Capsule parseGenericCapsule() throws IOException {
         long type = VariableLengthInteger.parseLong(inputStream);
         long length = VariableLengthInteger.parseLong(inputStream);
-        inputStream.skip(length);
+        Http3ConnectionImpl.skipExact(inputStream, length);
         return new UnknownCapsule(type);
     }
 }

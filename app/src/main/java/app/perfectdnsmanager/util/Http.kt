@@ -26,6 +26,7 @@ object Http {
             .readTimeout(15, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)
             .callTimeout(60, TimeUnit.SECONDS)
+            .connectionSpecs(listOf(okhttp3.ConnectionSpec.MODERN_TLS))
             .followSslRedirects(false)
             .build()
     }

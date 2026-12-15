@@ -1,15 +1,8 @@
 package app.perfectdnsmanager.util
 
 import android.util.Log
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import java.net.DatagramPacket
-import java.net.DatagramSocket
 import java.net.InetAddress
-import java.nio.ByteBuffer
-import java.util.concurrent.TimeUnit
 
 object DnsTester {
 
@@ -24,13 +17,13 @@ object DnsTester {
         }
     } catch (_: Exception) { null }
 
-    private fun buildQuery(domain: String): ByteBuffer = ByteBuffer.wrap(DnsWire.buildQuery(domain, rng.nextInt(65536)))
+    private fun buildQuery(domain: String): ByteArray = DnsWire.buildQuery(domain, rng.nextInt(65536))
 
     fun measureLatency(server: String, domain: String = "google.com"): Long? = try {
-        val query = buildQuery(domain).array()
+        val query = buildQuery(domain)
         val start = System.nanoTime()
         val result = DnsWire.exchange(InetAddress.getByName(server), query)
-        if (result != null) (System.nanoTime() - start) / 1_000_000 else null
+        if (isSuccessfulProbe(query, result, domain)) (System.nanoTime() - start) / 1_000_000 else null
     } catch (_: Exception) { null }
 
     /** Client HTTP réutilisable pour les tests DoH (évite le coût TCP+TLS à chaque test) */
@@ -38,42 +31,26 @@ object DnsTester {
         Http.withTimeouts(connectSec = 5, readSec = 5, writeSec = 5)
     }
 
-    /**
-     * Mesure la latence d'un serveur DNS over HTTPS (DoH).
-     * @param client client HTTP à utiliser (réutiliser pour bénéficier du pool de connexions)
-     * @return latence en millisecondes, ou null si erreur
-     */
+    // A valid SERVFAIL/REFUSED is meaningful in the VPN but must never win a benchmark.
+    internal fun isSuccessfulProbe(query: ByteArray, response: ByteArray?, domain: String): Boolean =
+        response != null && DnsMessages.matches(query, response) &&
+            DnsWire.parseAnswerIp(response, response.size, expectedHost = domain) != null
+
     fun measureDoh3Latency(url: String, domain: String = "google.com"): Long? {
-        val started = System.nanoTime()
+        val query = buildQuery(domain)
         return app.perfectdnsmanager.service.DoH3Client().use { client ->
-            if (client.query(buildQuery(domain).array(), url) != null) (System.nanoTime() - started) / 1_000_000 else null
+            val start = System.nanoTime()
+            val response = client.query(query, url)
+            if (isSuccessfulProbe(query, response, domain)) (System.nanoTime() - start) / 1_000_000 else null
         }
     }
 
     fun measureDohLatency(url: String, domain: String = "google.com", client: OkHttpClient = dohClient): Long? {
         return try {
-            val queryBuffer = buildQuery(domain)
-            val queryBytes = queryBuffer.array().copyOf(queryBuffer.limit())
-            val body = queryBytes.toRequestBody("application/dns-message".toMediaType())
-            val request = Request.Builder()
-                .url(url)
-                .post(body)
-                .header("Accept", "application/dns-message")
-                .build()
-
-            val start = System.currentTimeMillis()
-            client.newCall(request).execute().use { response ->
-                val elapsed = System.currentTimeMillis() - start
-                val bytes = response.body?.byteStream()?.use { input ->
-                    val out = java.io.ByteArrayOutputStream()
-                    val buf = ByteArray(1024)
-                    while (out.size() <= DnsMessages.MAX_BYTES) {
-                        val n = input.read(buf); if (n < 0) break; out.write(buf, 0, n)
-                    }
-                    out.toByteArray()
-                }
-                if (response.isSuccessful && bytes != null && DnsMessages.matches(queryBytes, bytes)) elapsed else null
-            }
+            val query = buildQuery(domain)
+            val start = System.nanoTime()
+            val response = DohTransport.exchange(client, url, query)
+            if (isSuccessfulProbe(query, response, domain)) (System.nanoTime() - start) / 1_000_000 else null
         } catch (e: Exception) {
             Log.w(TAG, "DoH latency test failed for ${redactDnsUrl(url)} (${e.javaClass.simpleName})")
             null
@@ -99,8 +76,7 @@ object DnsTester {
             // exactement ce qui avait fait échouer le fix DoQ de la v2.1.1.
             InetAddress.getByName(host)
 
-            val queryBuffer = buildQuery(domain)
-            val queryBytes = queryBuffer.array().copyOf(queryBuffer.limit())
+            val queryBytes = buildQuery(domain)
 
             // Mettre l'ID à 0 (RFC 9250)
             queryBytes[0] = 0; queryBytes[1] = 0
@@ -128,14 +104,14 @@ object DnsTester {
             val timer = java.util.Timer(true)
             timer.schedule(object : java.util.TimerTask() { override fun run() { runCatching { conn.close() } } }, 10_000L)
             try {
-                val start = System.currentTimeMillis()
+                val start = System.nanoTime()
                 conn.connect()
                 val stream = conn.createStream(true)
                 stream.outputStream.write(wireMsgBytes)
                 stream.outputStream.close()
                 val response = DnsMessages.readFrame(stream.inputStream)
-                val elapsed = System.currentTimeMillis() - start
-                if (DnsMessages.matches(queryBytes, response)) elapsed else null
+                val elapsed = (System.nanoTime() - start) / 1_000_000
+                if (isSuccessfulProbe(queryBytes, response, domain)) elapsed else null
             } finally {
                 timer.cancel()
                 try { conn.close() } catch (_: Exception) {} // finally → pas de fuite sur exception
@@ -153,8 +129,7 @@ object DnsTester {
      */
     fun measureDotLatency(hostname: String, domain: String = "google.com"): Long? {
         return try {
-            val queryBuffer = buildQuery(domain)
-            val queryBytes = queryBuffer.array().copyOf(queryBuffer.limit())
+            val queryBytes = buildQuery(domain)
 
             // DoT : 2 octets longueur + payload DNS (RFC 7858)
             val wireMsg = java.nio.ByteBuffer.allocate(2 + queryBytes.size)
@@ -163,7 +138,7 @@ object DnsTester {
             val wireMsgBytes = wireMsg.array()
 
             val sslFactory = DnsTls.socketFactory
-            val start = System.currentTimeMillis()
+            val start = System.nanoTime()
             java.net.Socket().use { raw ->
             raw.connect(java.net.InetSocketAddress(hostname, 853), 5000)
             (sslFactory.createSocket(raw, hostname, 853, true) as javax.net.ssl.SSLSocket).use { socket ->
@@ -176,8 +151,8 @@ object DnsTester {
                 socket.outputStream.write(wireMsgBytes)
                 socket.outputStream.flush()
                 val resp = DnsMessages.readFrame(socket.inputStream)
-                val elapsed = System.currentTimeMillis() - start
-                if (DnsMessages.matches(queryBytes, resp)) elapsed else null
+                val elapsed = (System.nanoTime() - start) / 1_000_000
+                if (isSuccessfulProbe(queryBytes, resp, domain)) elapsed else null
             }
             }
         } catch (e: Exception) {

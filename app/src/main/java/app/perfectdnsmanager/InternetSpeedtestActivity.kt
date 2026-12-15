@@ -20,12 +20,12 @@ import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
+import app.perfectdnsmanager.util.OoklaServer
+import app.perfectdnsmanager.util.SpeedUpload
+import app.perfectdnsmanager.util.ProfileValidation
 import app.perfectdnsmanager.util.LocaleHelper
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
@@ -35,32 +35,13 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 /**
- * Ookla server (résultat de l'API c.speedtest.net).
- */
-data class OoklaServer(
-    val id: Int,
-    val sponsor: String?,
-    val name: String?,
-    val host: String,
-    val url: String,
-    val lat: String?,
-    val lon: String?,
-    val country: String?,
-    val cc: String?
-) {
-    val displayName: String get() = sponsor ?: name ?: host
-    override fun toString(): String = displayName
-}
-
-/**
  * Enum des backends de speedtest disponibles.
  *
  * - CLOUDFLARE : speed.cloudflare.com, infra CF mondiale, sans cookie/auth.
  * - OOKLA : c.speedtest.net, auto-pick du serveur le plus proche par latence.
  *   (Réintroduit en beta.105 : l'API marche bien, le bug venait du paramètre
  *   `&search=` vide qui déclenchait un 403.)
- * - NETFLIX : api.fast.com (Netflix CDN), download-only — l'API ne fournit
- *   pas d'endpoint upload officiel.
+ * - NETFLIX : api.fast.com (Netflix CDN).
  */
 enum class SpeedBackend(val label: String) {
     CLOUDFLARE("Cloudflare"),
@@ -118,7 +99,6 @@ class InternetSpeedtestActivity : AppCompatActivity() {
         private const val OOKLA_UL_CONNECTIONS = 3
         private const val OOKLA_UL_DURATION_SEC = 10
         private const val OOKLA_PING_COUNT = 10
-        private const val OOKLA_LATENCY_CANDIDATES = 5
 
         // Netflix (Fast.com) endpoints
         private const val NETFLIX_API_URL =
@@ -148,6 +128,17 @@ class InternetSpeedtestActivity : AppCompatActivity() {
     // ── State ────────────────────────────────────────────────────────────────
     private val running = AtomicBoolean(false)
     private val cancelled = AtomicBoolean(false)
+    private val testDispatcher = okhttp3.Dispatcher()
+    // Synchronous calls leave OkHttp's dispatcher as soon as the headers arrive.
+    // Keep ownership until the last byte so Stop can interrupt a blocked body read.
+    private val transfers = java.util.Collections.newSetFromMap(
+        java.util.concurrent.ConcurrentHashMap<okhttp3.Call, Boolean>()
+    )
+
+    private fun cancelTransfers() {
+        testDispatcher.cancelAll()
+        transfers.forEach { it.cancel() }
+    }
     private var testThread: Thread? = null
     private var currentBackend: SpeedBackend = SpeedBackend.CLOUDFLARE
     // Ookla : on charge la liste à la sélection du backend dans le picker
@@ -195,6 +186,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         cancelled.set(true)
+        cancelTransfers()
         testThread?.interrupt()
     }
 
@@ -538,7 +530,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
 
     /** Libellé du picker Ookla : "Sponsor (Pays) — 12 ms". */
     private fun ooklaServerLabel(s: OoklaServer): String {
-        val country = s.cc ?: s.country ?: ""
+        val country = s.country
         val sponsor = s.displayName
         val latency = ooklaLatencies[s.id]
         val latStr = if (latency != null) " — ${"%.0f".format(latency)} ms" else ""
@@ -761,10 +753,12 @@ class InternetSpeedtestActivity : AppCompatActivity() {
     private fun stopTest() {
         logConsole(getString(R.string.speedtest_stopping_msg))
         cancelled.set(true)
+        cancelTransfers()
         testThread?.interrupt()
     }
 
     private fun updateButton(isRunning: Boolean) {
+        btnBackend.isEnabled = !isRunning
         val dp8 = dp(8)
         btnStartStop.text = getString(if (isRunning) R.string.speedtest_stop else R.string.speedtest_start)
         // Si focus en cours, on garde le cadre ambre \u2014 le focus listener
@@ -805,8 +799,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                 Log.e(TAG, "Cloudflare test error", e)
                 ui { logConsole(getString(R.string.speedtest_error_fmt, e.message ?: "")) }
             } finally {
-                running.set(false)
-                ui { updateButton(false) }
+                ui { running.set(false); updateButton(false) }
             }
         }.also { it.start() }
     }
@@ -828,6 +821,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                 // .use{} : sans lui, une exception entre execute() et close()
                 // laissait la réponse ouverte à chaque ping raté.
                 val ms = client.newCall(req).execute().use {
+                    check(it.isSuccessful)
                     (System.nanoTime() - t0) / 1_000_000.0
                 }
                 pings.add(ms)
@@ -837,7 +831,6 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                 ui { logConsole(getString(R.string.speedtest_ping_fail_fmt, i)) }
             }
         }
-        shutdown(client)
 
         if (pings.isNotEmpty() && !cancelled.get()) {
             val avg = pings.average()
@@ -851,120 +844,15 @@ class InternetSpeedtestActivity : AppCompatActivity() {
         }
     }
 
-    private fun runCloudflareDownload() {
-        ui { logConsole(getString(R.string.speedtest_dl_section_fmt, getString(R.string.speedtest_cloudflare_title), CF_DL_CONNECTIONS, CF_DL_DURATION_SEC)) }
-
-        val totalBytes = AtomicLong(0)
-        val t0 = System.nanoTime()
-        val deadline = t0 + CF_DL_DURATION_SEC * 1_000_000_000L
-
-        val workers = (0 until CF_DL_CONNECTIONS).map {
-            Thread {
-                val c = plainClient(CF_DL_DURATION_SEC.toLong() + 5)
-                try {
-                    while (!cancelled.get() && System.nanoTime() < deadline) {
-                        val req = Request.Builder()
-                            .url("${CF_DL_URL}${CF_DL_BYTES}&r=${System.nanoTime()}")
-                            .header("Cache-Control", "no-store, no-cache")
-                            .build()
-                        c.newCall(req).execute().use { resp ->
-                            if (resp.isSuccessful) {
-                                resp.body?.byteStream()?.use { stream ->
-                                    val buf = ByteArray(65536)
-                                    while (!cancelled.get() && System.nanoTime() < deadline) {
-                                        val n = stream.read(buf)
-                                        if (n == -1) break
-                                        totalBytes.addAndGet(n.toLong())
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } catch (_: Exception) {
-                } finally { shutdown(c) }
-            }.also { it.isDaemon = true; it.start() }
+    private fun runCloudflareDownload() =
+        transfer(CF_DL_CONNECTIONS, CF_DL_DURATION_SEC, R.string.speedtest_cloudflare_title) {
+            Request.Builder().url("${CF_DL_URL}${CF_DL_BYTES}&r=${System.nanoTime()}")
         }
 
-        monitorProgress(totalBytes, t0, deadline, CF_DL_DURATION_SEC) { mbps, progress ->
-            tvDownload.text = "${"%.2f".format(mbps)} Mbps"
-            pbDownload.progress = progress
+    private fun runCloudflareUpload() =
+        transfer(CF_UL_CONNECTIONS, CF_UL_DURATION_SEC, R.string.speedtest_cloudflare_title, CF_UL_PAYLOAD_SIZE) {
+            Request.Builder().url("$CF_UL_URL?r=${System.nanoTime()}")
         }
-
-        workers.forEach { it.join(2000); if (it.isAlive) it.interrupt() }
-
-        if (!cancelled.get()) {
-            val elapsed = (System.nanoTime() - t0) / 1e9
-            val bytes = totalBytes.get()
-            val mbps = if (elapsed > 0) (bytes * 8.0) / (elapsed * 1e6) else 0.0
-            ui {
-                tvDownload.text = "${"%.2f".format(mbps)} Mbps"; pbDownload.progress = 1000
-                logConsole(getString(R.string.speedtest_mbps_fmt, mbps, bytes / 1_048_576.0, elapsed))
-            }
-        }
-    }
-
-    private fun runCloudflareUpload() {
-        ui { logConsole(getString(R.string.speedtest_ul_section_fmt, getString(R.string.speedtest_cloudflare_title), CF_UL_CONNECTIONS, CF_UL_DURATION_SEC)) }
-
-        val totalBytes = AtomicLong(0)
-        val t0 = System.nanoTime()
-        val deadline = t0 + CF_UL_DURATION_SEC * 1_000_000_000L
-        val payload = ByteArray(CF_UL_PAYLOAD_SIZE) { (it % 256).toByte() }
-
-        val workers = (0 until CF_UL_CONNECTIONS).map {
-            Thread {
-                val c = plainClient(CF_UL_DURATION_SEC.toLong() + 5)
-                try {
-                    while (!cancelled.get() && System.nanoTime() < deadline) {
-                        val body = object : okhttp3.RequestBody() {
-                            override fun contentType() = "application/octet-stream".toMediaType()
-                            override fun contentLength() = payload.size.toLong()
-                            override fun writeTo(sink: okio.BufferedSink) {
-                                var off = 0; val chunk = 65536
-                                while (off < payload.size && !cancelled.get() && System.nanoTime() < deadline) {
-                                    val len = minOf(chunk, payload.size - off)
-                                    sink.write(payload, off, len)
-                                    sink.flush()
-                                    totalBytes.addAndGet(len.toLong())
-                                    off += len
-                                }
-                            }
-                        }
-                        val req = Request.Builder()
-                            .url("$CF_UL_URL?r=${System.nanoTime()}")
-                            .post(body)
-                            .build()
-                        try {
-                            c.newCall(req).execute().close()
-                        } catch (_: Exception) {
-                        }
-                    }
-                } catch (_: Exception) {
-                } finally { shutdown(c) }
-            }.also { it.isDaemon = true; it.start() }
-        }
-
-        monitorProgress(totalBytes, t0, deadline, CF_UL_DURATION_SEC) { mbps, progress ->
-            tvUpload.text = "${"%.2f".format(mbps)} Mbps"
-            pbUpload.progress = progress
-        }
-
-        workers.forEach { it.join(2000); if (it.isAlive) it.interrupt() }
-
-        if (!cancelled.get()) {
-            val elapsed = (System.nanoTime() - t0) / 1e9
-            val bytes = totalBytes.get()
-            val mbps = if (elapsed > 0) (bytes * 8.0) / (elapsed * 1e6) else 0.0
-            ui {
-                tvUpload.text = "${"%.2f".format(mbps)} Mbps"; pbUpload.progress = 1000
-                logConsole(getString(R.string.speedtest_mbps_fmt, mbps, bytes / 1_048_576.0, elapsed))
-            }
-        }
-    }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    //  OOKLA TEST
-    // ═════════════════════════════════════════════════════════════════════════
 
     /**
      * Fetch + ping de tous les serveurs Ookla. Appelé depuis le picker dialog
@@ -985,14 +873,12 @@ class InternetSpeedtestActivity : AppCompatActivity() {
             client.newCall(req).execute().use { resp ->
                 if (resp.isSuccessful) {
                     val json = app.perfectdnsmanager.util.Http.readText(resp.body)
-                    val type = object : TypeToken<List<OoklaServer>>() {}.type
-                    fetched.addAll(Gson().fromJson<List<OoklaServer>>(json, type))
+                    fetched.addAll(OoklaServer.parse(json))
                 } else {
                     val code = resp.code
                     ui { logConsole(getString(R.string.speedtest_ookla_err_code_fmt, code)) }
                 }
             }
-            shutdown(client)
         } catch (e: Exception) {
             Log.w(TAG, "Ookla server list fetch failed", e)
             ui { logConsole(getString(R.string.speedtest_ookla_err_load_fmt, e.message ?: "")) }
@@ -1004,7 +890,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
             val pingJobs = kotlinx.coroutines.coroutineScope {
                 fetched.map { server ->
                     async(Dispatchers.IO) {
-                        if (cancelled.get()) return@async null
+                        if (isDestroyed) return@async null
                         try {
                             val client = plainClient(3)
                             val baseUrl = ooklaBaseUrl(server.url)
@@ -1015,7 +901,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                                 .build()
                             client.newCall(pingReq).execute().use { pingResp ->
                                 val ms = (System.nanoTime() - t0) / 1_000_000.0
-                                if (pingResp.isSuccessful || pingResp.code in 200..499)
+                                if (pingResp.isSuccessful)
                                     server.id to ms
                                 else null
                             }
@@ -1024,7 +910,8 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                 }
             }
             val measured = pingJobs.mapNotNull { it.await() }.toMap()
-            fetched.sortWith(compareBy(nullsLast()) { measured[it.id] })
+            fetched.retainAll { it.id in measured }
+            fetched.sortBy { measured[it.id] }
             ui { ooklaLatencies.putAll(measured) }
         }
 
@@ -1068,8 +955,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                 Log.e(TAG, "Ookla test error", e)
                 ui { logConsole(getString(R.string.speedtest_error_fmt, e.message ?: "")) }
             } finally {
-                running.set(false)
-                ui { updateButton(false) }
+                ui { running.set(false); updateButton(false) }
             }
         }.also { it.start() }
     }
@@ -1091,6 +977,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                 // .use{} : sans lui, une exception entre execute() et close()
                 // laissait la réponse ouverte à chaque ping raté.
                 val ms = client.newCall(req).execute().use {
+                    check(it.isSuccessful)
                     (System.nanoTime() - t0) / 1_000_000.0
                 }
                 pings.add(ms)
@@ -1100,7 +987,6 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                 ui { logConsole(getString(R.string.speedtest_ping_fail_fmt, i)) }
             }
         }
-        shutdown(client)
         if (pings.isNotEmpty() && !cancelled.get()) {
             val avg = pings.average()
             val jitter = if (pings.size > 1) pings.zipWithNext { a, b -> abs(b - a) }.average() else 0.0
@@ -1112,107 +998,16 @@ class InternetSpeedtestActivity : AppCompatActivity() {
         }
     }
 
-    private fun runOoklaDownload(server: OoklaServer) {
-        ui { logConsole(getString(R.string.speedtest_dl_section_fmt, getString(R.string.speedtest_ookla_title), OOKLA_DL_CONNECTIONS, OOKLA_DL_DURATION_SEC)) }
-        val baseUrl = ooklaBaseUrl(server.url)
-        val totalBytes = AtomicLong(0)
-        val t0 = System.nanoTime()
-        val deadline = t0 + OOKLA_DL_DURATION_SEC * 1_000_000_000L
-        val workers = (0 until OOKLA_DL_CONNECTIONS).map {
-            Thread {
-                val c = plainClient(OOKLA_DL_DURATION_SEC.toLong() + 5)
-                try {
-                    while (!cancelled.get() && System.nanoTime() < deadline) {
-                        val req = Request.Builder()
-                            .url("${baseUrl}random4000x4000.jpg?r=${System.nanoTime()}")
-                            .header("Cache-Control", "no-store, no-cache")
-                            .header("User-Agent", OOKLA_USER_AGENT)
-                            .build()
-                        c.newCall(req).execute().use { resp ->
-                            if (resp.isSuccessful) {
-                                resp.body?.byteStream()?.use { stream ->
-                                    val buf = ByteArray(65536)
-                                    while (!cancelled.get() && System.nanoTime() < deadline) {
-                                        val n = stream.read(buf)
-                                        if (n == -1) break
-                                        totalBytes.addAndGet(n.toLong())
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } catch (_: Exception) {
-                } finally { shutdown(c) }
-            }.also { it.isDaemon = true; it.start() }
+    private fun runOoklaDownload(server: OoklaServer) =
+        transfer(OOKLA_DL_CONNECTIONS, OOKLA_DL_DURATION_SEC, R.string.speedtest_ookla_title) {
+            Request.Builder().url("${ooklaBaseUrl(server.url)}random4000x4000.jpg?r=${System.nanoTime()}")
+                .header("User-Agent", OOKLA_USER_AGENT)
         }
-        monitorProgress(totalBytes, t0, deadline, OOKLA_DL_DURATION_SEC) { mbps, progress ->
-            tvDownload.text = "${"%.2f".format(mbps)} Mbps"
-            pbDownload.progress = progress
-        }
-        workers.forEach { it.join(2000); if (it.isAlive) it.interrupt() }
-        if (!cancelled.get()) {
-            val elapsed = (System.nanoTime() - t0) / 1e9
-            val bytes = totalBytes.get()
-            val mbps = if (elapsed > 0) (bytes * 8.0) / (elapsed * 1e6) else 0.0
-            ui {
-                tvDownload.text = "${"%.2f".format(mbps)} Mbps"; pbDownload.progress = 1000
-                logConsole(getString(R.string.speedtest_mbps_fmt, mbps, bytes / 1_048_576.0, elapsed))
-            }
-        }
-    }
 
-    private fun runOoklaUpload(server: OoklaServer) {
-        ui { logConsole(getString(R.string.speedtest_ul_section_fmt, getString(R.string.speedtest_ookla_title), OOKLA_UL_CONNECTIONS, OOKLA_UL_DURATION_SEC)) }
-        val ulUrl = server.url
-        val totalBytes = AtomicLong(0)
-        val t0 = System.nanoTime()
-        val deadline = t0 + OOKLA_UL_DURATION_SEC * 1_000_000_000L
-        val payload = ByteArray(OOKLA_UL_PAYLOAD_SIZE) { (it % 256).toByte() }
-        val workers = (0 until OOKLA_UL_CONNECTIONS).map {
-            Thread {
-                val c = plainClient(OOKLA_UL_DURATION_SEC.toLong() + 5)
-                try {
-                    while (!cancelled.get() && System.nanoTime() < deadline) {
-                        val body = object : okhttp3.RequestBody() {
-                            override fun contentType() = "application/octet-stream".toMediaType()
-                            override fun contentLength() = payload.size.toLong()
-                            override fun writeTo(sink: okio.BufferedSink) {
-                                var off = 0; val chunk = 65536
-                                while (off < payload.size && !cancelled.get() && System.nanoTime() < deadline) {
-                                    val len = minOf(chunk, payload.size - off)
-                                    sink.write(payload, off, len)
-                                    sink.flush()
-                                    totalBytes.addAndGet(len.toLong())
-                                    off += len
-                                }
-                            }
-                        }
-                        val req = Request.Builder()
-                            .url("$ulUrl?r=${System.nanoTime()}")
-                            .post(body)
-                            .header("User-Agent", OOKLA_USER_AGENT)
-                            .build()
-                        try { c.newCall(req).execute().close() } catch (_: Exception) {}
-                    }
-                } catch (_: Exception) {
-                } finally { shutdown(c) }
-            }.also { it.isDaemon = true; it.start() }
+    private fun runOoklaUpload(server: OoklaServer) =
+        transfer(OOKLA_UL_CONNECTIONS, OOKLA_UL_DURATION_SEC, R.string.speedtest_ookla_title, OOKLA_UL_PAYLOAD_SIZE) {
+            Request.Builder().url("${server.url}?r=${System.nanoTime()}").header("User-Agent", OOKLA_USER_AGENT)
         }
-        monitorProgress(totalBytes, t0, deadline, OOKLA_UL_DURATION_SEC) { mbps, progress ->
-            tvUpload.text = "${"%.2f".format(mbps)} Mbps"
-            pbUpload.progress = progress
-        }
-        workers.forEach { it.join(2000); if (it.isAlive) it.interrupt() }
-        if (!cancelled.get()) {
-            val elapsed = (System.nanoTime() - t0) / 1e9
-            val bytes = totalBytes.get()
-            val mbps = if (elapsed > 0) (bytes * 8.0) / (elapsed * 1e6) else 0.0
-            ui {
-                tvUpload.text = "${"%.2f".format(mbps)} Mbps"; pbUpload.progress = 1000
-                logConsole(getString(R.string.speedtest_mbps_fmt, mbps, bytes / 1_048_576.0, elapsed))
-            }
-        }
-    }
 
     /** Extrait la base URL Ookla depuis l'URL upload.php. */
     private fun ooklaBaseUrl(url: String): String {
@@ -1248,8 +1043,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                 Log.e(TAG, "Netflix test error", e)
                 ui { logConsole(getString(R.string.speedtest_error_fmt, e.message ?: "")) }
             } finally {
-                running.set(false)
-                ui { updateButton(false) }
+                ui { running.set(false); updateButton(false) }
             }
         }.also { it.start() }
     }
@@ -1276,7 +1070,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                     val targets = map["targets"] as? List<*> ?: emptyList<Any>()
                     targets.mapNotNull { target ->
                         (target as? Map<*, *>)?.get("url") as? String
-                    }
+                    }.filter(ProfileValidation::isHttpsUrl).take(5)
                 } catch (e: Exception) {
                     Log.w(TAG, "Netflix JSON parse error", e)
                     emptyList()
@@ -1291,8 +1085,6 @@ class InternetSpeedtestActivity : AppCompatActivity() {
             Log.w(TAG, "Netflix API fetch failed", e)
             ui { logConsole(getString(R.string.speedtest_fast_error_fmt, e.message ?: "")) }
             emptyList()
-        } finally {
-            shutdown(client)
         }
     }
 
@@ -1315,6 +1107,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                 // .use{} : sans lui, une exception entre execute() et close()
                 // laissait la réponse ouverte à chaque ping raté.
                 val ms = client.newCall(req).execute().use {
+                    check(it.isSuccessful)
                     (System.nanoTime() - t0) / 1_000_000.0
                 }
                 pings.add(ms)
@@ -1324,7 +1117,6 @@ class InternetSpeedtestActivity : AppCompatActivity() {
                 ui { logConsole(getString(R.string.speedtest_ping_fail_fmt, i)) }
             }
         }
-        shutdown(client)
 
         if (pings.isNotEmpty() && !cancelled.get()) {
             val avg = pings.average()
@@ -1338,125 +1130,99 @@ class InternetSpeedtestActivity : AppCompatActivity() {
         }
     }
 
-    private fun runNetflixDownload(testUrls: List<String>) {
-        val connections = testUrls.size
-        ui { logConsole("\n${getString(R.string.speedtest_dl_section_fmt, getString(R.string.speedtest_netflix_title), connections, NETFLIX_DL_DURATION_SEC)}") }
+    private fun runNetflixDownload(testUrls: List<String>) =
+        transfer(testUrls.size, NETFLIX_DL_DURATION_SEC, R.string.speedtest_netflix_title) { i ->
+            Request.Builder().url(testUrls[i]).header("User-Agent", "Mozilla/5.0")
+        }
 
-        val totalBytes = AtomicLong(0)
-        val t0 = System.nanoTime()
-        val deadline = t0 + NETFLIX_DL_DURATION_SEC * 1_000_000_000L
+    private fun runNetflixUpload(testUrls: List<String>) =
+        transfer(testUrls.size, NETFLIX_DL_DURATION_SEC, R.string.speedtest_netflix_title, 2 * 1024 * 1024) { i ->
+            Request.Builder().url(testUrls[i]).header("User-Agent", "Mozilla/5.0")
+        }
 
-        val workers = testUrls.map { url ->
+    /** Each worker owns a TCP pool. Cancelling this phase never cancels DNS or updates. */
+    private fun transfer(
+        connections: Int, duration: Int, title: Int, uploadSize: Int = 0,
+        request: (Int) -> Request.Builder
+    ) {
+        val upload = uploadSize > 0
+        val label = if (upload) R.string.speedtest_ul_section_fmt else R.string.speedtest_dl_section_fmt
+        val metric = if (upload) tvUpload else tvDownload
+        val progress = if (upload) pbUpload else pbDownload
+        ui { logConsole(getString(label, getString(title), connections, duration)) }
+        val total = AtomicLong()
+        val start = System.nanoTime()
+        val deadline = start + duration * 1_000_000_000L
+        val stopped = AtomicBoolean()
+        fun active() = !stopped.get() && !cancelled.get() && System.nanoTime() < deadline
+        val workers = List(connections) { index ->
             Thread {
-                val c = plainClient(NETFLIX_DL_DURATION_SEC.toLong() + 5)
+                val client = plainClient(duration + 5L)
+                val buffer = if (upload) null else ByteArray(65536)
+                var pending = 0L
+                val body = if (upload) SpeedUpload(uploadSize, ::active) {
+                    pending += it
+                    total.addAndGet(it)
+                } else null
                 try {
-                    while (!cancelled.get() && System.nanoTime() < deadline) {
-                        val req = Request.Builder()
-                            .url(url)
-                            .header("Cache-Control", "no-store, no-cache")
-                            .header("User-Agent", "Mozilla/5.0")
-                            .build()
-                        c.newCall(req).execute().use { resp ->
-                            if (resp.isSuccessful) {
-                                resp.body?.byteStream()?.use { stream ->
-                                    val buf = ByteArray(65536)
-                                    while (!cancelled.get() && System.nanoTime() < deadline) {
-                                        val n = stream.read(buf)
-                                        if (n == -1) break
-                                        totalBytes.addAndGet(n.toLong())
+                    while (active()) {
+                        val builder = request(index)
+                        if (body != null) builder.post(body) else builder.header("Cache-Control", "no-store, no-cache")
+                        val call = client.newCall(builder.build())
+                        transfers.add(call)
+                        try {
+                            if (!active()) break
+                            call.execute().use { response ->
+                                if (!response.isSuccessful) return@Thread
+                                pending = 0L
+                                if (buffer != null) {
+                                    val stream = response.body.byteStream()
+                                    var received = false
+                                    while (active()) {
+                                        val count = stream.read(buffer)
+                                        if (count < 0) break
+                                        received = true
+                                        total.addAndGet(count.toLong())
                                     }
+                                    if (!received) return@Thread
                                 }
                             }
+                        } finally {
+                            transfers.remove(call)
                         }
                     }
                 } catch (_: Exception) {
-                } finally { shutdown(c) }
-            }.also { it.isDaemon = true; it.start() }
+                    // A failed worker stops here. Other connections can still finish.
+                } finally {
+                    // Reject bytes from failed uploads, but count a partial send at the timed cutoff.
+                    if (pending > 0 && active()) total.addAndGet(-pending)
+                    client.connectionPool.evictAll()
+                }
+            }.apply { isDaemon = true; start() }
         }
-
-        monitorProgress(totalBytes, t0, deadline, NETFLIX_DL_DURATION_SEC) { mbps, progress ->
-            tvDownload.text = "${"%.2f".format(mbps)} Mbps"
-            pbDownload.progress = progress
+        try {
+            monitorProgress(total, start, deadline, duration) { mbps, pct ->
+                metric.text = "${"%.2f".format(mbps)} Mbps"
+                progress.progress = pct
+            }
+        } finally {
+            stopped.set(true)
+            cancelTransfers()
+            workers.forEach { it.interrupt() }
+            workers.forEach { it.join(200) }
         }
-
-        workers.forEach { it.join(2000); if (it.isAlive) it.interrupt() }
-
         if (!cancelled.get()) {
-            val elapsed = (System.nanoTime() - t0) / 1e9
-            val bytes = totalBytes.get()
-            val mbps = if (elapsed > 0) (bytes * 8.0) / (elapsed * 1e6) else 0.0
+            val elapsed = duration.toDouble()
+            val bytes = total.get()
+            val mbps = bytes * 8.0 / (elapsed * 1e6)
             ui {
-                tvDownload.text = "${"%.2f".format(mbps)} Mbps"; pbDownload.progress = 1000
-                logConsole(getString(R.string.speedtest_mbps_fmt, mbps, bytes / 1_048_576.0, elapsed))
+                metric.text = if (bytes == 0L) getString(R.string.result_error) else "${"%.2f".format(mbps)} Mbps"
+                progress.progress = 1000
+                logConsole(if (bytes == 0L) getString(R.string.result_error)
+                    else getString(R.string.speedtest_mbps_fmt, mbps, bytes / 1_048_576.0, elapsed))
             }
         }
     }
-
-    /**
-     * Netflix upload : POST chunked vers les URLs CDN OCA Netflix.
-     * L'API Fast.com publique ne fournit pas d'endpoint upload officiel,
-     * mais l'app Fast.com officielle fait POST aux mêmes URLs de download
-     * (Netflix CDN accepte le POST et discard le body, on mesure les bytes
-     * écrits côté client). Reverse-engineered, mais ça correspond à ce que
-     * fait l'app officielle.
-     */
-    private fun runNetflixUpload(testUrls: List<String>) {
-        val connections = testUrls.size
-        ui { logConsole("\n${getString(R.string.speedtest_ul_section_fmt, getString(R.string.speedtest_netflix_title), connections, NETFLIX_DL_DURATION_SEC)}") }
-        val totalBytes = AtomicLong(0)
-        val t0 = System.nanoTime()
-        val deadline = t0 + NETFLIX_DL_DURATION_SEC * 1_000_000_000L
-        val payload = ByteArray(2 * 1024 * 1024) { (it % 256).toByte() }  // 2 MB chunks
-
-        val workers = testUrls.map { url ->
-            Thread {
-                val c = plainClient(NETFLIX_DL_DURATION_SEC.toLong() + 5)
-                try {
-                    while (!cancelled.get() && System.nanoTime() < deadline) {
-                        val body = object : okhttp3.RequestBody() {
-                            override fun contentType() = "application/octet-stream".toMediaType()
-                            override fun contentLength() = payload.size.toLong()
-                            override fun writeTo(sink: okio.BufferedSink) {
-                                var off = 0; val chunk = 65536
-                                while (off < payload.size && !cancelled.get() && System.nanoTime() < deadline) {
-                                    val len = minOf(chunk, payload.size - off)
-                                    sink.write(payload, off, len)
-                                    sink.flush()
-                                    totalBytes.addAndGet(len.toLong())
-                                    off += len
-                                }
-                            }
-                        }
-                        val req = Request.Builder()
-                            .url(url)
-                            .post(body)
-                            .header("User-Agent", "Mozilla/5.0")
-                            .build()
-                        try { c.newCall(req).execute().close() } catch (_: Exception) {}
-                    }
-                } catch (_: Exception) {
-                } finally { shutdown(c) }
-            }.also { it.isDaemon = true; it.start() }
-        }
-        monitorProgress(totalBytes, t0, deadline, NETFLIX_DL_DURATION_SEC) { mbps, progress ->
-            tvUpload.text = "${"%.2f".format(mbps)} Mbps"
-            pbUpload.progress = progress
-        }
-        workers.forEach { it.join(2000); if (it.isAlive) it.interrupt() }
-        if (!cancelled.get()) {
-            val elapsed = (System.nanoTime() - t0) / 1e9
-            val bytes = totalBytes.get()
-            val mbps = if (elapsed > 0) (bytes * 8.0) / (elapsed * 1e6) else 0.0
-            ui {
-                tvUpload.text = "${"%.2f".format(mbps)} Mbps"; pbUpload.progress = 1000
-                logConsole(getString(R.string.speedtest_mbps_fmt, mbps, bytes / 1_048_576.0, elapsed))
-            }
-        }
-    }
-
-    // ═════════════════════════════════════════════════════════════════════════
-    //  HELPERS
-    // ═════════════════════════════════════════════════════════════════════════
 
     /**
      * Polls [totalBytes] every 500 ms until [deadline] and posts UI updates
@@ -1492,19 +1258,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
         scrollConsole.post { scrollConsole.fullScroll(View.FOCUS_DOWN) }
     }
 
-    /** Client de mesure — dérivé du pool partagé, sans reprise silencieuse. */
     private fun plainClient(timeoutSec: Long): OkHttpClient =
-        app.perfectdnsmanager.util.Http.forSpeedTest(timeoutSec)
-
-    /**
-     * No-op conservé pour les 13 sites d'appel.
-     *
-     * Les clients viennent maintenant du pool partagé (cf. [Http]) : appeler
-     * `dispatcher.executorService.shutdown()` sur un client dérivé tuerait le
-     * dispatcher COMMUN à toute l'app — plus aucune requête HTTP ensuite. OkHttp
-     * recycle les connexions oisives tout seul, il n'y a rien à fermer ici.
-     */
-    @Suppress("UNUSED_PARAMETER")
-    private fun shutdown(c: OkHttpClient) { /* pool partagé : rien à fermer */ }
-
+        app.perfectdnsmanager.util.Http.forSpeedTest(timeoutSec).newBuilder()
+            .dispatcher(testDispatcher).build()
 }

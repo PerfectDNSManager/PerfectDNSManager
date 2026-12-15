@@ -295,12 +295,12 @@ class UpdateManager(private val context: Context) {
                         }
                     }
                 }
-                Log.i(TAG, "Download complete: ${dest.absolutePath}")
+                Log.i(TAG, "Download complete")
                 if (progressUi.cancelled.get()) throw java.io.IOException("cancelled")
                 progressUi.stage(R.string.update_verifying)
                 installApk(dest, progressUi, target)
             } catch (e: Exception) {
-                Log.e(TAG, "Download error: ${e.javaClass.simpleName}: ${e.message}")
+                Log.e(TAG, "Download error: ${e.javaClass.simpleName}")
                 destination?.delete()
                 finishTransfer(progressUi,if(progressUi.cancelled.get()) null else appContext.getString(R.string.update_download_error))
             }

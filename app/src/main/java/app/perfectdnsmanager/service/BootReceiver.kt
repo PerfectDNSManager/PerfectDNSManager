@@ -28,7 +28,6 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val validActions = setOf(
             Intent.ACTION_BOOT_COMPLETED,
-            "android.intent.action.LOCKED_BOOT_COMPLETED",
             Intent.ACTION_MY_PACKAGE_REPLACED
         )
         if (intent.action !in validActions) return
@@ -58,7 +57,7 @@ class BootReceiver : BroadcastReceiver() {
         val profile = try {
             Gson().fromJson(profileJson, DnsProfile::class.java)
         } catch (e: Exception) {
-            Log.e(TAG, "Error parsing DNS profile: ${e.message}")
+            Log.e(TAG, "Error parsing DNS profile: ${e.javaClass.simpleName}")
             return
         }
 
@@ -70,6 +69,11 @@ class BootReceiver : BroadcastReceiver() {
         Thread {
             try {
                 Thread.sleep(BOOT_DELAY_MS)
+                // Settings and the active profile can change while Android finishes booting.
+                if (!prefs.getBoolean("auto_reconnect_dns", false) ||
+                    prefs.getString("selected_profile_json", null) != profileJson ||
+                    prefs.getString("last_method", "VPN") != lastMethod ||
+                    DnsVpnService.isVpnRunning) return@Thread
 
                 // Preserve an externally configured DoT even if last_method still says VPN.
                 if (PrivateDnsGuard.isStrictActive(context)) {
@@ -104,7 +108,7 @@ class BootReceiver : BroadcastReceiver() {
                     postVpnPermissionNotification(context)
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Error during VPN reconnection: ${e.message}")
+                Log.e(TAG, "Error during VPN reconnection: ${e.javaClass.simpleName}")
             } finally {
                 pendingResult.finish()
             }

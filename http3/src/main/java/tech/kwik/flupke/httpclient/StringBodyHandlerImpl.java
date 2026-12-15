@@ -35,10 +35,10 @@ public class StringBodyHandlerImpl implements HttpResponse.BodyHandler<String> {
 
             @Override
             public void onComplete() {
-                int size = dataBuffers.stream().mapToInt(b -> b.limit()).sum();
+                int size = dataBuffers.stream().mapToInt(ByteBuffer::remaining).sum();
                 ByteBuffer bytes = ByteBuffer.allocate(size);
                 dataBuffers.forEach(buffer -> bytes.put(buffer));
-                future.complete(new String(bytes.array()));
+                future.complete(new String(bytes.array(), java.nio.charset.StandardCharsets.UTF_8));
             }
 
             @Override

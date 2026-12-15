@@ -25,10 +25,8 @@ import app.perfectdnsmanager.util.ProfileValidation
 import app.perfectdnsmanager.util.DnsWire
 import app.perfectdnsmanager.util.redactDnsUrl
 import okhttp3.Dns
-import okhttp3.MediaType.Companion.toMediaType
+import app.perfectdnsmanager.util.DohTransport
 import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.FileOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -206,37 +204,6 @@ class DnsVpnService : VpnService() {
         fun protectSocket(socket: java.net.DatagramSocket): Boolean {
             return instance?.protect(socket) ?: false
         }
-
-        private val IPV4_RE = Regex("^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$")
-
-        /**
-         * Plafond d'une réponse DNS acceptée en amont (DoH comme DoQ). Sans lui,
-         * un résolveur hostile fait allouer une mémoire arbitraire par requête et
-         * `buildPkt` tronque silencieusement le champ Total Length IPv4 (16 bits).
-         * Aligné sur DoQClient.MAX_RESP_BYTES.
-         */
-        private const val MAX_RESP_BYTES = 8192
-
-        /** Map of IP-based DoH endpoints to their correct TLS/SNI hostname */
-        private val DOH_SNI_MAP = mapOf(
-            "9.9.9.9" to "dns.quad9.net",
-            "9.9.9.10" to "dns10.quad9.net",
-            "9.9.9.11" to "dns11.quad9.net",
-            "9.9.9.12" to "dns12.quad9.net",
-            "149.112.112.112" to "dns.quad9.net",
-            "149.112.112.9" to "dns.quad9.net",
-            "149.112.112.10" to "dns10.quad9.net",
-            "149.112.112.11" to "dns11.quad9.net",
-            "149.112.112.12" to "dns12.quad9.net",
-            "1.1.1.1" to "cloudflare-dns.com",
-            "1.0.0.1" to "cloudflare-dns.com",
-            "1.1.1.2" to "security.cloudflare-dns.com",
-            "1.0.0.2" to "security.cloudflare-dns.com",
-            "1.1.1.3" to "family.cloudflare-dns.com",
-            "1.0.0.3" to "family.cloudflare-dns.com",
-            "8.8.8.8" to "dns.google",
-            "8.8.4.4" to "dns.google"
-        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -469,7 +436,6 @@ class DnsVpnService : VpnService() {
 
             tunReaderThread!!.start()
             // Mettre à jour la notification avec le vrai DNS (startForeground déjà appelé dans onStartCommand)
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
             startForeground(NOTIF_ID, mkNotif("DNS: " + (if (app.perfectdnsmanager.data.UnboundMode.isRecursive(dnsServer))
                 "Unbound · ${getString(R.string.unbound_recursive_name)}" else redactDnsUrl(dnsServer)) + if (antiDpiSession != null) " · ByeDPI" else ""))
             getSharedPreferences("prefs", MODE_PRIVATE).edit().putBoolean("vpn_active", true).apply()
@@ -690,65 +656,8 @@ class DnsVpnService : VpnService() {
     // ── DoH via OkHttp (HTTP/2) ─────────────────────────────────────────
 
     private fun doH(q: ByteArray, url: String): ByteArray? = try {
-        // For IP-based URLs (e.g. https://9.9.9.9/dns-query), rewrite to hostname for TLS/SNI
-        val finalUrl = run {
-            val parsed = java.net.URL(url)
-            val host = parsed.host
-            val isIpHost = host.matches(IPV4_RE)
-            if (isIpHost) {
-                val tlsHost = DOH_SNI_MAP[host] ?: host
-                val path = if (parsed.path.isNullOrEmpty()) "/dns-query" else parsed.path
-                val port = if (parsed.port > 0) ":${parsed.port}" else ""
-                "https://$tlsHost$port$path" + (parsed.query?.let { "?$it" } ?: "")
-            } else url
-        }
-
-        val body = q.toRequestBody("application/dns-message".toMediaType())
-        val request = Request.Builder()
-            .url(finalUrl)
-            .post(body)
-            .header("Accept", "application/dns-message")
-            .build()
-
-        // .use{} garantit la fermeture de la connexion MÊME si .bytes() throw
-        // (timeout/reset sous charge). Sans ça, chaque erreur fuit un FD → à
-        // terme épuisement des descripteurs → plus aucune résolution DoH.
-        okHttpClient.newCall(request).execute().use { response ->
-            // Lecture BORNÉE : `body.bytes()` chargeait la réponse entière, sans
-            // limite, alors que DoQ plafonnait déjà à MAX_RESP_BYTES. On lit un
-            // octet de plus que le plafond pour détecter le dépassement.
-            // On lit un octet de plus que le plafond : si on l'atteint, la
-            // réponse dépasse et on la rejette.
-            val responseBody = response.body?.byteStream()?.use { readBounded(it, MAX_RESP_BYTES + 1) }
-            when {
-                responseBody == null || !response.isSuccessful -> {
-                    Log.w(T, "DoH: HTTP ${response.code} body=${responseBody?.size ?: 0}")
-                    null
-                }
-                responseBody.size > MAX_RESP_BYTES -> {
-                    Log.w(T, "DoH: réponse trop grande (> $MAX_RESP_BYTES o) — rejet")
-                    null
-                }
-                responseBody.size < 12 -> {
-                    Log.w(T, "DoH: réponse tronquée (${responseBody.size} o)")
-                    null
-                }
-                else -> responseBody
-            }
-        }
+        DohTransport.exchange(okHttpClient, url, q)
     } catch (e: Exception) { Log.w(T, "DoH err: ${e.javaClass.simpleName}"); null }
-
-    /** Lit au plus [max] octets d'un flux, sans allouer sur la foi du serveur. */
-    private fun readBounded(input: java.io.InputStream, max: Int): ByteArray {
-        val out = java.io.ByteArrayOutputStream()
-        val buf = ByteArray(4096)
-        while (out.size() < max) {
-            val n = input.read(buf, 0, minOf(buf.size, max - out.size()))
-            if (n < 0) break
-            out.write(buf, 0, n)
-        }
-        return out.toByteArray()
-    }
 
     /** Resolve only the provider hostname outside the VPN, never application queries.
      * Network.getAllByName preserves all A/AAAA candidates and uses the physical
@@ -779,7 +688,7 @@ class DnsVpnService : VpnService() {
     private fun buildPkt(src: ByteArray, dst: ByteArray, sp: Int, dp: Int, data: ByteArray): ByteArray {
         // Le champ Total Length d'un en-tête IPv4 tient sur 16 bits : au-delà, la
         // valeur écrite serait tronquée et le paquet injecté dans le TUN malformé.
-        require(data.size <= MAX_RESP_BYTES) { "payload DNS trop grand (${data.size} o)" }
+        require(data.size <= DnsMessages.MAX_BYTES) { "payload DNS trop grand (${data.size} o)" }
         val totalLen = 20 + 8 + data.size
         val p = ByteArray(totalLen)
         // IPv4 header
