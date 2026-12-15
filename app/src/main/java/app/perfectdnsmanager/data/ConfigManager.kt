@@ -149,7 +149,7 @@ class ConfigManager(private val context: Context) {
             rewriteRuleCount = rules.size
 
             // Save directly to SharedPrefs "dns_rewrite_rules", key "rules"
-            val rewritePrefs = context.getSharedPreferences("dns_rewrite_rules", Context.MODE_PRIVATE)
+            val rewritePrefs = context.getSharedPreferences(DnsRewriteRepository.STORE, Context.MODE_PRIVATE)
             rewritePrefs.edit { putString("rules", gson.toJson(rules)) }
         }
 

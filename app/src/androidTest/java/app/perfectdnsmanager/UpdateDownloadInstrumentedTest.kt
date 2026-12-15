@@ -75,7 +75,7 @@ class UpdateDownloadInstrumentedTest {
             assertTrue(java.io.File(inst.targetContext.cacheDir,"updates").listFiles().orEmpty().isEmpty())
             onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(click())
             scenario.onActivity { start(it,false) }
-            awaitCondition { onView(withText(R.string.update_signature_mismatch)).inRoot(isDialog()).check(matches(isDisplayed())) }
+            awaitCondition { onView(withText(R.string.update_invalid_apk)).inRoot(isDialog()).check(matches(isDisplayed())) }
             assertTrue(java.io.File(inst.targetContext.cacheDir,"updates").listFiles().orEmpty().isEmpty())
             onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(click())
         }

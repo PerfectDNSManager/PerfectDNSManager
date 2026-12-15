@@ -310,9 +310,10 @@ class UpdateManager(private val context: Context) {
 
     /** Runs on the download worker. Only the installer hand-off needs the main thread. */
     private fun installApk(apkFile: File, ui: UpdateProgressUi, target: UpdateChannel, version: String) {
-        if (!verifyApkSignature(apkFile, target, version)) {
+        val problem = verifyUpdate(apkFile, target, version)
+        if (problem != null) {
             apkFile.delete()
-            finishTransfer(ui, appContext.getString(R.string.update_signature_mismatch))
+            finishTransfer(ui, appContext.getString(problem.message))
             return
         }
         runOnMainThread {
@@ -338,13 +339,17 @@ class UpdateManager(private val context: Context) {
         }
     }
 
-    /**
-     * Compare le SHA-256 du certificat de signature de l'APK téléchargé avec
-     * celui de l'app courante. Renvoie false si différent ou indéterminable.
-     * On utilise l'API PackageManager pour parser l'APK (ne nécessite aucune
-     * permission supplémentaire et fonctionne hors ligne).
-     */
-    private fun verifyApkSignature(apkFile: File, target: UpdateChannel, version: String): Boolean {
+    internal enum class UpdateProblem(@get:androidx.annotation.StringRes val message: Int) {
+        UNREADABLE(R.string.update_invalid_apk),
+        CHANNEL(R.string.update_wrong_package),
+        VERSION(R.string.update_version_changed),
+        OLDER(R.string.update_older_version),
+        UNVERIFIED(R.string.update_verification_failed),
+        SIGNATURE(R.string.update_signature_mismatch)
+    }
+
+    /** Null only once identity, version and signer have all been verified. */
+    internal fun verifyUpdate(apkFile: File, target: UpdateChannel, version: String): UpdateProblem? {
         return try {
             val pm = appContext.packageManager
             val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -355,32 +360,28 @@ class UpdateManager(private val context: Context) {
                 PackageManager.GET_SIGNATURES
             }
             val downloadedInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, flags or PackageManager.GET_META_DATA)
-                ?: run { Log.e(TAG, "Cannot parse APK"); return false }
-            // The moving beta tag may have changed between confirmation and download.
-            val expectedName = if (BuildConfig.DEBUG) "$version-local" else version
-            if (downloadedInfo.versionName != expectedName) return false
+                ?: return UpdateProblem.UNREADABLE
             val metadata = downloadedInfo.applicationInfo?.metaData
             if (!target.accepts(downloadedInfo.packageName, metadata?.getString("app.perfectdnsmanager.EDITION"),
-                    metadata?.getString("app.perfectdnsmanager.CHANNEL"), BuildConfig.DEBUG)) return false
+                    metadata?.getString("app.perfectdnsmanager.CHANNEL"), BuildConfig.DEBUG)) return UpdateProblem.CHANNEL
+            // The moving beta tag may have changed between confirmation and download.
+            val expectedName = if (BuildConfig.DEBUG) "$version-local" else version
+            if (downloadedInfo.versionName != expectedName) return UpdateProblem.VERSION
             val installedInfo = pm.getPackageInfo(appContext.packageName, flags)
 
             @Suppress("DEPRECATION")
-            if (downloadedInfo.versionCode < installedInfo.versionCode) return false
+            if (downloadedInfo.versionCode < installedInfo.versionCode) return UpdateProblem.OLDER
             val downloadedSigs = signaturesFor(downloadedInfo)
             val installedSigs = signaturesFor(installedInfo)
             if (downloadedSigs.isEmpty() || installedSigs.isEmpty()) {
-                Log.e(TAG, "Empty signatures (downloaded=${downloadedSigs.size}, installed=${installedSigs.size})")
-                return false
+                return UpdateProblem.UNVERIFIED
             }
-            val match = app.perfectdnsmanager.util.ApkSignerPolicy.accepts(
-                installedSigs, downloadedSigs, signaturesFor(downloadedInfo, history = true))
-            if (!match) {
-                Log.e(TAG, "Signature mismatch: installed=${installedSigs.firstOrNull()?.take(16)}… downloaded=${downloadedSigs.firstOrNull()?.take(16)}…")
-            }
-            match
+            if (app.perfectdnsmanager.util.ApkSignerPolicy.accepts(
+                    installedSigs, downloadedSigs, signaturesFor(downloadedInfo, history = true))
+            ) null else UpdateProblem.SIGNATURE
         } catch (e: Exception) {
-            Log.e(TAG, "verifyApkSignature error", e)
-            false
+            Log.e(TAG, "APK verification failed: ${e.javaClass.simpleName}")
+            UpdateProblem.UNVERIFIED
         }
     }
 

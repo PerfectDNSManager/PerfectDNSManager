@@ -18,6 +18,9 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import app.perfectdnsmanager.MainActivity
 import app.perfectdnsmanager.R
+import app.perfectdnsmanager.data.DnsProfile
+import app.perfectdnsmanager.data.DnsType
+import app.perfectdnsmanager.util.ClassicDns
 import app.perfectdnsmanager.data.DnsRewriteRepository
 import app.perfectdnsmanager.data.DnsRewriteIndex
 import app.perfectdnsmanager.util.DnsMessages
@@ -47,6 +50,8 @@ class DnsVpnService : VpnService() {
     private var vpnInterface: ParcelFileDescriptor? = null
     private var dnsServer: String = "1.1.1.1"
     private var dnsServerSecondary: String? = null
+    private var primaryV6: String? = null
+    private var secondaryV6: String? = null
     @Volatile private var isRunning = false
     private var tunReaderThread: Thread? = null
     private var tunOut: FileOutputStream? = null
@@ -54,7 +59,10 @@ class DnsVpnService : VpnService() {
 
     private var doqClient: DoQClient? = null
     private var doh3Client: DoH3Client? = null
-    private val upstreamMap = ConcurrentHashMap<String, String>()
+    private class Upstream(val endpoint: String, ipv6: String?) {
+        val classic = if (ProfileValidation.isIpv4(endpoint)) ClassicDns(endpoint, ipv6) else null
+    }
+    private val upstreamMap = ConcurrentHashMap<String, Upstream>()
 
     /**
      * Pool BORNÉ pour les requêtes DoH/DoQ. Avant, chaque requête DNS créait
@@ -171,8 +179,17 @@ class DnsVpnService : VpnService() {
         }
     }
 
+    // Observe the rules store only while this service exists. Editing a rule must
+    // never start a foreground service or overwrite the active DNS notification.
+    private val rulesListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        if (!destroyed) control.execute {
+            if (isRunning && !destroyed) rewriteRules = DnsRewriteIndex.from(DnsRewriteRepository(this).getAllRules())
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        getSharedPreferences(DnsRewriteRepository.STORE, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(rulesListener)
         getSharedPreferences("prefs", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(prefilterListener)
     }
 
@@ -188,7 +205,18 @@ class DnsVpnService : VpnService() {
         const val ACTION_START = "app.perfectdnsmanager.START_VPN"
         const val ACTION_STOP = "app.perfectdnsmanager.STOP_VPN"
         const val ACTION_RESTART = "app.perfectdnsmanager.RESTART_VPN"
-        const val ACTION_RELOAD_RULES = "app.perfectdnsmanager.RELOAD_RULES"
+        private const val PRIMARY_V6 = "dns_primary_v6"
+        private const val SECONDARY_V6 = "dns_secondary_v6"
+
+        fun putEndpoints(intent: Intent, profile: DnsProfile) {
+            intent.putExtra(EXTRA_DNS_PRIMARY, profile.primary)
+            intent.putExtra(EXTRA_DNS_SECONDARY, profile.secondary)
+            if (profile.type == DnsType.DEFAULT) {
+                intent.putExtra(PRIMARY_V6, profile.primaryV6)
+                intent.putExtra(SECONDARY_V6, profile.secondaryV6)
+            }
+        }
+
         const val EXTRA_DNS_PRIMARY = "dns_primary"
         const val EXTRA_DNS_SECONDARY = "dns_secondary"
         private const val CH_ID = "dns_vpn_channel"
@@ -207,10 +235,6 @@ class DnsVpnService : VpnService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIF_ID, mkNotif(getString(R.string.notif_starting)))
-        if (intent?.action == ACTION_RELOAD_RULES) {
-            control.execute { rewriteRules = DnsRewriteIndex.from(DnsRewriteRepository(this).getAllRules()) }
-            return START_STICKY
-        }
         val requestGeneration = generation.incrementAndGet()
         control.execute {
             if (destroyed || requestGeneration != generation.get()) return@execute
@@ -222,15 +246,21 @@ class DnsVpnService : VpnService() {
             try {
                 val primary: String
                 val secondary: String?
+                val v6: String?
+                val altV6: String?
                 if (intent?.action == ACTION_START || intent?.action == ACTION_RESTART) {
                     primary = intent.getStringExtra(EXTRA_DNS_PRIMARY) ?: error("Missing DNS")
                     secondary = intent.getStringExtra(EXTRA_DNS_SECONDARY)
+                    v6 = intent.getStringExtra(PRIMARY_V6)
+                    altV6 = intent.getStringExtra(SECONDARY_V6)
                 } else {
                     val json = getSharedPreferences("prefs", MODE_PRIVATE).getString("selected_profile_json", null)
                         ?: error("Missing saved profile")
                     val profile = com.google.gson.Gson().fromJson(json, app.perfectdnsmanager.data.DnsProfile::class.java)
                     require(ProfileValidation.isUsable(profile) && profile.type != app.perfectdnsmanager.data.DnsType.DOT)
                     primary = profile.primary; secondary = profile.secondary
+                    v6 = profile.primaryV6
+                    altV6 = profile.secondaryV6
                 }
                 fun usable(v: String) = ProfileValidation.isIpv4(v) ||
                     ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOH, v) ||
@@ -240,11 +270,15 @@ class DnsVpnService : VpnService() {
                 require(usable(primary) && (secondary.isNullOrBlank() || usable(secondary)))
                 require(!app.perfectdnsmanager.data.UnboundMode.isRecursive(secondary.orEmpty()))
                 require(!app.perfectdnsmanager.data.UnboundMode.isRecursive(primary) || secondary.isNullOrBlank())
+                val classic = ProfileValidation.isIpv4(primary)
+                if (classic) require(listOfNotNull(v6, altV6).all { it.isBlank() || ProfileValidation.isIpv6(it) })
                 if (!PrivateDnsGuard.tryDisable(this)) {
                     postPrivateDnsLockedNotification()
                     stopSelfResult(startId); return@execute
                 }
                 if (destroyed || requestGeneration != generation.get()) return@execute
+                primaryV6 = v6?.takeIf { classic && it.isNotBlank() }
+                secondaryV6 = altV6?.takeIf { classic && it.isNotBlank() }
                 dnsServer = ProfileValidation.normalizeEndpoint(primary)
                 dnsServerSecondary = secondary?.takeIf { it.isNotBlank() }?.let(ProfileValidation::normalizeEndpoint)
                 sessionGeneration = requestGeneration
@@ -364,12 +398,13 @@ class DnsVpnService : VpnService() {
 
             upstreamMap.clear()
             val a1 = "192.0.2.2"
-            upstreamMap[a1] = dnsServer
+            upstreamMap[a1] = Upstream(dnsServer, primaryV6.takeUnless { disableIpv6 })
             builder.addDnsServer(a1)
             builder.addRoute(a1, 32)
-            if (!dnsServerSecondary.isNullOrEmpty()) {
+            val secondaryAddress = secondaryV6.takeUnless { disableIpv6 }
+            if (dnsServerSecondary != null || secondaryAddress != null) {
                 val a2 = "192.0.2.3"
-                upstreamMap[a2] = dnsServerSecondary!!
+                upstreamMap[a2] = Upstream(dnsServerSecondary ?: dnsServer, secondaryAddress)
                 builder.addDnsServer(a2)
                 builder.addRoute(a2, 32)
             }
@@ -466,7 +501,8 @@ class DnsVpnService : VpnService() {
             val srcIp = buf.copyOfRange(12, 16)
             val dstIp = buf.copyOfRange(16, 20)
             val srcPort = (buf[ihl].toInt() and 0xFF) shl 8 or (buf[ihl + 1].toInt() and 0xFF)
-            val real = upstreamMap[ipStr(dstIp)] ?: return
+            val upstream = upstreamMap[ipStr(dstIp)] ?: return
+            val real = upstream.endpoint
 
             var query = buf.copyOfRange(off, buf.size)
 
@@ -545,8 +581,10 @@ class DnsVpnService : VpnService() {
                     val q = query
                     submitQuery {
                         if (localGeneration == generation.get()) {
-                            val resp = DnsWire.exchange(InetAddress.getByName(real), q) { sock ->
-                                localGeneration == generation.get() && protect(sock)
+                            val resp = upstream.classic?.exchange { address, timeout ->
+                                DnsWire.exchange(address, q, timeout) { sock ->
+                                    localGeneration == generation.get() && !destroyed && protect(sock)
+                                }
                             }
                             writeUpstreamResult(p, resp)
                         }
@@ -781,6 +819,7 @@ class DnsVpnService : VpnService() {
     }
 
     override fun onDestroy() {
+        getSharedPreferences(DnsRewriteRepository.STORE, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(rulesListener)
         getSharedPreferences("prefs", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(prefilterListener)
         destroyed = true; generation.incrementAndGet()
         control.execute { stopVpn() }

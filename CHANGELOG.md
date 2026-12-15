@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.22-beta.1 — 15 décembre 2026
+
+- Pour les DNS classiques, PDM utilise les adresses IPv6 principales et secondaires du profil lorsque le blocage IPv6 est désactivé. En cas d’absence de réponse, il réessaie en IPv4 sur le même profil. Le réglage reste désactivé par défaut.
+- Le test de vitesse distingue les adresses IPv4 et IPv6 accessibles, y compris celles des profils personnels. Chaque mesure correspond à l’adresse indiquée.
+- La réinitialisation complète efface les données locales de PDM, y compris les règles de réécriture, les profils et les appairages. Après confirmation, Android ferme PDM. Rouvrez l’application pour repartir de zéro.
+- Modifier les règles de réécriture ne démarre plus le service VPN à l’arrêt. Les changements s’appliquent à la connexion active sans redémarrage.
+- Les erreurs de mise à jour distinguent les fichiers illisibles, les versions différentes ou plus anciennes, les erreurs de canal et les problèmes de signature. Les messages sont disponibles dans les 12 langues.
+- Android 5 minimum, quatre architectures et compatibilité avec les pages mémoire de 16 Ko conservés.
+
 ## 2.4.21-beta.1 — 15 décembre 2026
 
 - PDM réunit Lite et Advanced dans une seule application. Unbound, le préfiltre local et ByeDPI restent facultatifs et désactivés par défaut.

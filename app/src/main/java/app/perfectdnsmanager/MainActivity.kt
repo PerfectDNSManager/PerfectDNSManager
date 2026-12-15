@@ -201,8 +201,7 @@ open class MainActivity : AppCompatActivity() {
                         // VPN→VPN : restart le VPN avec le nouveau profil
                         val svcIntent = Intent(this@MainActivity, DnsVpnService::class.java).apply {
                             action = DnsVpnService.ACTION_RESTART
-                            putExtra(DnsVpnService.EXTRA_DNS_PRIMARY, newProfile.primary)
-                            newProfile.secondary?.let { putExtra(DnsVpnService.EXTRA_DNS_SECONDARY, it) }
+                            DnsVpnService.putEndpoints(this, newProfile)
                         }
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
                             startForegroundService(svcIntent) else startService(svcIntent)
@@ -1365,8 +1364,7 @@ open class MainActivity : AppCompatActivity() {
         // d'un utilisateur qui les avait décochés avant sa première connexion.
         val intent = Intent(this, DnsVpnService::class.java).apply {
             action = DnsVpnService.ACTION_START
-            putExtra(DnsVpnService.EXTRA_DNS_PRIMARY, profile.primary)
-            profile.secondary?.let { putExtra(DnsVpnService.EXTRA_DNS_SECONDARY, it) }
+            DnsVpnService.putEndpoints(this, profile)
         }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) startForegroundService(intent)
         else startService(intent)

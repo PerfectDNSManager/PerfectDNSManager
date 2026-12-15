@@ -88,8 +88,7 @@ class BootReceiver : BroadcastReceiver() {
                     // Permission OK → start VPN service directly
                     val vpnIntent = Intent(context, DnsVpnService::class.java).apply {
                         this.action = DnsVpnService.ACTION_START
-                        putExtra(DnsVpnService.EXTRA_DNS_PRIMARY, profile.primary)
-                        profile.secondary?.let { putExtra(DnsVpnService.EXTRA_DNS_SECONDARY, it) }
+                        DnsVpnService.putEndpoints(this, profile)
                     }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         context.startForegroundService(vpnIntent)

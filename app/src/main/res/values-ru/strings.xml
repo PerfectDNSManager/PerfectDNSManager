@@ -357,7 +357,7 @@
     <!-- Reset app -->
     <string name="reset_app_button">⚠ Сбросить приложение</string>
     <string name="reset_app_title">Полный сброс</string>
-    <string name="reset_app_message">Все данные будут удалены.\n\nПриложение перезапустится.\n\nВы уверены?</string>
+    <string name="reset_app_message">Все данные PDM, включая профили, правила и сопряжения, будут удалены. PDM закроется. Чтобы начать заново, откройте приложение ещё раз. Продолжить?</string>
     <string name="reset_app_confirm">Да, сбросить всё</string>
     <string name="domain_tester_title">Тестер доменов</string>
     <string name="domain_tester_add">+ Добавить домен</string>
@@ -611,4 +611,10 @@
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
     <string name="speedtest_fast_none">Нет доступных серверов Fast.com.</string>
     <string name="split_tunnel_missing_app">%1$s (не установлено)</string>
+    <string name="reset_failed">Android не удалось сбросить настройки PDM.</string>
+    <string name="update_invalid_apk">APK не читается или повреждён. Скачайте его заново.</string>
+    <string name="update_wrong_package">APK не соответствует приложению или выбранному каналу.</string>
+    <string name="update_version_changed">Загруженная версия отличается от предложенной. Проверьте обновления ещё раз.</string>
+    <string name="update_older_version">Загруженная версия старее установленной.</string>
+    <string name="update_verification_failed">Не удалось проверить APK. Установка отменена.</string>
 </resources>

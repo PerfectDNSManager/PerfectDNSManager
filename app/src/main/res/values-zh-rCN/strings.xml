@@ -357,7 +357,7 @@
     <!-- Reset app -->
     <string name="reset_app_button">⚠ 重置应用</string>
     <string name="reset_app_title">完全重置</string>
-    <string name="reset_app_message">所有数据将被删除。\n\n应用将重新启动。\n\n确定吗？</string>
+    <string name="reset_app_message">将清除所有 PDM 数据，包括配置、规则和配对记录。PDM 将关闭，请重新打开应用以重新开始。是否继续？</string>
     <string name="reset_app_confirm">是，重置一切</string>
     <string name="domain_tester_title">域名测试器</string>
     <string name="domain_tester_add">+ 添加域名</string>
@@ -605,4 +605,10 @@
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
     <string name="speedtest_fast_none">没有可用的 Fast.com 服务器。</string>
     <string name="split_tunnel_missing_app">%1$s (未安装)</string>
+    <string name="reset_failed">Android 无法重置 PDM。</string>
+    <string name="update_invalid_apk">APK 无法读取或已损坏，请重新下载。</string>
+    <string name="update_wrong_package">此 APK 与应用或所选更新渠道不符。</string>
+    <string name="update_version_changed">下载的版本与所提供的版本不同，请重新检查更新。</string>
+    <string name="update_older_version">下载的版本低于已安装的版本。</string>
+    <string name="update_verification_failed">无法验证 APK，已取消安装。</string>
 </resources>

@@ -61,12 +61,12 @@ class DnsPrefilterInstrumentedTest {
         // NetworkAgent publication precedes per-UID route/socket setup.
         SystemClock.sleep(500)
     }
-    private fun request(host: String, type: Int = Type.A): Message {
+    private fun request(host: String, type: Int = Type.A, slot: String = "192.0.2.2"): Message {
         val q = Message.newQuery(Record.newRecord(Name.fromString("$host."), type, DClass.IN))
         // Explicitly probe the newly established VPN. During route propagation,
         // the host network can intercept this reserved address and fake answers.
         val network = vpnNetwork() ?: error("PDM VPN network is absent")
-        val response = DnsWire.exchange(InetAddress.getByName("192.0.2.2"), q.toWire(), 10000) { socket ->
+        val response = DnsWire.exchange(InetAddress.getByName(slot), q.toWire(), 10000) { socket ->
             if (Build.VERSION.SDK_INT >= 22) try { network.bindSocket(socket) }
             catch (error: Exception) { throw AssertionError("Cannot bind DNS probe to VPN $network", error) }
             true
@@ -105,6 +105,64 @@ class DnsPrefilterInstrumentedTest {
             .putString("selected_profile_json", com.google.gson.Gson().toJson(selected)).commit()
         return activity
     }
+    /** Run PrefilterDnsFixture twice, without arguments and with "ipv6". Distinct
+     * replies identify the actual upstream socket family, independent of the QTYPE. */
+    @Test fun classicDnsUsesBothIpv6SlotsAndReloadsRulesOnlyWhenRunning() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("dualStackFixture") == "true")
+        val activity = prepare()
+        val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+        val rules = app.perfectdnsmanager.data.DnsRewriteRepository(context)
+        val rule = app.perfectdnsmanager.data.DnsRewriteRule(1100, "source.prefilter.test", "dest.prefilter.test")
+        val profile = app.perfectdnsmanager.data.DnsProfile(
+            providerName = "Test", name = "Family", type = app.perfectdnsmanager.data.DnsType.DEFAULT,
+            primary = "127.0.0.1", secondary = "127.0.0.1", primaryV6 = "::1", secondaryV6 = "::1", isCustom = true)
+        fun launch(saved: Boolean) {
+            val intent = Intent(context, DnsVpnService::class.java)
+            if (!saved) {
+                intent.action = DnsVpnService.ACTION_START
+                DnsVpnService.putEndpoints(intent, profile)
+            }
+            androidx.core.content.ContextCompat.startForegroundService(context, intent)
+            waitFor { DnsVpnService.isVpnRunning && vpnNetwork() != null }
+            SystemClock.sleep(600)
+        }
+        fun checkBoth(last: String) {
+            for (slot in listOf("192.0.2.2", "192.0.2.3")) {
+                val answer = request("probe.prefilter.test", Type.A, slot)
+                val a = answer.getSection(Section.ANSWER).filterIsInstance<ARecord>().singleOrNull()
+                assertEquals(slot, "192.0.2.$last", a?.address?.hostAddress)
+                val aaaa = request("probe.prefilter.test", Type.AAAA, slot)
+                    .getSection(Section.ANSWER).filterIsInstance<AAAARecord>().singleOrNull()
+                assertEquals(InetAddress.getByName("2001:db8::$last"), aaaa?.address)
+            }
+        }
+        fun rewritten() = request(rule.fromDomain).getSection(Section.ANSWER).any { it.type == Type.CNAME }
+        try {
+            prefs.edit().putString("selected_profile_json", com.google.gson.Gson().toJson(profile)).commit()
+            launch(false)
+            checkBoth("126")
+            assertTrue(app.perfectdnsmanager.util.DnsTester.hasRoute("::1"))
+            assertNotNull(app.perfectdnsmanager.util.DnsTester.measureLatency("::1", "bench.prefilter.test"))
+            val active = DnsVpnService.instance
+            rules.addRule(rule)
+            waitFor { rewritten() }
+            rules.deleteRule(rule)
+            waitFor { !rewritten() }
+            assertSame(active, DnsVpnService.instance)
+            prefs.edit().putBoolean("disable_ipv6", true).commit()
+            waitFor { checkBoth("123"); true }
+            prefs.edit().putBoolean("disable_ipv6", false).commit()
+            waitFor { checkBoth("126"); true }
+            stop()
+            launch(true)
+            checkBoth("126")
+        } finally {
+            rules.deleteRule(rule)
+            stop()
+            instrumentation.runOnMainSync { activity.finish() }
+        }
+    }
+
     @Test fun fixtureProvesBlockingForwardingLiveExceptionsAndConfigRoundTrip() {
         val activity = prepare()
         try {

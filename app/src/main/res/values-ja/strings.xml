@@ -357,7 +357,7 @@
     <!-- Reset app -->
     <string name="reset_app_button">⚠ アプリをリセット</string>
     <string name="reset_app_title">完全リセット</string>
-    <string name="reset_app_message">すべてのデータが削除されます。\n\nアプリが再起動されます。\n\nよろしいですか？</string>
+    <string name="reset_app_message">プロファイル、ルール、ペアリングを含む PDM の全データが削除され、PDM が終了します。もう一度アプリを開いて設定し直してください。続行しますか？</string>
     <string name="reset_app_confirm">はい、すべてリセット</string>
     <string name="domain_tester_title">ドメインテスター</string>
     <string name="domain_tester_add">+ ドメインを追加</string>
@@ -605,4 +605,10 @@
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
     <string name="speedtest_fast_none">利用可能な Fast.com サーバーがありません。</string>
     <string name="split_tunnel_missing_app">%1$s (未インストール)</string>
+    <string name="reset_failed">Android で PDM をリセットできませんでした。</string>
+    <string name="update_invalid_apk">APK を読み取れないか、破損しています。もう一度ダウンロードしてください。</string>
+    <string name="update_wrong_package">この APK はアプリまたは選択したチャンネルと一致しません。</string>
+    <string name="update_version_changed">ダウンロードしたバージョンが案内されたものと異なります。更新をもう一度確認してください。</string>
+    <string name="update_older_version">ダウンロードしたバージョンはインストール済みのものより古いです。</string>
+    <string name="update_verification_failed">APK を検証できないため、インストールを中止しました。</string>
 </resources>

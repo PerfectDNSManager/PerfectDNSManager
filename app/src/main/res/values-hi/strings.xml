@@ -357,7 +357,7 @@
     <!-- Reset app -->
     <string name="reset_app_button">⚠ ऐप रीसेट करें</string>
     <string name="reset_app_title">पूर्ण रीसेट</string>
-    <string name="reset_app_message">सभी डेटा हटा दिया जाएगा।\n\nऐप पुनः प्रारंभ होगा।\n\nक्या आप निश्चित हैं?</string>
+    <string name="reset_app_message">प्रोफ़ाइल, नियम और पेयरिंग समेत PDM का सारा डेटा मिट जाएगा। PDM बंद हो जाएगा। फिर से शुरू करने के लिए ऐप दोबारा खोलें। आगे बढ़ें?</string>
     <string name="reset_app_confirm">हाँ, सब रीसेट करें</string>
     <string name="domain_tester_title">डोमेन टेस्टर</string>
     <string name="domain_tester_add">+ डोमेन जोड़ें</string>
@@ -607,4 +607,10 @@
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
     <string name="speedtest_fast_none">कोई Fast.com सर्वर उपलब्ध नहीं है।</string>
     <string name="split_tunnel_missing_app">%1$s (इंस्टॉल नहीं है)</string>
+    <string name="reset_failed">Android, PDM को रीसेट नहीं कर सका।</string>
+    <string name="update_invalid_apk">APK पढ़ा नहीं जा सकता या खराब है। इसे फिर से डाउनलोड करें।</string>
+    <string name="update_wrong_package">यह APK ऐप या चुने गए चैनल से मेल नहीं खाता।</string>
+    <string name="update_version_changed">डाउनलोड किया गया संस्करण दिखाए गए संस्करण से अलग है। अपडेट फिर से जाँचें।</string>
+    <string name="update_older_version">डाउनलोड किया गया संस्करण इंस्टॉल किए गए संस्करण से पुराना है।</string>
+    <string name="update_verification_failed">APK की पुष्टि नहीं हो सकी। इंस्टॉलेशन रद्द कर दिया गया।</string>
 </resources>

@@ -286,7 +286,7 @@ class SettingsActivity : AppCompatActivity() {
 
                 // Désactiver les rewrite rules
                 val repo = app.perfectdnsmanager.data.DnsRewriteRepository(this)
-                if (repo.disableAll()) reloadVpnRewriteRules()
+                repo.disableAll()
             }
         }
 
@@ -395,18 +395,12 @@ class SettingsActivity : AppCompatActivity() {
                 .setTitle(getString(R.string.reset_app_title))
                 .setMessage(getString(R.string.reset_app_message))
                 .setPositiveButton(getString(R.string.reset_app_confirm)) { _, _ ->
-                    try {
-                        val stopIntent = Intent(this, app.perfectdnsmanager.service.DnsVpnService::class.java)
-                        stopIntent.action = "ACTION_STOP"
-                        startService(stopIntent)
-                    } catch (_: Exception) {}
-                    getSharedPreferences("prefs", MODE_PRIVATE).edit { clear() }
-                    getSharedPreferences("nextdns_profiles", MODE_PRIVATE).edit { clear() }
-                    ProfileManager(this).resetAll()
-                    val intent = packageManager.getLaunchIntentForPackage(packageName)
-                    intent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                    startActivity(intent)
-                    finishAffinity()
+                    // API 19+. Android force-stops the entire package before clearing
+                    // its stores, including the VPN, WebView data and pairing state.
+                    val manager = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                    if (!runCatching { manager.clearApplicationUserData() }.getOrDefault(false)) {
+                        Toast.makeText(this, R.string.reset_failed, Toast.LENGTH_LONG).show()
+                    }
                 }
                 .setNegativeButton(getString(R.string.cancel), null)
                 .show()
@@ -1035,7 +1029,6 @@ class SettingsActivity : AppCompatActivity() {
                         isEnabled = true
                     )
                     repo.addRule(rule)
-                    reloadVpnRewriteRules()
                     Toast.makeText(this, getString(R.string.rewrite_added, domain, target), Toast.LENGTH_SHORT).show()
                 }
             }
@@ -1050,7 +1043,6 @@ class SettingsActivity : AppCompatActivity() {
             .setMessage(getString(R.string.status_label, statusText))
             .setPositiveButton(if (rule.isEnabled) getString(R.string.disable_button) else getString(R.string.enable_button)) { _, _ ->
                 repo.updateRule(rule.copy(isEnabled = !rule.isEnabled))
-                reloadVpnRewriteRules()
                 val newStatus = if (!rule.isEnabled) getString(R.string.rule_enabled) else getString(R.string.rule_disabled)
                 Toast.makeText(this, newStatus, Toast.LENGTH_SHORT).show()
             }
@@ -1060,7 +1052,6 @@ class SettingsActivity : AppCompatActivity() {
                     .setMessage(getString(R.string.delete_rule_confirm, rule.fromDomain, rule.toDomain))
                     .setPositiveButton(getString(R.string.delete)) { _, _ ->
                         repo.deleteRule(rule)
-                        reloadVpnRewriteRules()
                         Toast.makeText(this, getString(R.string.rule_deleted), Toast.LENGTH_SHORT).show()
                     }
                     .setNegativeButton(getString(R.string.cancel), null)
@@ -1068,14 +1059,6 @@ class SettingsActivity : AppCompatActivity() {
             }
             .setNegativeButton(getString(R.string.close), null)
             .show()
-    }
-
-    private fun reloadVpnRewriteRules() {
-        try {
-            val intent = android.content.Intent(this, app.perfectdnsmanager.service.DnsVpnService::class.java)
-            intent.action = app.perfectdnsmanager.service.DnsVpnService.ACTION_RELOAD_RULES
-            startService(intent)
-        } catch (_: Exception) { }
     }
 
     private fun exportConfiguration() {
@@ -1418,10 +1401,7 @@ class SettingsActivity : AppCompatActivity() {
             if (profile == null || profile.type == app.perfectdnsmanager.data.DnsType.DOT) return
             val intent = Intent(this, app.perfectdnsmanager.service.DnsVpnService::class.java).apply {
                 action = app.perfectdnsmanager.service.DnsVpnService.ACTION_START
-                putExtra(app.perfectdnsmanager.service.DnsVpnService.EXTRA_DNS_PRIMARY, profile.primary)
-                profile.secondary?.let {
-                    putExtra(app.perfectdnsmanager.service.DnsVpnService.EXTRA_DNS_SECONDARY, it)
-                }
+                app.perfectdnsmanager.service.DnsVpnService.putEndpoints(this, profile)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
             else startService(intent)

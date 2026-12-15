@@ -357,7 +357,7 @@
     <!-- Reset app -->
     <string name="reset_app_button">⚠ إعادة تعيين التطبيق</string>
     <string name="reset_app_title">إعادة تعيين كاملة</string>
-    <string name="reset_app_message">سيتم حذف جميع البيانات.\n\nسيتم إعادة تشغيل التطبيق.\n\nهل أنت متأكد؟</string>
+    <string name="reset_app_message">سيتم مسح جميع بيانات PDM بما فيها الملفات الشخصية والقواعد وعمليات الإقران. سيُغلق التطبيق. افتحه مجددًا للبدء من جديد. هل تريد المتابعة؟</string>
     <string name="reset_app_confirm">نعم، إعادة تعيين الكل</string>
     <string name="domain_tester_title">اختبار النطاقات</string>
     <string name="domain_tester_add">+ إضافة نطاق</string>
@@ -615,4 +615,10 @@
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
     <string name="speedtest_fast_none">لا تتوفر خوادم Fast.com.</string>
     <string name="split_tunnel_missing_app">%1$s (غير مثبّت)</string>
+    <string name="reset_failed">تعذرت على Android إعادة ضبط PDM.</string>
+    <string name="update_invalid_apk">ملف APK تالف أو غير قابل للقراءة. نزّله مجددًا.</string>
+    <string name="update_wrong_package">ملف APK لا يطابق التطبيق أو القناة المحددة.</string>
+    <string name="update_version_changed">الإصدار الذي تم تنزيله مختلف عن الإصدار المعروض. تحقق من التحديثات مجددًا.</string>
+    <string name="update_older_version">الإصدار الذي تم تنزيله أقدم من الإصدار المثبّت.</string>
+    <string name="update_verification_failed">تعذر التحقق من ملف APK. تم إلغاء التثبيت.</string>
 </resources>

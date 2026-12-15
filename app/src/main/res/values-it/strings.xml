@@ -357,7 +357,7 @@
     <!-- Reset app -->
     <string name="reset_app_button">⚠ Ripristina applicazione</string>
     <string name="reset_app_title">Ripristino completo</string>
-    <string name="reset_app_message">Tutti i dati verranno eliminati.\n\nL\'app verrà riavviata.\n\nSei sicuro?</string>
+    <string name="reset_app_message">Tutti i dati di PDM, inclusi profili, regole e abbinamenti, verranno eliminati. PDM si chiuderà. Riapri l’app per ricominciare. Continuare?</string>
     <string name="reset_app_confirm">Sì, ripristina tutto</string>
     <string name="domain_tester_title">Tester di domini</string>
     <string name="domain_tester_add">+ Aggiungi un dominio</string>
@@ -611,4 +611,10 @@
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
     <string name="speedtest_fast_none">Nessun server Fast.com disponibile.</string>
     <string name="split_tunnel_missing_app">%1$s (non installata)</string>
+    <string name="reset_failed">Android non ha potuto reimpostare PDM.</string>
+    <string name="update_invalid_apk">APK illeggibile o danneggiato. Scaricalo di nuovo.</string>
+    <string name="update_wrong_package">Questo APK non corrisponde all’app o al canale selezionato.</string>
+    <string name="update_version_changed">La versione scaricata è diversa da quella proposta. Cerca di nuovo gli aggiornamenti.</string>
+    <string name="update_older_version">La versione scaricata è precedente a quella installata.</string>
+    <string name="update_verification_failed">Impossibile verificare l’APK. Installazione annullata.</string>
 </resources>

@@ -199,7 +199,12 @@ class DnsSpeedtestActivity : AppCompatActivity() {
 
                 val results = mutableListOf<SpeedResult>()
 
-                for ((index, profile) in testProfiles.withIndex()) {
+                val targets = app.perfectdnsmanager.data.BenchmarkProfiles.targets(
+                    testProfiles, !prefs.getBoolean("disable_ipv6", false), DnsTester::hasRoute
+                )
+                var nextRefresh = 0L
+                for ((index, target) in targets.withIndex()) {
+                    val profile = target.profile
                     if (cancelled) {
                         appendProgress(getString(R.string.speedtest_cancelled), COLOR_RED)
                         break
@@ -207,7 +212,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
 
                     val typeLabel = DnsColors.labelForType(this, profile.type)
 
-                    appendProgress("[${index + 1}/${testProfiles.size}] ${profile.providerName} · ${profile.name} ($typeLabel)...", COLOR_WHITE)
+                    appendProgress("[${index + 1}/${targets.size}] ${profile.providerName} · ${target.label} ($typeLabel)...", COLOR_WHITE)
 
                     val latency = try {
                         when (profile.type) {
@@ -221,7 +226,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                                 if (cancelled) break else DnsTester.measureDotLatency(profile.primary) ?: first
                             }
                             DnsType.DOQ -> DnsTester.measureDoqLatency(profile.primary)
-                            else -> DnsTester.measureLatency(profile.primary)
+                            else -> DnsTester.measureLatency(target.address)
                         }
                     } catch (_: Exception) { null }
 
@@ -238,8 +243,13 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                         appendProgress("   ${getString(R.string.speedtest_error_timeout)}", COLOR_GREY)
                     }
 
-                    results.add(SpeedResult(profile.providerName, profile.name, latency, typeLabel))
-                    updatePanels(results, final = false)
+                    results.add(SpeedResult(profile.providerName, target.label, latency, typeLabel))
+                    // Coalesce rapid results on low-end TV boxes. Always render the final snapshot.
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now >= nextRefresh) {
+                        nextRefresh = now + 250
+                        updatePanels(results, final = false)
+                    }
                 }
 
                 // Rien à fermer : sharedClient dérive du pool commun (cf. Http),
@@ -249,7 +259,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                     appendProgress(getString(R.string.speedtest_finished), COLOR_GREEN)
                     updatePanels(results, final = true)
                 } else {
-                    appendProgress(getString(R.string.speedtest_partial_count_fmt, results.size, testProfiles.size), COLOR_ORANGE)
+                    appendProgress(getString(R.string.speedtest_partial_count_fmt, results.size, targets.size), COLOR_ORANGE)
                     updatePanels(results, final = false)
                 }
 

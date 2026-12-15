@@ -3,6 +3,22 @@ package app.perfectdnsmanager.data
 import app.perfectdnsmanager.util.ProfileValidation
 
 object BenchmarkProfiles {
+    data class Target(val profile: DnsProfile, val address: String, val label: String)
+
+    /** Measure addresses independently. A fallback must never be scored as IPv6. */
+    fun targets(profiles: List<DnsProfile>, allowIpv6: Boolean, routed: (String) -> Boolean): List<Target> =
+        profiles.flatMap { profile ->
+            if (profile.type != DnsType.DEFAULT) return@flatMap listOf(Target(profile, profile.primary, profile.name))
+            val addresses = listOf(profile.primary, profile.secondary, profile.primaryV6, profile.secondaryV6)
+            addresses.mapIndexedNotNull { slot, address ->
+                if (address.isNullOrBlank() || (slot >= 2 && !allowIpv6) || !routed(address)) null
+                else {
+                    val family = if (slot < 2) "IPv4" else "IPv6"
+                    Target(profile, address, "${profile.name} · $family #${1 + slot % 2}")
+                }
+            }.distinctBy { it.address }
+        }
+
     fun select(profiles: List<DnsProfile>, allowAdblock: Boolean, allowOperator: Boolean, allowDot: Boolean): List<DnsProfile> {
         val seenPresets = mutableSetOf<Pair<DnsType, String>>()
         return profiles.filter {

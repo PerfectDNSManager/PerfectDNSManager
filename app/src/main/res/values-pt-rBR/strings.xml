@@ -357,7 +357,7 @@
     <!-- Reset app -->
     <string name="reset_app_button">⚠ Redefinir aplicativo</string>
     <string name="reset_app_title">Redefinição completa</string>
-    <string name="reset_app_message">Todos os dados serão excluídos.\n\nO app será reiniciado.\n\nTem certeza?</string>
+    <string name="reset_app_message">Todos os dados do PDM serão apagados, inclusive perfis, regras e pareamentos. O PDM será fechado. Abra o app de novo para recomeçar. Continuar?</string>
     <string name="reset_app_confirm">Sim, redefinir tudo</string>
     <string name="domain_tester_title">Testador de domínios</string>
     <string name="domain_tester_add">+ Adicionar um domínio</string>
@@ -611,4 +611,10 @@
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
     <string name="speedtest_fast_none">Nenhum servidor do Fast.com disponível.</string>
     <string name="split_tunnel_missing_app">%1$s (não instalado)</string>
+    <string name="reset_failed">O Android não conseguiu redefinir o PDM.</string>
+    <string name="update_invalid_apk">APK ilegível ou danificado. Baixe de novo.</string>
+    <string name="update_wrong_package">Este APK não corresponde ao app ou ao canal escolhido.</string>
+    <string name="update_version_changed">A versão baixada é diferente da anunciada. Verifique as atualizações novamente.</string>
+    <string name="update_older_version">A versão baixada é anterior à instalada.</string>
+    <string name="update_verification_failed">Não foi possível verificar o APK. Instalação cancelada.</string>
 </resources>

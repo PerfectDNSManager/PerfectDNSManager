@@ -393,7 +393,7 @@
     <!-- Reset app -->
     <string name="reset_app_button">⚠ Réinitialiser l\'application</string>
     <string name="reset_app_title">Réinitialisation complète</string>
-    <string name="reset_app_message">Cette action va supprimer TOUTES vos données.\n\nL\'application redémarrera comme neuve.\n\nÊtes-vous sûr ?</string>
+    <string name="reset_app_message">Toutes les données de PDM seront effacées, y compris les profils, les règles et les appairages. PDM se fermera. Rouvrez l’application pour recommencer. Continuer ?</string>
     <string name="reset_app_confirm">Oui, tout réinitialiser</string>
     <string name="domain_tester_title">Testeur de domaines</string>
     <string name="domain_tester_add">+ Ajouter un domaine</string>
@@ -623,4 +623,10 @@
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
     <string name="speedtest_fast_none">Aucun serveur Fast.com disponible.</string>
     <string name="split_tunnel_missing_app">%1$s (non installée)</string>
+    <string name="reset_failed">Android n’a pas pu réinitialiser PDM.</string>
+    <string name="update_invalid_apk">APK illisible ou endommagé. Relancez le téléchargement.</string>
+    <string name="update_wrong_package">Cet APK ne correspond pas à l’application ou au canal choisi.</string>
+    <string name="update_version_changed">La version téléchargée diffère de celle annoncée. Recherchez les mises à jour à nouveau.</string>
+    <string name="update_older_version">La version téléchargée est plus ancienne que celle installée.</string>
+    <string name="update_verification_failed">Impossible de vérifier l’APK. Installation annulée.</string>
 </resources>

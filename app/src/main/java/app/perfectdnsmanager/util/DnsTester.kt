@@ -19,10 +19,23 @@ object DnsTester {
 
     private fun buildQuery(domain: String): ByteArray = DnsWire.buildQuery(domain, rng.nextInt(65536))
 
+    private fun prepareProbe(socket: java.net.DatagramSocket): Boolean =
+        app.perfectdnsmanager.service.DnsVpnService.instance?.protect(socket) ?: true
+
+    // UDP connect selects a route without transmitting a packet. Do this on the
+    // worker and outside our own TUN, even when it has a synthetic IPv6 route.
+    fun hasRoute(address: String): Boolean = try {
+        java.net.DatagramSocket().use { socket ->
+            if (!prepareProbe(socket)) return false
+            socket.connect(java.net.InetSocketAddress(InetAddress.getByName(address), 53))
+            socket.isConnected && !socket.localAddress.isAnyLocalAddress
+        }
+    } catch (_: Exception) { false }
+
     fun measureLatency(server: String, domain: String = "google.com"): Long? = try {
         val query = buildQuery(domain)
         val start = System.nanoTime()
-        val result = DnsWire.exchange(InetAddress.getByName(server), query)
+        val result = DnsWire.exchange(InetAddress.getByName(server), query, 2500, ::prepareProbe)
         if (isSuccessfulProbe(query, result, domain)) (System.nanoTime() - start) / 1_000_000 else null
     } catch (_: Exception) { null }
 

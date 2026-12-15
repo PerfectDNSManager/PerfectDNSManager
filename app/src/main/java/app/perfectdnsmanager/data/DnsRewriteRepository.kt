@@ -7,8 +7,9 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 
 class DnsRewriteRepository(context: Context) {
+    companion object { const val STORE = "dns_rewrite_rules" }
 
-    private val prefs = context.getSharedPreferences("dns_rewrite_rules", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(DnsRewriteRepository.STORE, Context.MODE_PRIVATE)
     private val gson = Gson()
     private val type = object : TypeToken<MutableList<DnsRewriteRule>>() {}.type
 
