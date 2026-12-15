@@ -71,7 +71,7 @@ class DnsSpeedtestInstrumentedTest {
                     }
                     val row = JSONObject().put("mode", mode).put("vpnQueryType", type)
                     if (answer != null) row.put("matches", DnsMessages.matches(query, answer)).put("rcode", answer[3].toInt() and 15)
-                        .put("answerCount", org.xbill.DNS.Message(answer).getSectionArray(org.xbill.DNS.Section.ANSWER).count { it.type == type })
+                        .put("answerCount", org.xbill.DNS.Message(answer).getSection(org.xbill.DNS.Section.ANSWER).count { it.type == type })
                     else row.put("noResponse", true)
                     results.put(row)
                 }

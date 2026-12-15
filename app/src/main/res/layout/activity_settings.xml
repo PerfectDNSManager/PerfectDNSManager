@@ -111,6 +111,7 @@
             android:textColor="@color/pdm_text_secondary"
             android:textSize="13sp"
             android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             android:layout_marginBottom="4dp"
             android:visibility="gone"/>
         <LinearLayout

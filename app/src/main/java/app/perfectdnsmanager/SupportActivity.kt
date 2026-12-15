@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Bundle
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
@@ -30,7 +31,7 @@ class SupportActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_support)
-        val base = Uri.parse(BuildConfig.PDM_BASE_URL)
+        val base = BuildConfig.PDM_BASE_URL.toUri()
         val page = base.buildUpon().path("/support.html")
             .appendQueryParameter("tv", if ((resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) "1" else "0")
             .appendQueryParameter("lang", (androidx.core.os.ConfigurationCompat.getLocales(resources.configuration)[0]?.language ?: "en")).build()
@@ -57,7 +58,7 @@ class SupportActivity : AppCompatActivity() {
         browser.webViewClient = object : WebViewClient() {
             @Suppress("DEPRECATION")
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
-                val uri = Uri.parse(url)
+                val uri = url.toUri()
                 if (uri.scheme == "https" && uri.host == base.host && uri.port == base.port && uri.userInfo == null) return false
                 if (url == "https://sideshift.ai/legal") openBrowser(uri)
                 return true

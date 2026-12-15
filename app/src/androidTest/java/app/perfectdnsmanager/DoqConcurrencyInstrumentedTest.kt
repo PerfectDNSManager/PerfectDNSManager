@@ -58,7 +58,7 @@ class DoqConcurrencyInstrumentedTest {
                     assertTrue(DnsMessages.matches(q,r!!))
                     val message=Message(r)
                     assertEquals("round=$round type=$type",0,message.rcode)
-                    assertTrue(message.getSectionArray(Section.ANSWER).any { it.type==type })
+                    assertTrue(message.getSection(Section.ANSWER).any { it.type==type })
                     true
                 }) }
                 latch.countDown(); jobs.forEach { assertTrue(it.get(25,TimeUnit.SECONDS)) }

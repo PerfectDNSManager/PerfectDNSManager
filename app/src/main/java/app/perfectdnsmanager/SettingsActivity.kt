@@ -1,5 +1,6 @@
 package app.perfectdnsmanager
 
+import androidx.core.content.edit
 import app.perfectdnsmanager.util.pdmBackground
 import app.perfectdnsmanager.util.pdmBorder
 import app.perfectdnsmanager.util.pdmSurface
@@ -27,6 +28,8 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import androidx.core.view.isVisible
+import androidx.core.view.isGone
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -69,7 +72,7 @@ class SettingsActivity : AppCompatActivity() {
         val switchBetaUpdates = findViewById<SwitchCompat>(R.id.switchBetaUpdates)
         switchBetaUpdates.isChecked = UpdateChannel.betaEnabled(prefs)
         switchBetaUpdates.setOnCheckedChangeListener { _, checked ->
-            prefs.edit().putBoolean(UpdateChannel.BETA_PREF, checked).apply()
+            prefs.edit { putBoolean(UpdateChannel.BETA_PREF, checked) }
         }
 
         // ── Toggle fonctions avancées ──
@@ -129,7 +132,7 @@ class SettingsActivity : AppCompatActivity() {
                 currentIdx
             ) { which ->
                 val newMode = modes[which]
-                prefs.edit().putString("theme_mode", newMode).apply()
+                prefs.edit { putString("theme_mode", newMode) }
                 PdmApp.applyThemeMode(newMode)
                 recreate()
             }
@@ -137,14 +140,14 @@ class SettingsActivity : AppCompatActivity() {
 
         updateAutoReconnectDnsInfo()
         switchAutoReconnect.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit().putBoolean("auto_reconnect_dns", isChecked).apply()
+            prefs.edit { putBoolean("auto_reconnect_dns", isChecked) }
             updateAutoReconnectDnsInfo()
         }
 
         // IPv6
         switchDisableIpv6.isChecked = prefs.getBoolean("disable_ipv6", false)
         switchDisableIpv6.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit().putBoolean("disable_ipv6", isChecked).apply()
+            prefs.edit { putBoolean("disable_ipv6", isChecked) }
             // The service observes this preference, including changes made by imports.
             if (app.perfectdnsmanager.service.DnsVpnService.isVpnRunning)
                 Toast.makeText(this, R.string.vpn_reconnecting_ipv6, Toast.LENGTH_SHORT).show()
@@ -158,7 +161,7 @@ class SettingsActivity : AppCompatActivity() {
             switchAdbDot.isEnabled = false
             rowAdbDot.alpha = 0.4f
             rowAdbDot.isClickable = false
-            prefs.edit().putBoolean("adb_dot_enabled", false).apply()
+            prefs.edit { putBoolean("adb_dot_enabled", false) }
             layoutAdbDotSection.visibility = View.GONE
             // Afficher un avertissement sous le toggle
             val tvAdbCompat = TextView(this).apply {
@@ -182,7 +185,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         switchAdbDot.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit().putBoolean("adb_dot_enabled", isChecked).apply()
+            prefs.edit { putBoolean("adb_dot_enabled", isChecked) }
             layoutAdbDotSection.visibility = if (isChecked) View.VISIBLE else View.GONE
 
             if (isChecked) {
@@ -260,7 +263,7 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<LinearLayout>(R.id.rowAdvanced).setOnClickListener { switchAdvanced.toggle() }
 
         switchAdvanced.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit().putBoolean("advanced_features_enabled", isChecked).apply()
+            prefs.edit { putBoolean("advanced_features_enabled", isChecked) }
             layoutAdvanced.visibility = if (isChecked) View.VISIBLE else View.GONE
             updateFocusChain()
             // Désactiver les protocoles avancés et les réécritures.
@@ -268,30 +271,22 @@ class SettingsActivity : AppCompatActivity() {
             if (!isChecked) {
                 findViewById<android.widget.CheckBox>(R.id.cbAntiDpi).isChecked = false
                 findViewById<android.widget.CheckBox>(R.id.cbUnboundProfiles).isChecked = false
-                prefs.edit().putBoolean(app.perfectdnsmanager.data.DnsPrefilterRepository.PREFIX + "enabled", false).apply()
+                prefs.edit { putBoolean(app.perfectdnsmanager.data.DnsPrefilterRepository.PREFIX + "enabled", false) }
                 switchOperatorDns.isChecked = false
-                prefs.edit().putBoolean("operator_dns_enabled", false).apply()
 
                 switchStandardDns.isChecked = false
-                prefs.edit().putBoolean("show_standard_dns", false).apply()
 
                 switchProfileVariants.isChecked = false
-                prefs.edit().putBoolean("show_profile_variants", false).apply()
 
                 switchDoh3Dns.isChecked = false
-                prefs.edit().putBoolean("show_doh3_dns", false).apply()
                 switchDoqDns.isChecked = false
-                prefs.edit().putBoolean("show_doq_dns", false).apply()
 
                 switchAdbDot.isChecked = false
-                prefs.edit().putBoolean("adb_dot_enabled", false).apply()
                 layoutAdbDotSection.visibility = View.GONE
 
                 // Désactiver les rewrite rules
                 val repo = app.perfectdnsmanager.data.DnsRewriteRepository(this)
-                val rules = repo.getAllRules()
-                rules.filter { it.isEnabled }.forEach { repo.updateRule(it.copy(isEnabled = false)) }
-                reloadVpnRewriteRules()
+                if (repo.disableAll()) reloadVpnRewriteRules()
             }
         }
 
@@ -300,48 +295,48 @@ class SettingsActivity : AppCompatActivity() {
         switchOperatorDns.isChecked = prefs.getBoolean("operator_dns_enabled", false)
         rowOperatorDns.setOnClickListener { switchOperatorDns.isChecked = !switchOperatorDns.isChecked }
         switchOperatorDns.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit().putBoolean("operator_dns_enabled", isChecked).apply()
+            prefs.edit { putBoolean("operator_dns_enabled", isChecked) }
         }
 
         // ── Standard DNS toggle ──
         switchStandardDns.isChecked = prefs.getBoolean("show_standard_dns", false)
         rowStandardDns.setOnClickListener { switchStandardDns.isChecked = !switchStandardDns.isChecked }
         switchStandardDns.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit().putBoolean("show_standard_dns", isChecked).apply()
+            prefs.edit { putBoolean("show_standard_dns", isChecked) }
         }
 
         val switchAdblock = findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.switchAdblock)
         switchAdblock.isChecked = prefs.getBoolean("allow_adblock_profiles", false)
         findViewById<LinearLayout>(R.id.rowAdblock).setOnClickListener { switchAdblock.isChecked = !switchAdblock.isChecked }
         switchAdblock.setOnCheckedChangeListener { _, checked ->
-            prefs.edit().putBoolean("allow_adblock_profiles", checked).apply()
+            prefs.edit { putBoolean("allow_adblock_profiles", checked) }
         }
 
         // ── Profile variants toggle ──
         switchProfileVariants.isChecked = prefs.getBoolean("show_profile_variants", false)
         rowProfileVariants.setOnClickListener { switchProfileVariants.isChecked = !switchProfileVariants.isChecked }
         switchProfileVariants.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit().putBoolean("show_profile_variants", isChecked).apply()
+            prefs.edit { putBoolean("show_profile_variants", isChecked) }
         }
 
         switchDoh3Dns.isChecked = prefs.getBoolean("show_doh3_dns", false)
         findViewById<LinearLayout>(R.id.rowDoh3Dns).setOnClickListener { switchDoh3Dns.toggle() }
-        switchDoh3Dns.setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("show_doh3_dns", checked).apply() }
+        switchDoh3Dns.setOnCheckedChangeListener { _, checked -> prefs.edit { putBoolean("show_doh3_dns", checked) } }
 
         // DNS over QUIC toggle (hidden by default)
         switchDoqDns.isChecked = prefs.getBoolean("show_doq_dns", false)
         rowDoqDns.setOnClickListener { switchDoqDns.isChecked = !switchDoqDns.isChecked }
         switchDoqDns.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit().putBoolean("show_doq_dns", isChecked).apply()
+            prefs.edit { putBoolean("show_doq_dns", isChecked) }
         }
 
         findViewById<android.widget.CheckBox>(R.id.cbAntiDpi).apply {
             isChecked = prefs.getBoolean("antidpi_enabled", false)
-            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("antidpi_enabled", checked).apply() }
+            setOnCheckedChangeListener { _, checked -> prefs.edit { putBoolean("antidpi_enabled", checked) } }
         }
         findViewById<android.widget.CheckBox>(R.id.cbUnboundProfiles).apply {
             isChecked = prefs.getBoolean("show_unbound_dns", false)
-            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("show_unbound_dns", checked).apply() }
+            setOnCheckedChangeListener { _, checked -> prefs.edit { putBoolean("show_unbound_dns", checked) } }
         }
         findViewById<Button>(R.id.btnDnsPrefilter).setOnClickListener {
             startActivity(Intent(this, DnsPrefilterActivity::class.java))
@@ -357,7 +352,7 @@ class SettingsActivity : AppCompatActivity() {
         val tvArrow: TextView = findViewById(R.id.tvImportExportArrow)
 
         rowImportExport.setOnClickListener {
-            val expanded = layoutImportExportContent.visibility == View.VISIBLE
+            val expanded = layoutImportExportContent.isVisible
             layoutImportExportContent.visibility = if (expanded) View.GONE else View.VISIBLE
             tvArrow.text = if (expanded) "▶" else "▼"
             updateFocusChain()
@@ -384,7 +379,7 @@ class SettingsActivity : AppCompatActivity() {
                         .setMessage(getString(R.string.reset_all_confirm))
                         .setPositiveButton(getString(R.string.yes_reset_all)) { _, _ ->
                             ProfileManager(this).resetAll()
-                            getSharedPreferences("nextdns_profiles", MODE_PRIVATE).edit().clear().apply()
+                            getSharedPreferences("nextdns_profiles", MODE_PRIVATE).edit { clear() }
                             Toast.makeText(this, getString(R.string.all_reset), Toast.LENGTH_SHORT).show()
                         }
                         .setNegativeButton(getString(R.string.cancel), null)
@@ -405,8 +400,8 @@ class SettingsActivity : AppCompatActivity() {
                         stopIntent.action = "ACTION_STOP"
                         startService(stopIntent)
                     } catch (_: Exception) {}
-                    getSharedPreferences("prefs", MODE_PRIVATE).edit().clear().apply()
-                    getSharedPreferences("nextdns_profiles", MODE_PRIVATE).edit().clear().apply()
+                    getSharedPreferences("prefs", MODE_PRIVATE).edit { clear() }
+                    getSharedPreferences("nextdns_profiles", MODE_PRIVATE).edit { clear() }
                     ProfileManager(this).resetAll()
                     val intent = packageManager.getLaunchIntentForPackage(packageName)
                     intent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -428,7 +423,7 @@ class SettingsActivity : AppCompatActivity() {
         val settingsScroll = findViewById<android.widget.ScrollView>(R.id.settingsScrollView)
         var scrollBeforeAboutExpand = 0
         rowAbout.setOnClickListener {
-            val expanded = layoutAbout.visibility == View.VISIBLE
+            val expanded = layoutAbout.isVisible
             if (!expanded) {
                 // Expanding : mémoriser la position courante et descendre tout en bas
                 // après le layout pass pour que l'utilisateur voie le contenu déplié.
@@ -482,9 +477,8 @@ class SettingsActivity : AppCompatActivity() {
         val btnSupport = findViewById<Button>(R.id.btnSupportAbout)
         val rowAbout = findViewById<FrameLayout>(R.id.rowAbout)
 
-        val advancedOpen = layoutAdvanced.visibility == View.VISIBLE
-        val importOpen = findViewById<LinearLayout>(R.id.layoutImportExportContent)
-            .visibility == View.VISIBLE
+        val advancedOpen = layoutAdvanced.isVisible
+        val importOpen = findViewById<LinearLayout>(R.id.layoutImportExportContent).isVisible
 
         rowAdvanced.nextFocusDownId =
             if (advancedOpen) rowAdblock.id else rowImportExport.id
@@ -522,7 +516,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun saveExcludedApps(apps: Set<String>) {
         val arr = org.json.JSONArray()
         apps.sorted().forEach { arr.put(it) }
-        prefs.edit().putString("excluded_apps_json", arr.toString()).apply()
+        prefs.edit { putString("excluded_apps_json", arr.toString()) }
     }
 
     private fun showSplitTunnelDialog() {
@@ -558,7 +552,6 @@ class SettingsActivity : AppCompatActivity() {
         // Data model for filtered list
         data class AppItem(val index: Int, val label: String, val pkg: String)
         val allItems = labels.indices.map { AppItem(it, labels[it], packages[it]) }
-        val filteredItems = mutableListOf<AppItem>().apply { addAll(allItems) }
 
         // Popular apps by category (multiple package variants for mobile/TV)
         data class PopularApp(val name: String, val pkgs: List<String>)
@@ -736,7 +729,7 @@ class SettingsActivity : AppCompatActivity() {
             }
 
             header.setOnClickListener {
-                if (content.visibility == View.GONE) {
+                if (content.isGone) {
                     content.visibility = View.VISIBLE
                     header.text = getString(R.string.section_expanded, title)
                 } else {
@@ -848,7 +841,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         allAppsHeader.setOnClickListener {
-            if (allAppsContent.visibility == View.GONE) {
+            if (allAppsContent.isGone) {
                 allAppsContent.visibility = View.VISIBLE
                 allAppsHeader.text = getString(R.string.section_expanded, allAppsTitle)
             } else {

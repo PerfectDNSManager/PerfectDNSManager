@@ -75,7 +75,6 @@ class DnsSelectionActivity : AppCompatActivity() {
         showProviders()
     }
 
-    private val providerOrder = app.perfectdnsmanager.data.ProfileCatalog.providerOrder
 
     private fun showProviders() {
         val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
@@ -83,36 +82,12 @@ class DnsSelectionActivity : AppCompatActivity() {
         val showProfileVariants = prefs.getBoolean("show_profile_variants", false)
 
         // Settings control visibility without removing entries from the loaded catalog.
-        val baseFiltered = allProfiles.filter { profile ->
-            DnsProtocolVisibility.isVisible(profile, prefs)
-        }
+        val baseFiltered = DnsProtocolVisibility.filter(allProfiles, prefs)
 
         val filtered = app.perfectdnsmanager.data.ProfileCatalog.visible(
             baseFiltered, prefs.getBoolean("allow_adblock_profiles", false), showProfileVariants)
 
-        val grouped = linkedMapOf<String, List<DnsProfile>>()
-
-        // Fournisseurs dans l'ordre défini
-        for (name in providerOrder) {
-            val profiles = filtered.filter { it.providerName == name }
-            if (profiles.isNotEmpty()) {
-                grouped[name] = profiles
-            }
-        }
-
-        // Fournisseurs hors classement (hors opérateurs)
-        for ((pName, value) in filtered.groupBy { it.providerName }.toSortedMap()) {
-            if (pName !in providerOrder && !value.any { it.isOperatorDns }) {
-                grouped[pName] = value
-            }
-        }
-
-        // DNS Opérateurs en dernier
-        for ((pName, value) in filtered.groupBy { it.providerName }.toSortedMap()) {
-            if (value.any { it.isOperatorDns }) {
-                grouped[pName] = value
-            }
-        }
+        val grouped = app.perfectdnsmanager.data.ProfileCatalog.groupByProvider(filtered)
 
         val adapter = ProviderAdapter(
             grouped,

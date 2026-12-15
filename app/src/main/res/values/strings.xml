@@ -518,6 +518,7 @@
     <string name="speedtest_error_timeout">→ Erreur / Timeout</string>
     <plurals name="profile_count">
         <item quantity="one">%d profil</item>
+        <item quantity="many">%d profils</item>
         <item quantity="other">%d profils</item>
     </plurals>    <string name="search_refine_hint">… affinez votre recherche</string>
     <string name="nextdns_profile_id_label">ID de profil NextDNS :</string>    <string name="speedtest_backend_label_fmt">Serveur de test : %1$s  ▾</string>
@@ -539,6 +540,7 @@
     <string name="domain_tester_error_fmt">%1$s : Erreur — %2$s</string>
     <plurals name="domain_tester_unblocks_fmt">
         <item quantity="one">%1$s débloque le contenu</item>
+        <item quantity="many">%1$s débloquent le contenu</item>
         <item quantity="other">%1$s débloquent le contenu</item>
     </plurals>
     <!-- Moniteur DNS privé (DoT) -->

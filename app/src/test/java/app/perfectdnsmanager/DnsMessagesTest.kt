@@ -64,7 +64,7 @@ class DnsMessagesTest {
         assertEquals(original.question, result.question)
         assertFalse(result.header.getFlag(Flags.AD.toInt()))
         assertEquals(3, result.header.getCount(Section.ANSWER))
-        val answers = result.getSectionArray(Section.ANSWER)
+        val answers = result.getSection(Section.ANSWER)
         assertEquals(rewritten.question.name, (answers[0] as CNAMERecord).target)
         assertEquals(target, (answers[1] as CNAMERecord).target)
         assertEquals(target, answers[2].name)

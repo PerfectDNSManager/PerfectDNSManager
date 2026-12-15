@@ -1,6 +1,8 @@
 package app.perfectdnsmanager.data
 
+import androidx.core.content.edit
 import android.content.Context
+import app.perfectdnsmanager.util.ProfileValidation
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 
@@ -14,16 +16,29 @@ class DnsRewriteRepository(context: Context) {
         val json = prefs.getString("rules", "[]")
         return runCatching {
             val parsed: List<DnsRewriteRule?> = gson.fromJson(json, type) ?: emptyList()
-            parsed.filterNotNull().filter {
-                app.perfectdnsmanager.util.ProfileValidation.isHostname(it.fromDomain ?: "") &&
-                    app.perfectdnsmanager.util.ProfileValidation.isHostname(it.toDomain ?: "")
-            }.toMutableList()
+            val valid = mutableListOf<DnsRewriteRule>()
+            for (rule in parsed) {
+                // Older JSON can contain nulls even for non-null Kotlin properties.
+                val from: String? = rule?.fromDomain
+                val to: String? = rule?.toDomain
+                if (rule != null && from != null && to != null &&
+                    ProfileValidation.isHostname(from) && ProfileValidation.isHostname(to)) valid.add(rule)
+            }
+            valid
         }.getOrDefault(mutableListOf())
     }
 
     private fun saveRules(rules: List<DnsRewriteRule>) {
         val json = gson.toJson(rules)
-        prefs.edit().putString("rules", json).apply()
+        prefs.edit { putString("rules", json) }
+    }
+
+    fun disableAll(): Boolean {
+        val rules = getAllRules()
+        if (rules.none { it.isEnabled }) return false
+        rules.forEach { it.isEnabled = false }
+        saveRules(rules)
+        return true
     }
 
     fun addRule(rule: DnsRewriteRule) {

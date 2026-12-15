@@ -26,7 +26,7 @@ class ProtocolFiltersInstrumentedTest {
         try {
             for (mask in 0..63) {
                 prefs.edit().apply { keys.forEachIndexed { i, key -> putBoolean(key, mask and (1 shl i) != 0) } }.commit()
-                val visible = profiles.filter { DnsProtocolVisibility.isVisible(it, prefs) }
+                val visible = DnsProtocolVisibility.filter(profiles, prefs)
                 assertTrue(visible.any { it.type == DnsType.DOH })
                 for (profile in profiles) {
                     val expected = (!profile.isOperatorDns || mask and 8 != 0) && when(profile.type) {

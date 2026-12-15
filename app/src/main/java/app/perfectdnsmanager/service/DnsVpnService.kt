@@ -1,5 +1,6 @@
 package app.perfectdnsmanager.service
 
+import androidx.core.content.edit
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -28,11 +29,9 @@ import okhttp3.Dns
 import app.perfectdnsmanager.util.DohTransport
 import okhttp3.OkHttpClient
 import java.io.FileOutputStream
-import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.Socket
-import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.net.SocketFactory
@@ -436,7 +435,7 @@ class DnsVpnService : VpnService() {
             // Mettre à jour la notification avec le vrai DNS (startForeground déjà appelé dans onStartCommand)
             startForeground(NOTIF_ID, mkNotif("DNS: " + (if (app.perfectdnsmanager.data.UnboundMode.isRecursive(dnsServer))
                 "Unbound · ${getString(R.string.unbound_recursive_name)}" else redactDnsUrl(dnsServer)) + if (antiDpiSession != null) " · ByeDPI" else ""))
-            getSharedPreferences("prefs", MODE_PRIVATE).edit().putBoolean("vpn_active", true).apply()
+            getSharedPreferences("prefs", MODE_PRIVATE).edit { putBoolean("vpn_active", true) }
             // A preference can change while the native process is starting.
             // Reconcile once ready, without losing the latest toggle or endpoint.
             if (settingsRevision != transportSettingsRevision.get()) {
@@ -757,7 +756,7 @@ class DnsVpnService : VpnService() {
         tunReaderThread = null
         unboundBackends.values.forEach { it.close() }; unboundBackends.clear()
         localDnsMap.clear(); rewriteRules = DnsRewriteIndex.empty(); prefilter = app.perfectdnsmanager.data.DnsPrefilter()
-        getSharedPreferences("prefs", MODE_PRIVATE).edit().putBoolean("vpn_active", false).putString("vpn_label", "").apply()
+        getSharedPreferences("prefs", MODE_PRIVATE).edit { putBoolean("vpn_active", false).putString("vpn_label", "") }
         // Keep foreground status during a profile change. Android removes it when the service stops.
     }
 

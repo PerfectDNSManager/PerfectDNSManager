@@ -6,10 +6,7 @@ import app.perfectdnsmanager.service.DnsVpnService
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
-import java.net.DatagramPacket
-import java.net.DatagramSocket
 import java.net.InetAddress
-import java.util.concurrent.TimeUnit
 
 /**
  * DNS Leak Test avec comparaison avant/après via socket protégé.

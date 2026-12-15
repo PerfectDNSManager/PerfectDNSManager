@@ -1,11 +1,10 @@
 package app.perfectdnsmanager.util
 
+import androidx.core.content.edit
 import android.content.Context
 import android.util.Log
 import org.json.JSONObject
-import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.util.concurrent.TimeUnit
 
 /**
  * Gère la liste des IP de blocage et leurs autorités (FAI, ARCOM, etc.)
@@ -98,10 +97,10 @@ object BlockingAuthoritiesManager {
 
             if (remoteVersion > localVersion) {
                 val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                prefs.edit()
-                    .putString(KEY_JSON, body)
-                    .putInt(KEY_VERSION, remoteVersion)
-                    .apply()
+                prefs.edit {
+                    putString(KEY_JSON, body)
+                    putInt(KEY_VERSION, remoteVersion)
+                }
                 // Invalider le cache : la prochaine lecture reparsera le nouveau JSON.
                 cache = null
                 Log.i(TAG, "Updated blocking authorities: v$localVersion -> v$remoteVersion")

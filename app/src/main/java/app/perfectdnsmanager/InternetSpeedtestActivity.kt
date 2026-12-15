@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
 import android.view.View
+import androidx.core.view.isVisible
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import com.google.gson.Gson
@@ -65,7 +66,6 @@ class InternetSpeedtestActivity : AppCompatActivity() {
     private val COLOR_RED: Int get() = pdmDanger()
     private val COLOR_DIM: Int get() = pdmTextDisabled()
     private val COLOR_BG_CARD: Int get() = pdmSurfaceElevated()
-    private val COLOR_CHIP_INACTIVE: Int get() = pdmSurface()
 
     companion object {
         private const val TAG = "InternetSpeedtest"
@@ -667,7 +667,7 @@ class InternetSpeedtestActivity : AppCompatActivity() {
             lifecycleScope.launch(Dispatchers.IO) {
                 fetchAndPingOoklaServers()
                 ui {
-                    if (rightCol.visibility == View.VISIBLE)
+                    if (rightCol.isVisible)
                         renderServerList(ooklaServers, loading = false)
                 }
             }

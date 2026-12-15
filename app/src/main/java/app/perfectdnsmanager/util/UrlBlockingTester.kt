@@ -3,8 +3,6 @@ package app.perfectdnsmanager.util
 import android.content.Context
 import android.util.Log
 import app.perfectdnsmanager.service.DnsVpnService
-import java.net.DatagramPacket
-import java.net.DatagramSocket
 import java.net.InetAddress
 
 /**

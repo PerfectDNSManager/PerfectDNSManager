@@ -14,6 +14,7 @@ dnsjava-dnsjava = { module = "dnsjava:dnsjava", version = "3.7.1" }
 org-slf4j-slf4j-nop = { module = "org.slf4j:slf4j-nop", version = "2.0.20" }
 org-bouncycastle-bcpkix-jdk18on = { module = "org.bouncycastle:bcpkix-jdk18on", version = "1.87" }
 org-bouncycastle-bcprov-jdk18on = { module = "org.bouncycastle:bcprov-jdk18on", version = "1.87" }
+# 2.10.0 fails on API 21 in unwrapTrustManager. See docs/audit/2026-12-11-security-optimization.txt.
 org-conscrypt-conscrypt-android = { module = "org.conscrypt:conscrypt-android", version = "2.9.0" }
 tech-kwik-kwik = { module = "tech.kwik:kwik", version = "0.12.5" }
 tech-kwik-agent15 = { module = "tech.kwik:agent15", version = "4.0" }

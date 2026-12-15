@@ -1,5 +1,6 @@
 package app.perfectdnsmanager
 
+import androidx.core.content.edit
 import app.perfectdnsmanager.util.pdmBackground
 import app.perfectdnsmanager.util.pdmSurface
 import app.perfectdnsmanager.util.pdmSurfaceInput
@@ -375,9 +376,7 @@ class DomainTesterActivity : AppCompatActivity() {
                 put("enabled", e.enabled)
             })
         }
-        getSharedPreferences("prefs", MODE_PRIVATE).edit()
-            .putString("test_domains_json", arr.toString())
-            .apply()
+        getSharedPreferences("prefs", MODE_PRIVATE).edit { putString("test_domains_json", arr.toString()) }
     }
 
     private fun refreshList() {

@@ -1,5 +1,6 @@
 package app.perfectdnsmanager.data
 
+import androidx.core.content.edit
 import android.content.SharedPreferences
 
 /** IPv6 blocking is opt-in, including installations seeded by older releases. */
@@ -11,7 +12,9 @@ object Ipv6Settings {
         // Older versions stored true automatically, with no record of whether
         // the user chose it. Reset once; subsequent explicit choices/imports
         // remain untouched. Application initialization also covers boot services.
-        prefs.edit().putBoolean("disable_ipv6", false)
-            .putBoolean(MIGRATED, true).apply()
+        prefs.edit {
+            putBoolean("disable_ipv6", false)
+            putBoolean(MIGRATED, true)
+        }
     }
 }

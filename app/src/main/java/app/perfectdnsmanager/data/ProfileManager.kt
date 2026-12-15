@@ -1,5 +1,6 @@
 package app.perfectdnsmanager.data
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import com.google.gson.Gson
@@ -19,7 +20,7 @@ class ProfileManager(private val context: Context) {
 
     fun saveProfiles(profiles: List<DnsProfile>) {
         val json = GSON.toJson(profiles)
-        prefs.edit().putString("profiles", json).apply()
+        prefs.edit { putString("profiles", json) }
         // Keep invalid personal profiles on disk for recovery, never in the
         // selectable cache. Otherwise a later edit resurrects hidden entries.
         cache = profiles.filter(app.perfectdnsmanager.util.ProfileValidation::isUsable)
@@ -77,7 +78,7 @@ class ProfileManager(private val context: Context) {
         .filter { it.hidden }.map { it.raw }
 
     private fun saveWithHidden(profiles: List<DnsProfile>, hidden: List<JsonObject>) {
-        prefs.edit().putString("profiles", ProfileDocument.encode(profiles, hidden)).apply()
+        prefs.edit { putString("profiles", ProfileDocument.encode(profiles, hidden)) }
         cache = profiles.filter(app.perfectdnsmanager.util.ProfileValidation::isUsable)
     }
 

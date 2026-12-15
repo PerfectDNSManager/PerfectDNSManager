@@ -1,5 +1,6 @@
 package app.perfectdnsmanager
 
+import androidx.core.content.edit
 import android.app.Application
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
@@ -29,16 +30,18 @@ class PdmApp : Application() {
         app.perfectdnsmanager.data.Ipv6Settings.initialize(prefs)
         // Keep explicit channel choices when a stable build replaces a beta.
         if (!prefs.contains(UpdateChannel.BETA_PREF)) {
-            prefs.edit().putBoolean(UpdateChannel.BETA_PREF, UpdateChannel.betaEnabled(prefs)).apply()
+            prefs.edit { putBoolean(UpdateChannel.BETA_PREF, UpdateChannel.betaEnabled(prefs)) }
         }
         // Lite ignored these keys. Do not revive dormant features after an upgrade.
         if (!prefs.getBoolean("unified_settings_v1", false)) {
-            val edit = prefs.edit().putBoolean("unified_settings_v1", true)
-            if (!prefs.getBoolean("advanced_features_enabled", false)) {
-                edit.remove("antidpi_enabled").remove("show_unbound_dns")
-                    .remove(DnsPrefilterRepository.PREFIX + "enabled")
+            prefs.edit {
+                putBoolean("unified_settings_v1", true)
+                if (!prefs.getBoolean("advanced_features_enabled", false)) {
+                    remove("antidpi_enabled")
+                    remove("show_unbound_dns")
+                    remove(DnsPrefilterRepository.PREFIX + "enabled")
+                }
             }
-            edit.apply()
         }
         // Conscrypt en provider TLS par défaut. Requis pour
         // exportKeyingMaterial() utilisé par le pairing ADB Android 11+
@@ -52,7 +55,7 @@ class PdmApp : Application() {
             val mode = if (prefs.contains("theme_mode")) {
                 prefs.getString("theme_mode", "dark") ?: "dark"
             } else {
-                prefs.edit().putString("theme_mode", "dark").apply()
+                prefs.edit { putString("theme_mode", "dark") }
                 "dark"
             }
             applyThemeMode(mode)

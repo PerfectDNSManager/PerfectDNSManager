@@ -27,7 +27,7 @@ class UpdateDownloadInstrumentedTest {
     @Test fun actualDownloaderReportsProgressCancelsCallAndRejectsInvalidApk() {
         val inst=InstrumentationRegistry.getInstrumentation()
         val cancelled=AtomicBoolean(false)
-        fun start(activity: SettingsActivity, slow: Boolean) {
+        fun start(activity: SettingsActivity, slow: Boolean, size: Long = if (slow) 1024L * 1024 else 4L) {
             val client=OkHttpClient.Builder().addInterceptor { chain ->
                 var remaining=if(slow)1024L*1024 else 4L
                 val source=object: Source {
@@ -51,7 +51,7 @@ class UpdateDownloadInstrumentedTest {
             // Test-only transport replacement: production HTTPS/host/signature checks are unchanged.
             UpdateManager::class.java.getDeclaredField("http\$delegate").apply { isAccessible=true;set(manager,lazyOf(client)) }
             UpdateManager::class.java.declaredMethods.first { it.name=="downloadAndInstallUpdate" }.apply {
-                isAccessible=true;invoke(manager,"https://github.com/PerfectDNSManager/PerfectDNSManager/releases/download/test/test.apk",0L,app.perfectdnsmanager.data.UpdateChannel.STABLE)
+                isAccessible=true;invoke(manager,"https://github.com/PerfectDNSManager/PerfectDNSManager/releases/download/test/test.apk",size,app.perfectdnsmanager.data.UpdateChannel.STABLE,"2.4.21")
             }
         }
         fun awaitCondition(check:()->Unit) {
@@ -70,6 +70,10 @@ class UpdateDownloadInstrumentedTest {
             onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(click())
             awaitCondition { assertTrue(cancelled.get());assertTrue(java.io.File(inst.targetContext.cacheDir,"updates").listFiles().orEmpty().isEmpty()) }
             inst.waitForIdleSync()
+            scenario.onActivity { start(it,false,8L) }
+            awaitCondition { onView(withText(R.string.update_download_error)).inRoot(isDialog()).check(matches(isDisplayed())) }
+            assertTrue(java.io.File(inst.targetContext.cacheDir,"updates").listFiles().orEmpty().isEmpty())
+            onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(click())
             scenario.onActivity { start(it,false) }
             awaitCondition { onView(withText(R.string.update_signature_mismatch)).inRoot(isDialog()).check(matches(isDisplayed())) }
             assertTrue(java.io.File(inst.targetContext.cacheDir,"updates").listFiles().orEmpty().isEmpty())

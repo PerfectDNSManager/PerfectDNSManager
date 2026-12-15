@@ -16,6 +16,23 @@ import org.junit.runner.RunWith
 /** Run in a fresh process on a disposable emulator: seeds profile preferences. */
 @RunWith(AndroidJUnit4::class)
 class CompatibilityInstrumentedTest {
+    @Test fun installedManifestKeepsVpnAndUpdatesPrivate() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val pm = ctx.packageManager
+        val flags = android.content.pm.PackageManager.GET_SERVICES or
+            android.content.pm.PackageManager.GET_PERMISSIONS or android.content.pm.PackageManager.GET_PROVIDERS
+        val info = pm.getPackageInfo(ctx.packageName, flags)
+        val vpn = requireNotNull(info.services).single { it.name == "app.perfectdnsmanager.service.DnsVpnService" }
+        assertFalse(vpn.exported)
+        assertEquals(android.Manifest.permission.BIND_VPN_SERVICE, vpn.permission)
+        assertFalse(android.Manifest.permission.BIND_VPN_SERVICE in requireNotNull(info.requestedPermissions))
+        assertEquals(0, ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP)
+        val files = requireNotNull(info.providers).single { it.authority == ctx.packageName + ".provider" }
+        assertFalse(files.exported)
+        assertTrue(files.grantUriPermissions)
+    }
+
+
     @Test fun unsupportedProfileSurvivesEditsAndRestoringDefaults() {
         assumeTrue(Build.HARDWARE in listOf("ranchu", "goldfish"))
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext

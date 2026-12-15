@@ -12,9 +12,9 @@ object LocaleHelper {
         val langCode = prefs.getString("language", null) ?: return context
 
         val locale = when (langCode) {
-            "zh" -> Locale("zh", "CN")
-            "pt" -> Locale("pt", "BR")
-            else -> Locale(langCode)
+            "zh" -> Locale.forLanguageTag("zh-CN")
+            "pt" -> Locale.forLanguageTag("pt-BR")
+            else -> Locale.forLanguageTag(langCode)
         }
         Locale.setDefault(locale)
 

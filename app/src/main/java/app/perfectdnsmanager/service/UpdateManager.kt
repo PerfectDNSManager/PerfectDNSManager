@@ -1,5 +1,6 @@
 package app.perfectdnsmanager.service
 
+import androidx.core.content.edit
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -48,8 +49,7 @@ class UpdateManager(private val context: Context) {
             "objects.githubusercontent.com", "release-assets.githubusercontent.com"
         )
 
-        /** Marge tolérée autour de la taille annoncée par l'API (octets). */
-        private const val SIZE_SLACK = 4L * 1024 * 1024
+        private const val MAX_APK_BYTES = 200L * 1024 * 1024
     }
 
     /**
@@ -131,7 +131,7 @@ class UpdateManager(private val context: Context) {
                             .setTitle(context.getString(R.string.update_dialog_title))
                             .setMessage(context.getString(R.string.update_dialog_message, release.version, sizeStr))
                             .setPositiveButton(context.getString(R.string.update_dialog_install)) { _, _ ->
-                                downloadAndInstallUpdate(release.apkUrl, release.apkSize, release.target)
+                                downloadAndInstallUpdate(release.apkUrl, release.apkSize, release.target, release.version)
                             }
                             .setNegativeButton(context.getString(R.string.update_dialog_later), null)
                             .show()
@@ -165,10 +165,10 @@ class UpdateManager(private val context: Context) {
                         .setTitle(context.getString(R.string.update_dialog_title))
                         .setMessage(context.getString(R.string.update_dialog_message, release.version, sizeStr))
                         .setPositiveButton(context.getString(R.string.update_dialog_install)) { _, _ ->
-                            downloadAndInstallUpdate(release.apkUrl, release.apkSize, release.target)
+                            downloadAndInstallUpdate(release.apkUrl, release.apkSize, release.target, release.version)
                         }
                         .setNegativeButton(context.getString(R.string.update_dialog_later)) { _, _ ->
-                            prefs.edit().putString("dismissed_version", release.version).apply()
+                            prefs.edit { putString("dismissed_version", release.version) }
                         }
                         .setCancelable(false)
                         .show()
@@ -192,7 +192,10 @@ class UpdateManager(private val context: Context) {
         val apiUrl = "https://api.github.com/repos/$githubRepo/releases/${target.path}"
         return try {
             val req = Request.Builder().url(apiUrl).header("Accept", "application/vnd.github.v3+json").build()
-            http.newCall(req).execute().use { resp ->
+            val call = http.newCall(req)
+            // Bound metadata requests separately from downloads on slow connections.
+            call.timeout().timeout(30, TimeUnit.SECONDS)
+            call.execute().use { resp ->
                 if (!resp.isSuccessful) {
                     Log.w(TAG, "Release indisponible ($apiUrl): HTTP ${resp.code}")
                     return null
@@ -201,6 +204,7 @@ class UpdateManager(private val context: Context) {
                 val version = target.version(json.getString("tag_name"), json.optString("body", ""),
                     json.getBoolean("prerelease"), json.getBoolean("draft")) ?: return null
                 val (url, size) = pickAsset(json.getJSONArray("assets"), target.asset)
+                if (size !in 1..MAX_APK_BYTES) return null
                 ReleaseInfo(version, url ?: return null, size, target)
             }
         } catch (e: Exception) {
@@ -220,81 +224,80 @@ class UpdateManager(private val context: Context) {
         return null to 0L
     }
 
-    private fun downloadAndInstallUpdate(apkUrl: String, expectedSize: Long, target: UpdateChannel) {
+    private fun downloadAndInstallUpdate(apkUrl: String, expectedSize: Long, target: UpdateChannel, version: String) {
         if (target == UpdateChannel.BETA && !betaEnabled()) return
         // A5 : l'URL vient d'un JSON distant — on refuse tout hôte inattendu.
         val host = try { java.net.URL(apkUrl).host?.lowercase() } catch (_: Exception) { null }
-        if (!apkUrl.startsWith("https://") || host == null || host !in ALLOWED_APK_HOSTS) {
+        if (expectedSize !in 1..MAX_APK_BYTES || !apkUrl.startsWith("https://") || host == null || host !in ALLOWED_APK_HOSTS) {
             Log.e(TAG, "URL de téléchargement refusée (hôte inattendu)")
             showToastOnMainThread(appContext.getString(R.string.update_download_error))
             return
         }
 
         runOnMainThread {
-        val activity = context as? Activity ?: return@runOnMainThread
-        if (activity.isFinishing || activity.isDestroyed) return@runOnMainThread
-        if (!transferActive.compareAndSet(false,true)) {
-            showToastOnMainThread(appContext.getString(R.string.update_downloading))
-            return@runOnMainThread
-        }
-        val activeCall = java.util.concurrent.atomic.AtomicReference<okhttp3.Call?>()
-        val progressUi = UpdateProgressUi(activity) { activeCall.get()?.cancel() }
-        try { progressUi.show() } catch (_: Exception) {
-            transferActive.set(false)
-            showToastOnMainThread(appContext.getString(R.string.update_download_error))
-            return@runOnMainThread
-        }
-        // Plafond : la taille annoncée par l'API + une marge. Sans lui, une URL
-        // hostile pouvait remplir le cache avant même la vérif de signature.
-        val maxBytes = if (expectedSize in 1..(200L * 1024 * 1024 - SIZE_SLACK)) expectedSize + SIZE_SLACK else 200L * 1024 * 1024
-
-        Thread {
-            // Création du fichier HORS du main thread et DANS le try : sur cache
-            // plein, l'IOException faisait planter l'app au clic sur « Installer ».
-            var destination: File? = null
-            try {
-                val updatesDir = File(appContext.cacheDir, "updates").apply { mkdirs() }
-                // Purge des APK précédents : les noms uniques s'accumulaient (≈15 Mo
-                // chacun) car la suppression différée ne survit pas au remplacement
-                // du package.
-                updatesDir.listFiles()?.forEach { runCatching { it.delete() } }
-                val dest = File.createTempFile("update-", ".apk", updatesDir)
-                destination = dest
-                val req = Request.Builder().url(apkUrl).build()
-                val call = http.newCall(req)
-                activeCall.set(call)
-                if (progressUi.cancelled.get()) throw java.io.IOException("cancelled")
-                call.execute().use { resp ->
-                    if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
-                    val body = resp.body
-                    var written = 0L
-                    val total = body.contentLength().takeIf { it > 0 } ?: expectedSize
-                    progressUi.progress(0,total)
-                    body.byteStream().use { input ->
-                        dest.outputStream().use { output ->
-                            val buf = ByteArray(64 * 1024)
-                            while (true) {
-                                if (progressUi.cancelled.get()) throw java.io.IOException("cancelled")
-                                val n = input.read(buf)
-                                if (n < 0) break
-                                written += n
-                                if (written > maxBytes) throw java.io.IOException("APK trop volumineux")
-                                output.write(buf, 0, n)
-                                progressUi.progress(written,total)
+            val activity = context as? Activity ?: return@runOnMainThread
+            if (activity.isFinishing || activity.isDestroyed) return@runOnMainThread
+            if (!transferActive.compareAndSet(false,true)) {
+                showToastOnMainThread(appContext.getString(R.string.update_downloading))
+                return@runOnMainThread
+            }
+            val activeCall = java.util.concurrent.atomic.AtomicReference<okhttp3.Call?>()
+            val progressUi = UpdateProgressUi(activity) { activeCall.get()?.cancel() }
+            try { progressUi.show() } catch (_: Exception) {
+                transferActive.set(false)
+                showToastOnMainThread(appContext.getString(R.string.update_download_error))
+                return@runOnMainThread
+            }
+            Thread {
+                // Création du fichier HORS du main thread et DANS le try : sur cache
+                // plein, l'IOException faisait planter l'app au clic sur « Installer ».
+                var destination: File? = null
+                try {
+                    val updatesDir = File(appContext.cacheDir, "updates").apply { mkdirs() }
+                    // Purge des APK précédents : les noms uniques s'accumulaient (≈15 Mo
+                    // chacun) car la suppression différée ne survit pas au remplacement
+                    // du package.
+                    updatesDir.listFiles()?.forEach { runCatching { it.delete() } }
+                    val dest = File.createTempFile("update-", ".apk", updatesDir)
+                    destination = dest
+                    val req = Request.Builder().url(apkUrl).build()
+                    val call = http.newCall(req)
+                    activeCall.set(call)
+                    if (progressUi.cancelled.get()) throw java.io.IOException("cancelled")
+                    call.execute().use { resp ->
+                        if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
+                        val body = resp.body
+                        var written = 0L
+                        val declared = body.contentLength()
+                        if (declared >= 0 && declared != expectedSize) throw java.io.IOException("APK size changed")
+                        val total = expectedSize
+                        progressUi.progress(0,total)
+                        body.byteStream().use { input ->
+                            dest.outputStream().use { output ->
+                                val buf = ByteArray(64 * 1024)
+                                while (true) {
+                                    if (progressUi.cancelled.get()) throw java.io.IOException("cancelled")
+                                    val n = input.read(buf)
+                                    if (n < 0) break
+                                    written += n
+                                    if (written > expectedSize) throw java.io.IOException("APK trop volumineux")
+                                    output.write(buf, 0, n)
+                                    progressUi.progress(written,total)
+                                }
                             }
                         }
+                        if (written != expectedSize) throw java.io.IOException("Incomplete APK")
                     }
+                    Log.i(TAG, "Download complete")
+                    if (progressUi.cancelled.get()) throw java.io.IOException("cancelled")
+                    progressUi.stage(R.string.update_verifying)
+                    installApk(dest, progressUi, target, version)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Download error: ${e.javaClass.simpleName}")
+                    destination?.delete()
+                    finishTransfer(progressUi,if(progressUi.cancelled.get()) null else appContext.getString(R.string.update_download_error))
                 }
-                Log.i(TAG, "Download complete")
-                if (progressUi.cancelled.get()) throw java.io.IOException("cancelled")
-                progressUi.stage(R.string.update_verifying)
-                installApk(dest, progressUi, target)
-            } catch (e: Exception) {
-                Log.e(TAG, "Download error: ${e.javaClass.simpleName}")
-                destination?.delete()
-                finishTransfer(progressUi,if(progressUi.cancelled.get()) null else appContext.getString(R.string.update_download_error))
-            }
-        }.start()
+            }.start()
         }
     }
 
@@ -305,53 +308,34 @@ class UpdateManager(private val context: Context) {
         }
     }
 
-    private fun installApk(apkFile: File, ui: UpdateProgressUi, target: UpdateChannel) {
-        // Déjà appelé depuis un thread de fond (cf. downloadAndInstallUpdate),
-        // mais on garde le Thread : la vérif de signature parse l'APK entier et
-        // ne doit jamais approcher le main thread (ANR).
-        Thread {
+    /** Runs on the download worker. Only the installer hand-off needs the main thread. */
+    private fun installApk(apkFile: File, ui: UpdateProgressUi, target: UpdateChannel, version: String) {
+        if (!verifyApkSignature(apkFile, target, version)) {
+            apkFile.delete()
+            finishTransfer(ui, appContext.getString(R.string.update_signature_mismatch))
+            return
+        }
+        runOnMainThread {
+            if (ui.cancelled.get() || (target == UpdateChannel.BETA && !betaEnabled())) {
+                apkFile.delete()
+                finishTransfer(ui)
+                return@runOnMainThread
+            }
             try {
-                // Vérifier la signature AVANT de lancer l'install : si le compte
-                // GitHub PerfectDNSManager est compromis ou si on subit un MitM avec un
-                // cert custom installé sur l'appareil, l'APK téléchargé pourrait
-                // venir d'un attaquant. Comparer avec la signature du package
-                // courant ferme ce vecteur (PackageInstaller bloque ensuite tout
-                // mismatch côté système, mais on échoue plus tôt et plus clair).
-                if (!verifyApkSignature(apkFile, target)) {
-                    Log.e(TAG, "APK signature mismatch — install aborted")
-                    finishTransfer(ui,appContext.getString(R.string.update_signature_mismatch))
-                    apkFile.delete()
-                    return@Thread
-                }
-                val uri = FileProvider.getUriForFile(appContext, "${appContext.packageName}.provider", apkFile)
+                val uri = FileProvider.getUriForFile(appContext, appContext.packageName + ".provider", apkFile)
                 val intent = Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(uri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 ui.stage(R.string.update_opening_installer)
-                runOnMainThread {
-                    if (ui.cancelled.get() || (target == UpdateChannel.BETA && !betaEnabled())) {
-                        apkFile.delete()
-                        finishTransfer(ui)
-                        return@runOnMainThread
-                    }
-                    try {
-                        appContext.startActivity(intent)
-                        finishTransfer(ui)
-                    } catch (_: Exception) {
-                        finishTransfer(ui,appContext.getString(R.string.update_install_error))
-                    }
-                }
-                // A4 : l'APK ne restait dans le cache que sur le chemin d'échec.
-                // On le supprime après que l'installateur a eu le temps de lire
-                // l'URI (le FileProvider garde l'accès le temps de la lecture).
+                appContext.startActivity(intent)
+                finishTransfer(ui)
                 mainHandler.postDelayed({ runCatching { apkFile.delete() } }, 24 * 60 * 60_000L)
-            } catch (e: Exception) {
-                Log.e(TAG, "APK install error", e)
-                finishTransfer(ui,appContext.getString(R.string.update_install_error))
+            } catch (_: Exception) {
+                apkFile.delete()
+                finishTransfer(ui, appContext.getString(R.string.update_install_error))
             }
-        }.start()
+        }
     }
 
     /**
@@ -360,7 +344,7 @@ class UpdateManager(private val context: Context) {
      * On utilise l'API PackageManager pour parser l'APK (ne nécessite aucune
      * permission supplémentaire et fonctionne hors ligne).
      */
-    private fun verifyApkSignature(apkFile: File, target: UpdateChannel): Boolean {
+    private fun verifyApkSignature(apkFile: File, target: UpdateChannel, version: String): Boolean {
         return try {
             val pm = appContext.packageManager
             val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -372,6 +356,9 @@ class UpdateManager(private val context: Context) {
             }
             val downloadedInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, flags or PackageManager.GET_META_DATA)
                 ?: run { Log.e(TAG, "Cannot parse APK"); return false }
+            // The moving beta tag may have changed between confirmation and download.
+            val expectedName = if (BuildConfig.DEBUG) "$version-local" else version
+            if (downloadedInfo.versionName != expectedName) return false
             val metadata = downloadedInfo.applicationInfo?.metaData
             if (!target.accepts(downloadedInfo.packageName, metadata?.getString("app.perfectdnsmanager.EDITION"),
                     metadata?.getString("app.perfectdnsmanager.CHANNEL"), BuildConfig.DEBUG)) return false

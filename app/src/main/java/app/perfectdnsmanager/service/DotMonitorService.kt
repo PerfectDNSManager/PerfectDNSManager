@@ -1,5 +1,6 @@
 package app.perfectdnsmanager.service
 
+import androidx.core.content.edit
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import app.perfectdnsmanager.MainActivity
@@ -99,7 +99,7 @@ class DotMonitorService : Service() {
                     ?: prefs.getString("dot_hostname", "") ?: ""
                 label = intent?.getStringExtra(EXTRA_LABEL)
                     ?: prefs.getString("dot_label", "") ?: ""
-                prefs.edit().putString("dot_hostname", hostname).putString("dot_label", label).apply()
+                prefs.edit { putString("dot_hostname", hostname).putString("dot_label", label) }
                 startForeground(NOTIF_ID, buildNotif(warning = false))
                 isRunning = true
                 startMonitoring()
@@ -121,7 +121,7 @@ class DotMonitorService : Service() {
             if (!PrivateDnsGuard.isStrictActive(this) || PrivateDnsGuard.specifier(this) != hostname) {
                 // DNS privé coupé ou changé ailleurs (Réglages Android…) : l'état
                 // « DoT actif » est périmé, y compris après un échec de désactivation.
-                getSharedPreferences("prefs", Context.MODE_PRIVATE).edit().putBoolean("dot_active", false).apply()
+                getSharedPreferences("prefs", Context.MODE_PRIVATE).edit { putBoolean("dot_active", false) }
                 monitoring = false; stopSelf(); return@postDelayed
             }
             // A disconnected network does not establish that the chosen DNS has failed.
@@ -180,8 +180,7 @@ class DotMonitorService : Service() {
             if (freed) {
                 // Tout fait ICI (pas via handler) : si bgThread est déjà quitté, un post
                 // serait silencieusement perdu → `dot_active` resterait true (état zombie).
-                getSharedPreferences("prefs", Context.MODE_PRIVATE).edit()
-                    .putBoolean("dot_active", false).apply()
+                getSharedPreferences("prefs", Context.MODE_PRIVATE).edit { putBoolean("dot_active", false) }
                 isRunning = false
                 stopForegroundCompat(removeNotif = true) // retirer la persistante…
                 postAlert(getString(R.string.dot_autodisabled)) // …et heads-up d'info (channel HIGH)
@@ -199,8 +198,7 @@ class DotMonitorService : Service() {
         Thread {
             val freed = try { if (PrivateDnsGuard.specifier(this) != hostname) true else PrivateDnsGuard.tryDisable(this) } catch (_: Exception) { false }
             if (freed) {
-                getSharedPreferences("prefs", Context.MODE_PRIVATE).edit()
-                    .putBoolean("dot_active", false).apply()
+                getSharedPreferences("prefs", Context.MODE_PRIVATE).edit { putBoolean("dot_active", false) }
                 isRunning = false
                 stopForegroundCompat(removeNotif = true)
                 stopSelf()

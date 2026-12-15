@@ -1,5 +1,6 @@
 package app.perfectdnsmanager
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -49,10 +50,10 @@ class LanguageSelectionActivity : AppCompatActivity() {
     }
 
     private fun saveLanguageAndStart(langCode: String) {
-        prefs.edit()
-            .putString("language", langCode)
-            .putBoolean("language_change_pending", true)
-            .apply()
+        prefs.edit {
+            putString("language", langCode)
+            putBoolean("language_change_pending", true)
+        }
         startMainActivity()
     }
 

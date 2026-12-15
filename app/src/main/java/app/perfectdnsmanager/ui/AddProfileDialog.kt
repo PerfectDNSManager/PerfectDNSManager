@@ -1,5 +1,6 @@
 package app.perfectdnsmanager.ui
 
+import androidx.core.graphics.drawable.toDrawable
 import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
@@ -49,9 +50,7 @@ class AddProfileDialog(
             // (constaté visuellement : "Choisir un serveur DNS" + Mullvad row
             // visibles à travers la zone Nom du profil / Type de DNS).
             setBackgroundDrawable(
-                android.graphics.drawable.ColorDrawable(
-                    androidx.core.content.ContextCompat.getColor(context, R.color.pdm_surface)
-                )
+                androidx.core.content.ContextCompat.getColor(context, R.color.pdm_surface).toDrawable()
             )
         }
 

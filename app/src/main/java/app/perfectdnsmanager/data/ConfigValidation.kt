@@ -12,7 +12,9 @@ object ConfigValidation {
     /** Clé interne ajoutée au document validé : nombre de profils écartés. */
     const val REJECTED_PROFILES_KEY = "__rejectedProfiles"
     private val gson = Gson()
-    private val settingsKeys = setOf("auto_reconnect_dns", "disable_ipv6", "adb_dot_enabled",
+    private val nextDnsId = Regex("^[a-zA-Z0-9-]{1,64}$")
+    private val appId = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$")
+    internal val settingsKeys = setOf("auto_reconnect_dns", "disable_ipv6", "adb_dot_enabled",
         "operator_dns_enabled", "advanced_features_enabled", "show_doq_dns", "show_doh3_dns", "allow_adblock_profiles", "show_profile_variants", "show_standard_dns", "show_unbound_dns", "antidpi_enabled")
 
     fun parse(json: String): JsonObject {
@@ -82,8 +84,8 @@ object ConfigValidation {
             o.get("id")?.let { require(it.isJsonPrimitive && it.asJsonPrimitive.isNumber && it.toString().toLongOrNull() != null) { "Invalid rule ID" } }
             gson.fromJson(o, DnsRewriteRule::class.java)
         }
-        array("nextDnsProfiles", 128) { require(Regex("^[a-zA-Z0-9-]{1,64}$").matches(text(it, 64))) { "Invalid NextDNS ID" } }
-        array("excludedApps", 512) { require(Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$").matches(text(it))) { "Invalid application ID" } }
+        array("nextDnsProfiles", 128) { require(nextDnsId.matches(text(it, 64))) { "Invalid NextDNS ID" } }
+        array("excludedApps", 512) { require(appId.matches(text(it))) { "Invalid application ID" } }
         array("testDomains", 128) { e ->
             require(e.isJsonObject) { "Invalid test domain" }
             val o = e.asJsonObject

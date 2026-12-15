@@ -61,7 +61,7 @@ object DnsMessages {
         m.removeAllRecords(Section.QUESTION); m.addRecord(q, Section.QUESTION)
         m.header.unsetFlag(Flags.AD.toInt()) // Local aliases have not been DNSSEC authenticated.
         if (target != q.name && m.rcode == org.xbill.DNS.Rcode.NOERROR) {
-            val answers = m.getSectionArray(Section.ANSWER)
+            val answers = m.getSection(Section.ANSWER).toList()
             m.removeAllRecords(Section.ANSWER)
             m.addRecord(CNAMERecord(q.name, q.dClass, 60, target), Section.ANSWER)
             answers.forEach { m.addRecord(it, Section.ANSWER) }

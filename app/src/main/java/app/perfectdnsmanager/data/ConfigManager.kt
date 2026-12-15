@@ -1,5 +1,6 @@
 package app.perfectdnsmanager.data
 
+import androidx.core.content.edit
 import android.content.Context
 import app.perfectdnsmanager.R
 import com.google.gson.Gson
@@ -48,11 +49,8 @@ class ConfigManager(private val context: Context) {
         root.addProperty("version", getAppVersion())
         root.addProperty("exportDate", iso8601Now())
 
-        val profileManager = ProfileManager(context)
-        val profiles = profileManager.loadProfiles()
-
         if (includeProfiles) {
-            root.add("profiles", gson.toJsonTree(profiles))
+            root.add("profiles", gson.toJsonTree(ProfileManager(context).loadProfiles()))
         }
 
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
@@ -78,18 +76,9 @@ class ConfigManager(private val context: Context) {
 
         if (includeSettings) {
             val settings = JsonObject()
-            settings.addProperty("auto_reconnect_dns", prefs.getBoolean("auto_reconnect_dns", false))
-            settings.addProperty("disable_ipv6", prefs.getBoolean("disable_ipv6", false))
-            settings.addProperty("adb_dot_enabled", prefs.getBoolean("adb_dot_enabled", false))
-            settings.addProperty("operator_dns_enabled", prefs.getBoolean("operator_dns_enabled", false))
-            settings.addProperty("advanced_features_enabled", prefs.getBoolean("advanced_features_enabled", false))
-            settings.addProperty("allow_adblock_profiles", prefs.getBoolean("allow_adblock_profiles", false))
-            settings.addProperty("show_doq_dns", prefs.getBoolean("show_doq_dns", false))
-            settings.addProperty("show_doh3_dns", prefs.getBoolean("show_doh3_dns", false))
-            settings.addProperty("show_profile_variants", prefs.getBoolean("show_profile_variants", false))
-            settings.addProperty("show_standard_dns", prefs.getBoolean("show_standard_dns", false))
-            settings.addProperty("antidpi_enabled", prefs.getBoolean("antidpi_enabled", false))
-            settings.addProperty("show_unbound_dns", prefs.getBoolean("show_unbound_dns", false))
+            for (key in ConfigValidation.settingsKeys) {
+                settings.addProperty(key, prefs.getBoolean(key, false))
+            }
             root.add("settings", settings)
             root.add("dnsPrefilter", DnsPrefilterRepository(context).export())
         }
@@ -145,10 +134,10 @@ class ConfigManager(private val context: Context) {
         if (importedSelected != null && ProfileValidation.isUsable(importedSelected)) {
             // Ce profil devient le résolveur actif : il doit passer la validation
             // avant d'être écrit, pas après.
-            prefs.edit().putString("selected_profile_json", gson.toJson(importedSelected)).apply()
+            prefs.edit { putString("selected_profile_json", gson.toJson(importedSelected)) }
             hasSelectedProfile = true
         } else {
-            if (root.has("selectedProfile")) prefs.edit().remove("selected_profile_json").apply()
+            if (root.has("selectedProfile")) prefs.edit { remove("selected_profile_json") }
             hasSelectedProfile = false
         }
 
@@ -161,7 +150,7 @@ class ConfigManager(private val context: Context) {
 
             // Save directly to SharedPrefs "dns_rewrite_rules", key "rules"
             val rewritePrefs = context.getSharedPreferences("dns_rewrite_rules", Context.MODE_PRIVATE)
-            rewritePrefs.edit().putString("rules", gson.toJson(rules)).apply()
+            rewritePrefs.edit { putString("rules", gson.toJson(rules)) }
         }
 
         // ── NextDNS profile IDs ──
@@ -172,54 +161,23 @@ class ConfigManager(private val context: Context) {
             nextDnsProfileCount = ids.size
 
             val nextDnsPrefs = context.getSharedPreferences("nextdns_profiles", Context.MODE_PRIVATE)
-            nextDnsPrefs.edit().putStringSet("profile_ids", ids.toSet()).apply()
+            nextDnsPrefs.edit { putStringSet("profile_ids", ids.toSet()) }
         }
 
-        // ── Test domains ──
-        if (importSettings && root.has("testDomains") && !root.get("testDomains").isJsonNull) {
-            prefs.edit().putString("test_domains_json", root.get("testDomains").toString()).apply()
-        }
-
-        // ── Excluded apps (split tunneling) ──
-        if (importSettings && root.has("excludedApps") && !root.get("excludedApps").isJsonNull) {
-            prefs.edit().putString("excluded_apps_json", root.get("excludedApps").toString()).apply()
-        }
-
-        // ── Settings ──
+        // Only accept portable settings validated by ConfigValidation. Keep channel and permissions local.
+        val settings = root.getAsJsonObject("settings")
         var settingsRestored = false
-        if (importSettings && root.has("settings") && !root.get("settings").isJsonNull) {
-            val settings = root.getAsJsonObject("settings")
-            val editor = prefs.edit()
-
-            if (settings.has("auto_reconnect_dns")) {
-                editor.putBoolean("auto_reconnect_dns", settings.get("auto_reconnect_dns").asBoolean)
+        if (importSettings) {
+            prefs.edit {
+                root.get("testDomains")?.let { putString("test_domains_json", it.toString()) }
+                root.get("excludedApps")?.let { putString("excluded_apps_json", it.toString()) }
+                if (settings != null) {
+                    for (key in ConfigValidation.settingsKeys) {
+                        settings.get(key)?.let { putBoolean(key, it.asBoolean) }
+                    }
+                }
             }
-            if (settings.has("disable_ipv6")) {
-                editor.putBoolean("disable_ipv6", settings.get("disable_ipv6").asBoolean)
-            }
-            if (settings.has("adb_dot_enabled")) {
-                editor.putBoolean("adb_dot_enabled", settings.get("adb_dot_enabled").asBoolean)
-            }
-            if (settings.has("operator_dns_enabled")) {
-                editor.putBoolean("operator_dns_enabled", settings.get("operator_dns_enabled").asBoolean)
-            }
-            if (settings.has("advanced_features_enabled")) {
-                editor.putBoolean("advanced_features_enabled", settings.get("advanced_features_enabled").asBoolean)
-            }
-            if (settings.has("allow_adblock_profiles")) {
-                editor.putBoolean("allow_adblock_profiles", settings.get("allow_adblock_profiles").asBoolean)
-            }
-            if (settings.has("show_doq_dns")) {
-                editor.putBoolean("show_doq_dns", settings.get("show_doq_dns").asBoolean)
-            }
-
-            if (settings.has("show_doh3_dns")) editor.putBoolean("show_doh3_dns", settings.get("show_doh3_dns").asBoolean)
-            if (settings.has("show_profile_variants")) editor.putBoolean("show_profile_variants", settings.get("show_profile_variants").asBoolean)
-            if (settings.has("show_standard_dns")) editor.putBoolean("show_standard_dns", settings.get("show_standard_dns").asBoolean)
-            if (settings.has("antidpi_enabled")) editor.putBoolean("antidpi_enabled", settings.get("antidpi_enabled").asBoolean)
-            if (settings.has("show_unbound_dns")) editor.putBoolean("show_unbound_dns", settings.get("show_unbound_dns").asBoolean)
-            editor.apply()
-            settingsRestored = true
+            settingsRestored = settings != null || root.has("testDomains") || root.has("excludedApps")
         }
 
         if (importSettings && root.has("dnsPrefilter")) {

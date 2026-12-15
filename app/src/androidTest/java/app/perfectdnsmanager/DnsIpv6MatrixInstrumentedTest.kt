@@ -91,7 +91,7 @@ class DnsIpv6MatrixInstrumentedTest {
                             true
                         }
                         row.put(if(type == 1) "A" else "AAAA", if(r == null) "TIMEOUT" else
-                            "valid=${DnsMessages.matches(q,r)},rcode=${r[3].toInt() and 15},records=${org.xbill.DNS.Message(r).getSectionArray(org.xbill.DNS.Section.ANSWER).count { it.type == type }}")
+                            "valid=${DnsMessages.matches(q,r)},rcode=${r[3].toInt() and 15},records=${org.xbill.DNS.Message(r).getSection(org.xbill.DNS.Section.ANSWER).count { it.type == type }}")
                     }
                     row.put("systemAAAA", if (row.optString("AAAA").contains("rcode=0,records=")) systemV6() else "SKIPPED: upstream failure")
                     if (p.providerName == "Regression") {

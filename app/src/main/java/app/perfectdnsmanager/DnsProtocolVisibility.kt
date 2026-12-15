@@ -14,9 +14,16 @@ internal object DnsProtocolVisibility {
         if (prefs.getBoolean("show_standard_dns", false) || prefs.getBoolean("operator_dns_enabled", false)) add(DnsType.DEFAULT)
     }
 
-    fun isVisible(profile: DnsProfile, prefs: SharedPreferences): Boolean {
-        if (profile.isOperatorDns && !prefs.getBoolean("operator_dns_enabled", false)) return false
-        if (profile.type == DnsType.DEFAULT && !profile.isOperatorDns && !prefs.getBoolean("show_standard_dns", false)) return false
-        return profile.type in allowedTypes(prefs)
+    fun filter(profiles: List<DnsProfile>, prefs: SharedPreferences): List<DnsProfile> {
+        val allowed = allowedTypes(prefs)
+        val showOperators = prefs.getBoolean("operator_dns_enabled", false)
+        val showStandard = prefs.getBoolean("show_standard_dns", false)
+        return profiles.filter { profile ->
+            profile.type in allowed && when {
+                profile.isOperatorDns -> showOperators
+                profile.type == DnsType.DEFAULT -> showStandard
+                else -> true
+            }
+        }
     }
 }

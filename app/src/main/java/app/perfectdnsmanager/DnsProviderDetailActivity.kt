@@ -1,5 +1,6 @@
 package app.perfectdnsmanager
 
+import androidx.core.content.edit
 import app.perfectdnsmanager.util.pdmSurfaceInput
 import app.perfectdnsmanager.util.pdmTextPrimary
 import app.perfectdnsmanager.util.pdmTextSecondary
@@ -13,7 +14,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
@@ -60,7 +61,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
             app.perfectdnsmanager.data.ProfileManager(this).loadProfiles().filter { it.providerName == providerName }
         } else suppliedProfiles
         val profiles = app.perfectdnsmanager.data.ProfileCatalog.visible(
-            candidates.filter { DnsProtocolVisibility.isVisible(it, prefs) },
+            DnsProtocolVisibility.filter(candidates, prefs),
             prefs.getBoolean("allow_adblock_profiles", false), prefs.getBoolean("show_profile_variants", false))
 
         // Header
@@ -204,7 +205,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
                         val customPrefs = getSharedPreferences("nextdns_profiles", MODE_PRIVATE)
                         val savedIds = (customPrefs.getStringSet("profile_ids", emptySet()) ?: emptySet()).toMutableSet()
                         if (savedIds.remove(nextDnsId)) {
-                            customPrefs.edit().putStringSet("profile_ids", savedIds).apply()
+                            customPrefs.edit { putStringSet("profile_ids", savedIds) }
                         }
                     }
                 }
@@ -276,7 +277,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         val urlEnd = urlStart + nextDnsUrl.length
         spannableWarning.setSpan(object : ClickableSpan() {
             override fun onClick(widget: View) {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://my.nextdns.io")))
+                startActivity(Intent(Intent.ACTION_VIEW, "https://my.nextdns.io".toUri()))
             }
             override fun updateDrawState(ds: android.text.TextPaint) {
                 super.updateDrawState(ds)
@@ -353,7 +354,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
                 val customPrefs = getSharedPreferences("nextdns_profiles", MODE_PRIVATE)
                 val savedIds = (customPrefs.getStringSet("profile_ids", emptySet()) ?: emptySet()).toMutableSet()
                 savedIds.add(profileId)
-                customPrefs.edit().putStringSet("profile_ids", savedIds).apply()
+                customPrefs.edit { putStringSet("profile_ids", savedIds) }
 
                 val newProfile = DnsProfile(
                     providerName = "NextDNS", name = "Profil $profileId ($typeLabel)", type = type,
@@ -456,27 +457,11 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         }
 
         private val items = mutableListOf<ListItem>()
-        // Track expanded state per DnsType
-        private val expandedState = mutableMapOf<DnsType, Boolean>()
-
         init {
-            // Only DoH expanded by default, others collapsed
-            for ((type, _) in grouped) {
-                expandedState[type] = (type == DnsType.DOH)
-            }
-            rebuildItems()
-        }
-
-        private fun rebuildItems() {
-            items.clear()
             for ((type, profiles) in grouped) {
-                val expanded = expandedState[type] ?: true
+                val expanded = type == DnsType.DOH
                 items.add(ListItem.Header(type, profiles.size, expanded))
-                if (expanded) {
-                    for (p in profiles) {
-                        items.add(ListItem.Profile(p))
-                    }
-                }
+                if (expanded) profiles.mapTo(items) { ListItem.Profile(it) }
             }
         }
 
@@ -545,29 +530,21 @@ class DnsProviderDetailActivity : AppCompatActivity() {
             holder.tvCategoryCount.setTextColor(badgeColor)
 
             holder.itemView.setOnClickListener { clickedView ->
-                val type = header.type
-                expandedState[type] = !(expandedState[type] ?: true)
-                rebuildItems()
-                // Temporarily prevent focus from jumping to back button during rebind
-                // by keeping focus on the clicked view until the new layout is ready
-                clickedView.requestFocus()
-                notifyDataSetChanged()
-                val headerPos = items.indexOfFirst { it is ListItem.Header && (it as ListItem.Header).type == type }
-                if (headerPos >= 0) {
-                    recyclerView.post {
-                        recyclerView.scrollToPosition(headerPos)
-                        // Use addOnLayoutChangeListener for reliable post-layout focus restore
-                        recyclerView.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
-                            override fun onLayoutChange(v: View?, left: Int, top: Int, right: Int, bottom: Int,
-                                                        oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int) {
-                                recyclerView.removeOnLayoutChangeListener(this)
-                                val vh = recyclerView.findViewHolderForAdapterPosition(headerPos)
-                                vh?.itemView?.requestFocus()
-                            }
-                        })
-                        recyclerView.requestLayout()
-                    }
+                val pos = holder.bindingAdapterPosition
+                if (pos == RecyclerView.NO_POSITION || items.getOrNull(pos) !== header) return@setOnClickListener
+                header.expanded = !header.expanded
+                holder.tvArrow.text = if (header.expanded) "\u25bc" else "\u25b6"
+                if (header.expanded) {
+                    val profiles = grouped.first { it.first == header.type }.second
+                    items.addAll(pos + 1, profiles.map { ListItem.Profile(it) })
+                    notifyItemRangeInserted(pos + 1, profiles.size)
+                } else {
+                    items.subList(pos + 1, pos + 1 + header.count).clear()
+                    notifyItemRangeRemoved(pos + 1, header.count)
                 }
+                // The header stays bound, so the TV remote keeps the same focus.
+                clickedView.requestFocus()
+                recyclerView.scrollToPosition(pos)
             }
         }
 

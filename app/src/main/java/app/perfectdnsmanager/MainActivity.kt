@@ -1,5 +1,6 @@
 package app.perfectdnsmanager
 
+import androidx.core.content.edit
 import app.perfectdnsmanager.util.pdmTextPrimary
 import app.perfectdnsmanager.util.pdmTextSecondary
 import app.perfectdnsmanager.util.pdmAccent
@@ -13,7 +14,6 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.net.VpnService
 import android.os.Bundle
-import android.graphics.Color
 import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
 import android.view.View
@@ -154,7 +154,7 @@ open class MainActivity : AppCompatActivity() {
                 val newProfile = Gson().fromJson(profileJson, DnsProfile::class.java)
                 val wasActive = isActive
                 selectedProfile = newProfile
-                prefs.edit().putString("selected_profile_json", profileJson).apply()
+                prefs.edit { putString("selected_profile_json", profileJson) }
                 updateSelectButtonText()
                 // Auto-reconnexion : si DNS était actif, reconnecter avec le nouveau profil
                 if (wasActive) {
@@ -194,7 +194,7 @@ open class MainActivity : AppCompatActivity() {
                         startService(Intent(this@MainActivity, DnsVpnService::class.java).apply {
                             action = DnsVpnService.ACTION_STOP
                         })
-                        prefs.edit().putBoolean("vpn_active", false).putString("vpn_label", "").apply()
+                        prefs.edit { putBoolean("vpn_active", false).putString("vpn_label", "") }
                         setInactiveStatus()
                         applyDns()
                     } else if (vpnWasActive && newMethod == "VPN") {
@@ -207,11 +207,11 @@ open class MainActivity : AppCompatActivity() {
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
                             startForegroundService(svcIntent) else startService(svcIntent)
                         val label = getString(R.string.dns_active_vpn_fmt, newProfile.providerName, "VPN") + "\n${newProfile.primary}"
-                        prefs.edit()
-                            .putBoolean("vpn_active", true)
-                            .putString("vpn_label", label)
-                            .putString("last_method", "VPN")
-                            .apply()
+                        prefs.edit {
+                            putBoolean("vpn_active", true)
+                            putString("vpn_label", label)
+                            putString("last_method", "VPN")
+                        }
                         setActiveStatus(true)
                     } else {
                         // Aucune méthode active détectée, appliquer normalement
@@ -240,18 +240,15 @@ open class MainActivity : AppCompatActivity() {
             val sysLang = java.util.Locale.getDefault().language
             val supported = listOf("fr", "en", "es", "it", "pt", "ru", "zh", "ar", "hi", "bn", "ja", "de")
             val lang = if (sysLang in supported) sysLang else "en"
-            prefs.edit().putString("language", lang).apply()
+            prefs.edit { putString("language", lang) }
         }
 
         // Premier lancement : démarrage auto actif par défaut. IPv6 reste autorisé.
         // On ne sème que les clés ABSENTES, donc un utilisateur qui les a déjà
         // décochées garde son choix.
-        val defaults = prefs.edit()
-        var seeded = false
-        for (key in listOf("auto_reconnect_dns")) {
-            if (!prefs.contains(key)) { defaults.putBoolean(key, true); seeded = true }
+        if (!prefs.contains("auto_reconnect_dns")) {
+            prefs.edit { putBoolean("auto_reconnect_dns", true) }
         }
-        if (seeded) defaults.apply()
 
         // Réglage « profils Adblock » (nouveau en 2.4.0, OFF par défaut). Un
         // utilisateur de la 2.3.2 qui affichait toutes les variantes, ou dont le
@@ -263,7 +260,7 @@ open class MainActivity : AppCompatActivity() {
                 sel != null && DnsProfile.getDefaultPresets().any { it.id == sel.id && it.isAdblock }
             }.getOrDefault(false)
             val inherit = prefs.getBoolean("show_profile_variants", false) || selectedIsAdblock
-            prefs.edit().putBoolean("allow_adblock_profiles", inherit).apply()
+            prefs.edit { putBoolean("allow_adblock_profiles", inherit) }
         }
 
         // Migration de version : rafraîchir les presets DNS si la version a changé
@@ -468,7 +465,7 @@ open class MainActivity : AppCompatActivity() {
                 val profileMatchesHost = profile != null && host.isNotEmpty() &&
                     host.equals(profile.primary, ignoreCase = true)
                 val text = when {
-                    profileMatchesHost -> getString(R.string.dns_active_dot_fmt, profile!!.providerName)
+                    profileMatchesHost -> getString(R.string.dns_active_dot_fmt, profile.providerName)
                     host.isNotEmpty() -> getString(R.string.dns_active_dot_host_fmt, host)
                     else -> getString(R.string.dns_active_dot)
                 }
@@ -563,7 +560,7 @@ open class MainActivity : AppCompatActivity() {
                     try {
                         val profile = Gson().fromJson(profileJson, DnsProfile::class.java)
                         selectedProfile = profile
-                        prefs.edit().putString("selected_profile_json", profileJson).apply()
+                        prefs.edit { putString("selected_profile_json", profileJson) }
                         updateSelectButtonText()
                         if (methodForProfile(profile) == "VPN") applyDnsViaVpn(profile)
                     } catch (_: Exception) {}
@@ -1061,7 +1058,7 @@ open class MainActivity : AppCompatActivity() {
         ) ?: return false
         if (profiles.none { it.id == detected.id }) manager.addProfile(detected)
         selectedProfile = detected
-        prefs.edit().putString("selected_profile_json", Gson().toJson(detected)).apply()
+        prefs.edit { putString("selected_profile_json", Gson().toJson(detected)) }
         updateSelectButtonText()
         return true
     }
@@ -1070,7 +1067,7 @@ open class MainActivity : AppCompatActivity() {
         // Détecter si c'est un recreate dû à un changement de langue
         val isLanguageChange = prefs.getBoolean("language_change_pending", false)
         if (isLanguageChange) {
-            prefs.edit().putBoolean("language_change_pending", false).apply()
+            prefs.edit { putBoolean("language_change_pending", false) }
         }
 
         if (syncSystemDotSelection()) return
@@ -1102,7 +1099,7 @@ open class MainActivity : AppCompatActivity() {
                     selectedProfile = null
                 }
             }
-            prefs.edit().putBoolean("vpn_active", false).apply()
+            prefs.edit { putBoolean("vpn_active", false) }
         } else {
             // Pré-sélectionner le dernier DNS utilisé
             val profileJson = prefs.getString("selected_profile_json", null)
@@ -1132,7 +1129,7 @@ open class MainActivity : AppCompatActivity() {
             if (host.isNotEmpty()) {
                 val savedMethod = prefs.getString("last_method", "ADB") ?: "ADB"
                 val displayMethod = if (savedMethod == "Shizuku" || savedMethod == "Settings") savedMethod else "ADB"
-                prefs.edit().putString("last_method", displayMethod).apply()
+                prefs.edit { putString("last_method", displayMethod) }
                 setActiveStatus(true)
                 return
             }
@@ -1146,7 +1143,7 @@ open class MainActivity : AppCompatActivity() {
             setActiveStatus(true)
         } else {
             if (!vpnReallyActive && vpnSavedActive) {
-                prefs.edit().putBoolean("vpn_active", false).putString("vpn_label", "").apply()
+                prefs.edit { putBoolean("vpn_active", false).putString("vpn_label", "") }
             }
             setInactiveStatus()
         }
@@ -1230,7 +1227,7 @@ open class MainActivity : AppCompatActivity() {
                 profileManager.restoreDefaults()
                 Toast.makeText(this, getString(R.string.presets_updated_toast, info.versionName ?: ""), Toast.LENGTH_SHORT).show()
             }
-            prefs.edit().putInt("last_version_code", currentVersionCode).apply()
+            prefs.edit { putInt("last_version_code", currentVersionCode) }
         } catch (_: Exception) {}
     }
 
@@ -1263,7 +1260,7 @@ open class MainActivity : AppCompatActivity() {
         // Stopper le VPN s'il tourne avant d'activer ADB (évite conflit DoH+DoT)
         if (DnsVpnService.isVpnRunning) {
             startService(Intent(this, DnsVpnService::class.java).apply { action = DnsVpnService.ACTION_STOP })
-            prefs.edit().putBoolean("vpn_active", false).putString("vpn_label", "").apply()
+            prefs.edit { putBoolean("vpn_active", false).putString("vpn_label", "") }
         }
         isActivating = true
         lifecycleScope.launch(Dispatchers.IO) {
@@ -1272,7 +1269,7 @@ open class MainActivity : AppCompatActivity() {
                 isActivating = false
                 if (success) {
                     val method = adbManager.lastMethod.ifEmpty { "ADB" }
-                    prefs.edit().putString("last_method", method).apply()
+                    prefs.edit { putString("last_method", method) }
                     setActiveStatus(true)
                     // Moniteur DoT : notif "Désactiver" (A) + health-check auto-repli (B).
                     startDotMonitor(profile.primary, profile.providerName)
@@ -1383,11 +1380,11 @@ open class MainActivity : AppCompatActivity() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) startForegroundService(intent)
         else startService(intent)
         val label = getString(R.string.dns_active_vpn_fmt, profile.providerName, "VPN") + "\n${profile.primary}"
-        prefs.edit()
-            .putBoolean("vpn_active", true)
-            .putString("vpn_label", label)
-            .putString("last_method", "VPN")
-            .apply()
+        prefs.edit {
+            putBoolean("vpn_active", true)
+            putString("vpn_label", label)
+            putString("last_method", "VPN")
+        }
         setActiveStatus(true)
 
         btnToggle.postDelayed({
@@ -1414,7 +1411,7 @@ open class MainActivity : AppCompatActivity() {
         // Stopper le VPN si actif
         if (vpnIsActive) {
             startService(Intent(this, DnsVpnService::class.java).apply { action = DnsVpnService.ACTION_STOP })
-            prefs.edit().putBoolean("vpn_active", false).putString("vpn_label", "").apply()
+            prefs.edit { putBoolean("vpn_active", false).putString("vpn_label", "") }
         }
         // Stopper ADB si actif — en VÉRIFIANT que le réglage a bien sauté.
         // Si le débogage ADB a été coupé depuis l'activation (ou si le DNS privé

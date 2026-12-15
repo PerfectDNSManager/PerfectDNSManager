@@ -1,5 +1,6 @@
 package app.perfectdnsmanager.service
 
+import androidx.core.content.edit
 import app.perfectdnsmanager.R
 
 import android.content.Context
@@ -118,7 +119,7 @@ class AdbDnsManager(private val context: Context) {
         File(dir, PUBLIC_KEY_NAME).delete()
         File(dir, PRIVATE_KEY_NAME).delete()
         context.getSharedPreferences("adb_prefs", Context.MODE_PRIVATE)
-            .edit().remove(PREF_PERMISSION_GRANTED).apply()
+            .edit { remove(PREF_PERMISSION_GRANTED) }
         Log.i(TAG, "ADB keys and permission reset")
     }
 
@@ -186,7 +187,7 @@ class AdbDnsManager(private val context: Context) {
                     connection = AdbConnection.create(socket, crypto)
                     connection.connect()
                     Log.i(TAG, "Self-grant: connected on port $port")
-                    prefs.edit().putInt(PREF_LAST_ADB_PORT, port).apply()
+                    prefs.edit { putInt(PREF_LAST_ADB_PORT, port) }
                     connected = true
                     break
                 } catch (e: Exception) {
@@ -221,20 +222,20 @@ class AdbDnsManager(private val context: Context) {
             // Vérifier que la permission est bien accordée
             Thread.sleep(500)
             if (isPermissionGranted()) {
-                prefs.edit().putBoolean(PREF_PERMISSION_GRANTED, true).apply()
+                prefs.edit { putBoolean(PREF_PERMISSION_GRANTED, true) }
                 Log.i(TAG, "Self-grant: permission granted successfully")
                 callback.onSuccess()
             } else {
                 // La commande n'a pas retourné d'erreur mais la permission n'est pas là
                 // Essayer une seconde fois
                 Log.w(TAG, "Self-grant: pm grant OK mais permission pas encore effective, retry...")
-                val retryResult = execShellCommand(
+                execShellCommand(
                     connection,
                     "pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS"
                 )
                 Thread.sleep(500)
                 if (isPermissionGranted()) {
-                    prefs.edit().putBoolean(PREF_PERMISSION_GRANTED, true).apply()
+                    prefs.edit { putBoolean(PREF_PERMISSION_GRANTED, true) }
                     callback.onSuccess()
                 } else {
                     callback.onError("GRANT_NOT_EFFECTIVE")
@@ -329,7 +330,7 @@ class AdbDnsManager(private val context: Context) {
                         connection = AdbConnection.create(socket, crypto)
                         connection.connect()
                         Log.i(TAG, "ADB connection established on port $port")
-                        prefs.edit().putInt(PREF_LAST_ADB_PORT, port).apply()
+                        prefs.edit { putInt(PREF_LAST_ADB_PORT, port) }
                         connected = true
                         break
                     } catch (e: IOException) {
@@ -374,7 +375,7 @@ class AdbDnsManager(private val context: Context) {
                         return@Thread
                     }
 
-                    prefs.edit().putBoolean(PREF_PERMISSION_GRANTED, true).apply()
+                    prefs.edit { putBoolean(PREF_PERMISSION_GRANTED, true) }
 
                     // Retry Settings API maintenant qu'on a la permission
                     // Sens explicite : deviner « désactiver » en cherchant "off" dans les
@@ -408,7 +409,7 @@ class AdbDnsManager(private val context: Context) {
                 lastError = context.getString(R.string.adb_err_connection_fmt, e.message ?: "")
                 Log.e(TAG, "ADB IOException: ${e.message}")
                 context.getSharedPreferences("adb_prefs", Context.MODE_PRIVATE)
-                    .edit().remove(PREF_PERMISSION_GRANTED).apply()
+                    .edit { remove(PREF_PERMISSION_GRANTED) }
             } catch (e: InterruptedException) {
                 lastError = context.getString(R.string.adb_err_interrupted)
                 Log.e(TAG, "ADB InterruptedException: ${e.message}")

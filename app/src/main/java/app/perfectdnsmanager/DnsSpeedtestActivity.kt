@@ -19,13 +19,10 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import app.perfectdnsmanager.data.DnsProfile
 import app.perfectdnsmanager.data.DnsType
 import app.perfectdnsmanager.util.DnsColors
 import app.perfectdnsmanager.util.DnsTester
 import app.perfectdnsmanager.util.LocaleHelper
-import okhttp3.OkHttpClient
-import java.util.concurrent.TimeUnit
 
 class DnsSpeedtestActivity : AppCompatActivity() {
 

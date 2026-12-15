@@ -1,6 +1,5 @@
 package app.perfectdnsmanager.util
 
-import android.util.Log
 import java.io.ByteArrayOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -194,13 +193,17 @@ object DnsWire {
         require(q.type == org.xbill.DNS.Type.A && q.dClass == org.xbill.DNS.DClass.IN)
         require(expectedHost == null || q.name == org.xbill.DNS.Name.fromString(expectedHost, org.xbill.DNS.Name.root))
         var name = q.name
-        val records = m.getSectionArray(org.xbill.DNS.Section.ANSWER)
+        val records = m.getSection(org.xbill.DNS.Section.ANSWER)
         repeat(16) {
-            records.filterIsInstance<org.xbill.DNS.ARecord>().firstOrNull { it.name == name && it.dClass == q.dClass }
-                ?.let { return it.address }
-            val alias = records.filterIsInstance<org.xbill.DNS.CNAMERecord>().firstOrNull { it.name == name && it.dClass == q.dClass }
-                ?: return null
-            name = alias.target
+            var alias: org.xbill.DNS.Name? = null
+            for (record in records) {
+                if (record.name != name || record.dClass != q.dClass) continue
+                when (record) {
+                    is org.xbill.DNS.ARecord -> return record.address
+                    is org.xbill.DNS.CNAMERecord -> if (alias == null) alias = record.target
+                }
+            }
+            name = alias ?: return null
         }
         null
     } catch (_: Exception) { null }

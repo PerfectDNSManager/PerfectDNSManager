@@ -1,5 +1,6 @@
 package app.perfectdnsmanager.service
 
+import androidx.core.content.edit
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -96,10 +97,10 @@ class BootReceiver : BroadcastReceiver() {
                         context.startService(vpnIntent)
                     }
                     val label = "VPN: ${profile.providerName}\n${profile.primary}"
-                    prefs.edit()
-                        .putBoolean("vpn_active", true)
-                        .putString("vpn_label", label)
-                        .apply()
+                    prefs.edit {
+                        putBoolean("vpn_active", true)
+                        putString("vpn_label", label)
+                    }
                     Log.i(TAG, "VPN reconnection started successfully")
                 } else {
                     // VPN permission needed → on ne peut PAS faire startActivity() depuis Android 10+

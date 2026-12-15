@@ -7,6 +7,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ProviderProfilesTest {
+    @Test fun providerGroupingPreservesPriorityAndKeepsOperatorsLast() {
+        val template = DnsProfile.getDefaultPresets().first()
+        val rows = listOf("ISP", "Z", "ControlD", "A", "dns.sb", "Cloudflare", "Z").mapIndexed { i, name ->
+            template.copy(id = i.toLong(), providerName = name, isOperatorDns = name == "ISP")
+        }
+        val grouped = ProfileCatalog.groupByProvider(rows)
+        assertEquals(listOf("Cloudflare", "ControlD", "dns.sb", "A", "Z", "ISP"), grouped.keys.toList())
+        assertEquals(listOf(1L, 6L), grouped.getValue("Z").map { it.id })
+        assertTrue(ProfileCatalog.groupByProvider(emptyList()).isEmpty())
+    }
+
     @Test fun europeanProvidersKeepStandardDefaultAndAdblockOptIn() {
         val profiles = DnsProfile.getDefaultPresets()
         for (provider in listOf("DNSForge", "DNS4EU")) {

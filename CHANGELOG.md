@@ -5,6 +5,9 @@
 - PDM réunit Lite et Advanced dans une seule application. Unbound, le préfiltre local et ByeDPI restent facultatifs et désactivés par défaut.
 - Dans Paramètres → À propos, un interrupteur permet de recevoir les bêtas ou d’attendre la prochaine mise à jour stable. Le paquet classique conserve les réglages existants.
 - Si vous avez installé une bêta séparée, consultez le [guide de transfert des réglages](EDITIONS.md) avant de la supprimer.
+- La liste des fournisseurs applique vos préférences en une seule passe. Ouvrir ou fermer un groupe de profils conserve le focus de la télécommande sur son en-tête.
+- Désactiver les fonctions avancées désactive toutes les règles de réécriture en une seule sauvegarde. Les listes et les profils personnels sont conservés.
+- PDM contrôle la taille du téléchargement puis la version de l’APK en plus du canal, du paquet et de la signature. Un téléchargement incomplet affiche une erreur de téléchargement.
 
 ## 2.4.20-beta.1 — 15 décembre 2026
 

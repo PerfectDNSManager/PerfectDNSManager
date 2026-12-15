@@ -28,7 +28,7 @@ class DoH3InstrumentedTest {
                         assertNotNull("HTTP/3 type=$type round=$round", answer)
                         assertTrue(DnsMessages.matches(query, answer!!))
                         assertEquals(0, answer[3].toInt() and 15)
-                        assertTrue(org.xbill.DNS.Message(answer).getSectionArray(org.xbill.DNS.Section.ANSWER).any { it.type == type })
+                        assertTrue(org.xbill.DNS.Message(answer).getSection(org.xbill.DNS.Section.ANSWER).any { it.type == type })
                         true
                     } }
                     jobs.forEach { assertTrue(it.get(25, TimeUnit.SECONDS)) }

@@ -1,11 +1,9 @@
 package app.perfectdnsmanager
 
-import android.widget.CompoundButton
-import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.perfectdnsmanager.data.DnsRewriteRule
-import app.perfectdnsmanager.ui.DnsRewriteAdapter
+import app.perfectdnsmanager.data.DnsRewriteRepository
 import app.perfectdnsmanager.util.SecureReportBuilder
 import org.junit.Assert.*
 import org.junit.Test
@@ -32,22 +30,20 @@ class MaintenanceInstrumentedTest {
             prefs.edit().apply { if (original == null) remove("profiles") else putString("profiles", original) }.commit()
         }
     }
-    @Test fun recycledRuleDoesNotTogglePreviousRow() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                val first = DnsRewriteRule(1,"one.example","target.example",true)
-                val second = DnsRewriteRule(2,"two.example","target.example",false)
-                val changed = mutableListOf<Long>()
-                val adapter = DnsRewriteAdapter(mutableListOf(first,second),{changed.add(it.id)},{})
-                val holder = adapter.onCreateViewHolder(android.widget.FrameLayout(activity),0)
-                adapter.onBindViewHolder(holder,0)
-                adapter.onBindViewHolder(holder,1)
-                assertTrue(first.isEnabled);assertTrue(changed.isEmpty())
-                holder.itemView.findViewById<CompoundButton>(R.id.switchEnableRule).isChecked=true
-                assertEquals(listOf(2L),changed)
-            }
-        }
+    @Test fun disablingAllRulesPreservesOrderAndHandlesDuplicateLegacyIds() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = ctx.getSharedPreferences("dns_rewrite_rules", 0)
+        val before = prefs.getString("rules", null)
+        val repo = DnsRewriteRepository(ctx)
+        try {
+            val rules = List(256) { DnsRewriteRule(0, "host$it.example", "target.example", it % 2 == 0) }
+            prefs.edit().putString("rules", com.google.gson.Gson().toJson(rules)).commit()
+            assertTrue(repo.disableAll())
+            assertEquals(rules.map { it.copy(isEnabled = false) }, repo.getAllRules())
+            assertFalse(repo.disableAll())
+        } finally { prefs.edit().putString("rules", before).commit() }
     }
+
     @Test fun persistedProfileFieldNamesSurviveOptimization() {
         val json = """{"id":123,"providerName":"Custom","name":"Legacy","type":"DOH","primary":"https://example.com/dns-query","isCustom":true}"""
         val gson = com.google.gson.Gson()

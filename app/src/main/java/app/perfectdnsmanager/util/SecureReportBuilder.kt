@@ -66,7 +66,7 @@ class SecureReportBuilder(context: Context, private val snapshot: Snapshot) : Co
 
                     // 1. Blocking test
                     if (includeBlocking && snapshot.lastBlockingResult != null) {
-                        val b = snapshot.lastBlockingResult!!
+                        val b = snapshot.lastBlockingResult
                         appendLine("## ${getString(R.string.md_url_blocking_test)}")
                         appendLine()
                         appendLine("${getString(R.string.md_tested_domain)} : `${b.domain}`")
@@ -107,12 +107,12 @@ class SecureReportBuilder(context: Context, private val snapshot: Snapshot) : Co
                             appendLine()
                             appendLine("| ${getString(R.string.md_resolver_ip)} | ${getString(R.string.md_country)} | ${getString(R.string.md_isp)} |")
                             appendLine("|--------------|------|-----|")
-                            if (snapshot.lastLeakIspResult!!.error != null) {
-                                appendLine("| *${snapshot.lastLeakIspResult!!.error}* | - | - |")
-                            } else if (snapshot.lastLeakIspResult!!.resolverIps.isEmpty()) {
+                            if (snapshot.lastLeakIspResult.error != null) {
+                                appendLine("| *${snapshot.lastLeakIspResult.error}* | - | - |")
+                            } else if (snapshot.lastLeakIspResult.resolverIps.isEmpty()) {
                                 appendLine("| *\u2014* | - | - |")
                             } else {
-                                for (r in snapshot.lastLeakIspResult!!.resolverIps) {
+                                for (r in snapshot.lastLeakIspResult.resolverIps) {
                                     appendLine("| `${r.ip}` | ${r.country ?: "-"} | ${r.isp ?: "-"} |")
                                 }
                             }
@@ -120,7 +120,7 @@ class SecureReportBuilder(context: Context, private val snapshot: Snapshot) : Co
                         }
 
                         // VPN DNS (avec VPN)
-                        val leak = snapshot.lastLeakResult!!
+                        val leak = snapshot.lastLeakResult
                         appendLine("### ${getString(R.string.dns_leak_vpn_label)}")
                         appendLine()
                         appendLine("| ${getString(R.string.md_resolver_ip)} | ${getString(R.string.md_country)} | ${getString(R.string.md_isp)} |")
@@ -138,7 +138,7 @@ class SecureReportBuilder(context: Context, private val snapshot: Snapshot) : Co
 
                         // Comparaison
                         if (snapshot.lastLeakIspResult != null) {
-                            val ispIps = snapshot.lastLeakIspResult!!.resolverIps.map { it.ip }.toSet()
+                            val ispIps = snapshot.lastLeakIspResult.resolverIps.map { it.ip }.toSet()
                             val vpnIps = leak.resolverIps.map { it.ip }.toSet()
                             if (DnsLeakTester.hasResolverOverlap(ispIps, vpnIps) == false) {
                                 appendLine("> ${getString(R.string.report_no_leak)}")
@@ -151,7 +151,7 @@ class SecureReportBuilder(context: Context, private val snapshot: Snapshot) : Co
 
                     // 3. Speedtest (basique)
                     if (includeSpeed && snapshot.lastSpeedResult != null) {
-                        val speed = snapshot.lastSpeedResult!!
+                        val speed = snapshot.lastSpeedResult
                         appendLine("## ${getString(R.string.share_toggle_speedtest)}")
                         appendLine()
                         appendLine("| ${getString(R.string.md_measure)} | ${getString(R.string.md_result)} |")

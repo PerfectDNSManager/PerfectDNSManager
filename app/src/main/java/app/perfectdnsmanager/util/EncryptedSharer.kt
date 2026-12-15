@@ -139,7 +139,7 @@ class EncryptedSharer {
                 // Plafond : le blob est un rapport chiffré, pas un fichier
                 // arbitraire. Sans limite, un endpoint hostile ferait allouer
                 // autant de mémoire qu'il veut.
-                val stream = response.body?.byteStream() ?: throw Exception("empty body")
+                val stream = response.body.byteStream()
                 val out = java.io.ByteArrayOutputStream()
                 val buf = ByteArray(64 * 1024)
                 while (out.size() <= MAX_BLOB_BYTES) {

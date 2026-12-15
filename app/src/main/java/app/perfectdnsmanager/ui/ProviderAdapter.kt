@@ -48,8 +48,6 @@ class ProviderAdapter(
 
         holder.tvProviderName.text = providerName
 
-        val firstProfile = profiles.firstOrNull()
-
         // Provider icon
         val actualProviderName = providerName.replace(" \u2605", "")
         val iconRes = DnsProfile.getProviderIcon(actualProviderName)

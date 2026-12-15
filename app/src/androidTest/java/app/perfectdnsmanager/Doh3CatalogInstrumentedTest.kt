@@ -43,7 +43,7 @@ class Doh3CatalogInstrumentedTest {
                     val query = DnsWire.buildQuery("example.com", 42100 + type).also { it[it.size - 3] = type.toByte() }
                     val answer = client.query(query, row.getString("endpoint"))
                     val valid = answer != null && DnsMessages.matches(query, answer) && (answer[3].toInt() and 15) == 0 &&
-                        org.xbill.DNS.Message(answer).getSectionArray(org.xbill.DNS.Section.ANSWER).any { it.type == type }
+                        org.xbill.DNS.Message(answer).getSection(org.xbill.DNS.Section.ANSWER).any { it.type == type }
                     checks.put(org.json.JSONObject().put("type", type).put("passed", valid))
                 }
             }

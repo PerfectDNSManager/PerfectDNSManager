@@ -14,6 +14,48 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ProviderNavigationInstrumentedTest {
+    @Test fun profileHeaderKeepsFocusAndUpdatesOnlyItsOwnRows() {
+        val inst = InstrumentationRegistry.getInstrumentation()
+        inst.setInTouchMode(false)
+        val ctx = inst.targetContext
+        val intent = Intent(ctx, DnsProviderDetailActivity::class.java)
+            .putExtra("PROVIDER_NAME", "Cloudflare").putExtra("PROFILES_JSON", "[]")
+        ActivityScenario.launch<DnsProviderDetailActivity>(intent).use { scenario ->
+            inst.waitForIdleSync()
+            var size = 0
+            var refreshes = 0
+            var removed = 0
+            var inserted = 0
+            scenario.onActivity { activity ->
+                val rv = activity.findViewById<RecyclerView>(R.id.rvProfiles)
+                val adapter = rv.adapter!!
+                size = adapter.itemCount
+                assertTrue(size >= 2)
+                adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+                    override fun onChanged() { refreshes++ }
+                    override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) { removed += itemCount }
+                    override fun onItemRangeInserted(positionStart: Int, itemCount: Int) { inserted += itemCount }
+                })
+                val header = rv.findViewHolderForAdapterPosition(0)!!.itemView
+                assertTrue(header.requestFocus())
+                header.performClick()
+                assertTrue(adapter.itemCount < size)
+            }
+            inst.waitForIdleSync()
+            scenario.onActivity { activity ->
+                val rv = activity.findViewById<RecyclerView>(R.id.rvProfiles)
+                val header = rv.findViewHolderForAdapterPosition(0)!!.itemView
+                assertTrue(header.hasFocus())
+                header.performClick()
+                assertEquals(size, rv.adapter!!.itemCount)
+                assertTrue(removed > 0)
+                assertEquals(removed, inserted)
+                assertEquals(0, refreshes)
+            }
+        }
+    }
+
+
     @Test fun dpadKeepsColumnAcrossScrolledRowsAndCanExitToToolbar() {
         val inst = InstrumentationRegistry.getInstrumentation()
         inst.setInTouchMode(false)

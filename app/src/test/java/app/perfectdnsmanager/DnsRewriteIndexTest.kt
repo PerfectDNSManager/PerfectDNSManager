@@ -14,7 +14,7 @@ class DnsRewriteIndexTest {
     }
     @Test fun lookupIsIndependentOfTurkishLocale() {
         val before=Locale.getDefault()
-        try { Locale.setDefault(Locale("tr"));assertEquals("target",DnsRewriteIndex.from(listOf(DnsRewriteRule(1,"I.EXAMPLE","target"))).target("i.example")) }
+        try { Locale.setDefault(Locale.forLanguageTag("tr"));assertEquals("target",DnsRewriteIndex.from(listOf(DnsRewriteRule(1,"I.EXAMPLE","target"))).target("i.example")) }
         finally { Locale.setDefault(before) }
     }
 }
