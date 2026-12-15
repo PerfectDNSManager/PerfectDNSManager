@@ -245,14 +245,6 @@ data class DnsProfile(
             DnsProfile(id = 1316, providerName = "FDN", name = "ns1", type = DnsType.DOH,
                 primary = "https://ns1.fdn.fr/dns-query",
                 descResId = R.string.dns_desc_neutral_dnssec),
-            DnsProfile(id = 1319, providerName = "FDN", name = "ns0", type = DnsType.DEFAULT,
-                primary = "80.67.169.12",
-                primaryV6 = "2001:910:800::12",
-                descResId = R.string.dns_desc_fdn_restricted, isOperatorDns = true),
-            DnsProfile(id = 1320, providerName = "FDN", name = "ns1", type = DnsType.DEFAULT,
-                primary = "80.67.169.40",
-                primaryV6 = "2001:910:800::40",
-                descResId = R.string.dns_desc_fdn_restricted, isOperatorDns = true),
             DnsProfile(id = 1317, providerName = "FDN", name = "ns0", type = DnsType.DOT,
                 primary = "ns0.fdn.fr",
                 descResId = R.string.dns_desc_neutral_dnssec),
@@ -473,7 +465,8 @@ data class DnsProfile(
                 // Family rewrites the DS answer for "com" (verified 2026-12-02),
                 // breaking Unbound's DNSSEC chain even for ordinary domains.
                 // Keep its regular DoH/DoT profiles; never weaken DNSSEC validation.
-                it.type == DnsType.DOT && it.primary != "family.dot.dns.yandex.net"
+                it.type == DnsType.DOT && it.primary != "family.dot.dns.yandex.net" &&
+                    it.providerName != "FDN" // Only expose FDN’s direct DoH and DoT presets.
             }.map {
                 it.copy(id = it.id + 100000L, type = DnsType.UNBOUND,
                     primary = "unbound://${it.primary}", secondary = it.secondary?.let { host -> "unbound://$host" })

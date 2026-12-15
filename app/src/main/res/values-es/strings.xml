@@ -559,7 +559,6 @@
     <string name="mullvad_dns_retirement">Fin del servicio anunciado para el 2 de noviembre de 2026</string>
     <string name="copy_share">Copiar enlace y contraseña</string>
     <string name="share_result_text">Enlace cifrado:\n%1$s\n\nContraseña:\n%2$s\n\nCaduca en %3$s.\nCopia solo si quieres el enlace y la contraseña en el portapapeles.</string>
-    <string name="dns_desc_fdn_restricted">Restringido a las redes FDN / FFDN. Fuera de ellas, usa DoH o DoT.</string>
     <string name="auto_reconnect_system_dot">DNS privado: %1$s. Android conserva este DNS tras reiniciar.</string>
     <string name="system_dot_managed">DoT gestionado automáticamente por Android</string>
     <string name="update_connecting">Conectando al servidor…</string>

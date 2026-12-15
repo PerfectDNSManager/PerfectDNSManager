@@ -44,11 +44,38 @@ class ProviderProfilesTest {
         assertTrue(ProfileCatalog.visible(listOf(personal), true, true).contains(personal))
     }
 
-    @Test fun fdnPlainDnsIsRestrictedToOperatorNetworks() {
+    @Test fun fdnOnlyOffersNs0AndNs1OverDohAndDot() {
         val fdn = DnsProfile.getDefaultPresets().filter { it.providerName == "FDN" }
-        assertEquals(2, fdn.count { it.type == DnsType.DEFAULT && it.isOperatorDns })
-        assertEquals(4, fdn.count { it.type in listOf(DnsType.DOH, DnsType.DOT) && !it.isOperatorDns })
+        assertEquals(4, fdn.size)
+        assertTrue(fdn.all { !it.isOperatorDns && ProfileValidation.isUsable(it) })
+        for (host in listOf("ns0.fdn.fr", "ns1.fdn.fr")) {
+            assertTrue(fdn.any { it.type == DnsType.DOH && it.primary == "https://$host/dns-query" })
+            assertTrue(fdn.any { it.type == DnsType.DOT && it.primary == host })
+        }
     }
+
+    @Test fun oldFdnPresetsCannotReturnThroughBackupsOrOperatorSpeedTests() {
+        val old = listOf(1319L, 1320L, 101317L, 101318L).mapIndexed { index, id ->
+            val name = "ns${index % 2}"
+            DnsProfile(id = id, providerName = "FDN", name = name,
+                type = if (index < 2) DnsType.DEFAULT else DnsType.UNBOUND,
+                primary = when (index) {
+                    0 -> "80.67.169.12"
+                    1 -> "80.67.169.40"
+                    else -> "unbound://$name.fdn.fr"
+                }, isOperatorDns = index < 2)
+        }
+        assertTrue(old.none(ProfileValidation::isUsable))
+        assertTrue(ProfileCatalog.visible(old, true, true).isEmpty())
+        assertTrue(BenchmarkProfiles.select(old, true, true, true).isEmpty())
+        val personal = old.first().copy(isCustom = true)
+        val backup = Gson().toJson(mapOf("profiles" to old + personal, "selectedProfile" to old.first()))
+        val restored = ConfigValidation.parse(backup)
+        assertFalse(restored.has("selectedProfile"))
+        assertTrue(restored.getAsJsonArray("profiles").single().asJsonObject.get("isCustom").asBoolean)
+        assertEquals(listOf(personal), BenchmarkProfiles.select(old + personal, true, true, true))
+    }
+
     @Test fun acceptsPersonalControlDAddresses() {
         for (input in listOf("abc12345", " https://dns.controld.com/abc12345/ ",
             "abc12345.dns.controld.com", "tls://abc12345.dns.controld.com:853",

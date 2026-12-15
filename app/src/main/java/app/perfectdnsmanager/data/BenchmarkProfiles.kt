@@ -22,7 +22,7 @@ object BenchmarkProfiles {
     fun select(profiles: List<DnsProfile>, allowAdblock: Boolean, allowOperator: Boolean, allowDot: Boolean): List<DnsProfile> {
         val seenPresets = mutableSetOf<Pair<DnsType, String>>()
         return profiles.filter {
-            ProfileValidation.isUsable(it) && !ProfileCatalog.isRetiredPreset(it) &&
+            ProfileValidation.isUsable(it) &&
             it.type != DnsType.UNBOUND &&
             // Manually saved endpoints are an explicit user choice. Testing DoT
             // opens a TLS connection; it does not change Android Private DNS.

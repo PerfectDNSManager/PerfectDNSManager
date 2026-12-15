@@ -1,5 +1,9 @@
 # Changelog
 
+## À venir
+
+- FDN propose uniquement ns0 et ns1 en DoH et DoT. Les anciens profils prédéfinis DNS classique et Unbound sont retirés, y compris lors de la restauration d’une sauvegarde. Les profils personnels sont conservés.
+
 ## 2.4.22-beta.1 — 15 décembre 2026
 
 - Pour les DNS classiques, PDM utilise les adresses IPv6 principales et secondaires du profil lorsque le blocage IPv6 est désactivé. En cas d’absence de réponse, il réessaie en IPv4 sur le même profil. Le réglage reste désactivé par défaut.

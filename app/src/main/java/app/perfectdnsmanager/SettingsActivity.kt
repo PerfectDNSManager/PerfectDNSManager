@@ -1398,7 +1398,7 @@ class SettingsActivity : AppCompatActivity() {
         try {
             val profile = com.google.gson.Gson()
                 .fromJson(profileJson, app.perfectdnsmanager.data.DnsProfile::class.java)
-            if (profile == null || profile.type == app.perfectdnsmanager.data.DnsType.DOT) return
+            if (!app.perfectdnsmanager.util.ProfileValidation.isUsable(profile) || profile.type == app.perfectdnsmanager.data.DnsType.DOT) return
             val intent = Intent(this, app.perfectdnsmanager.service.DnsVpnService::class.java).apply {
                 action = app.perfectdnsmanager.service.DnsVpnService.ACTION_START
                 app.perfectdnsmanager.service.DnsVpnService.putEndpoints(this, profile)

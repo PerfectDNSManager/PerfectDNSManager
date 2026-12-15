@@ -24,7 +24,7 @@ class UnboundProfilesTest {
         val profiles = DnsProfile.getDefaultPresets()
         assertEquals(profiles.size, profiles.map { it.id }.distinct().size)
         for (dot in profiles.filter { it.type == DnsType.DOT }) {
-            if (dot.primary == "family.dot.dns.yandex.net") {
+            if (dot.primary == "family.dot.dns.yandex.net" || dot.providerName == "FDN") {
                 assertFalse(profiles.any { it.id == dot.id + 100000 })
                 continue
             }
