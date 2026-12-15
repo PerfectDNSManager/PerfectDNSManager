@@ -1,8 +1,10 @@
 # Changelog
 
-## À venir
+## 2.4.23-beta.1 — 15 décembre 2026
 
-- FDN propose uniquement ns0 et ns1 en DoH et DoT. Les anciens profils prédéfinis DNS classique et Unbound sont retirés, y compris lors de la restauration d’une sauvegarde. Les profils personnels sont conservés.
+- FDN propose uniquement les serveurs ns0 et ns1 en DoH et en DoT.
+- Les anciens profils prédéfinis FDN en DNS classique et en Unbound disparaissent du catalogue, même si les DNS opérateurs sont activés. Le test de vitesse exclut les anciens profils classiques.
+- La mise à jour et la restauration d’une sauvegarde conservent les profils personnels. Si vous utilisiez un profil FDN retiré, sélectionnez à nouveau ns0 ou ns1 en DoH ou en DoT.
 
 ## 2.4.22-beta.1 — 15 décembre 2026
 
