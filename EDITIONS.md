@@ -1,31 +1,22 @@
-# Lite et Advanced
+# Retour à une seule application PDM
 
-Les deux éditions partagent la branche `codex/pdm-common`.
+La version 2.4.21 bêta réunit les fonctions de Lite et d’Advanced. DoH reste le choix par défaut. Unbound, le préfiltre local et ByeDPI sont désactivés à la première installation. Ils se règlent dans les paramètres DNS avancés.
 
-| Fonction | Lite | Advanced |
-| --- | --- | --- |
-| Fournisseurs DNS, profils personnels, DoH / DoT / DoQ | Oui | Oui |
-| Diagnostics, dons, rapports chiffrés, mises à jour | Oui | Oui |
-| Profils adblock des fournisseurs | Option | Option |
-| Préfiltre local et listes embarquées | Non | Oui |
-| Unbound autonome ou avec fournisseur DoT | Non | Oui |
-| ByeDPI local | Non | Oui |
-| Android 5 / API 21 et quatre architectures | Conservés | Conservés |
+## Si vous utilisez PDM classique
 
-## Maintenance et publication
+La mise à jour remplace l’application existante et conserve ses données. Cela vaut aussi pour la bêta Lite installée directement depuis PDM classique. Le nom de paquet est `app.perfectdnsmanager`.
 
-Les corrections communes se font dans `app/src/main`. Les fichiers et moteurs spécifiques à Advanced restent dans `app/src/advanced`. Voir le [guide de compilation](docs/BUILD-VARIANTS.md).
+Dans **Paramètres → À propos**, activez **Recevoir les mises à jour bêta** pour inclure les préversions. Décochez cette option pour attendre la prochaine stable plus récente que votre version. Vous pouvez continuer à utiliser l’application entre-temps.
 
-Les deux éditions conservent leurs identifiants. La Lite classique propose une mise à jour bêta dans le même package. La Lite bêta séparée et Advanced bêta installent chacune leur propre application.
+## Si vous avez installé une bêta séparée
 
-| Application | Package Android | Canal de mise à jour | Actif APK |
-| --- | --- | --- | --- |
-| Lite stable (classique) | `app.perfectdnsmanager` | `latest-lite` | `PerfectDNSManager-Lite-latest.apk` |
-| Lite classique bêta | `app.perfectdnsmanager` | `latest-beta` | `PerfectDNSManager-latest-beta.apk` |
-| Lite bêta | `app.perfectdnsmanager.beta` | `latest-lite-beta` | `PerfectDNSManager-Lite-latest-beta.apk` |
-| Advanced stable | `app.perfectdnsmanager.advanced` | `latest-advanced` | `PerfectDNSManager-Advanced-latest.apk` |
-| Advanced bêta | `app.perfectdnsmanager.advanced.beta` | `latest-advanced-beta` | `PerfectDNSManager-Advanced-latest-beta.apk` |
+Les anciennes applications `app.perfectdnsmanager.beta` et `app.perfectdnsmanager.advanced.beta` ont leur propre stockage. Android ne transfère pas leurs données au paquet classique.
 
-Le workflow de compilation signée accepte uniquement les canaux `beta` et `legacy-beta`. Le second est réservé à la Lite classique. La mise en ligne des APK vérifiés et des notes de version est une opération distincte. Un pointeur bêta reste une préversion GitHub, avec la mention `Build actuel : **vX.Y.Z-beta.N**` dans sa description.
+1. Exportez votre configuration depuis l’ancienne application. Si vous avez aussi une configuration dans PDM classique, sauvegardez-la avant l’import.
+2. Désactivez la connexion DNS et le démarrage automatique dans l’ancienne bêta pour éviter les conflits.
+3. Installez ou mettez à jour PDM classique vers la version unifiée. Importez la configuration souhaitée et vérifiez les profils et les options avancées.
+4. Testez la connexion dans PDM. Supprimez ensuite l’ancienne application si vous le souhaitez.
 
-Seule une mise à jour du même package conserve directement les profils et les préférences. Pour une installation séparée, utiliser l’export puis l’import. Android autorise un seul VPN actif à la fois et le DNS privé est partagé au niveau du système.
+Le choix du canal de mise à jour et les autorisations Android se règlent séparément dans PDM.
+
+[Compilation et canaux](docs/BUILD-VARIANTS.md)

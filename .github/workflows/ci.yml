@@ -1,4 +1,4 @@
-name: Both Android editions
+name: Android
 on:
   push:
     branches: [codex/pdm-common]
@@ -28,9 +28,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-common-gradle-
             ${{ runner.os }}-gradle-
-      - name: Validate translations, tests and both APKs
+      - name: Validate translations, tests and the Android APK
         run: |
           python3 tools/check_translations.py
-          bash ./gradlew :http3:test :app:testLiteDebugUnitTest :app:testAdvancedDebugUnitTest :app:lintLiteDebug :app:lintAdvancedDebug :app:assembleLiteDebug :app:assembleAdvancedDebug -PpdmChannel=beta --no-daemon
-          python3 tools/check_native_alignment.py app/build/outputs/apk/lite/debug/*.apk --edition lite
-          python3 tools/check_native_alignment.py app/build/outputs/apk/advanced/debug/*.apk --edition advanced
+          bash ./gradlew :http3:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest -PpdmChannel=beta --no-daemon
+          python3 tools/check_native_alignment.py app/build/outputs/apk/debug/*.apk

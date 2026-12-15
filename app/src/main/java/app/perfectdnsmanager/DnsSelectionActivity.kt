@@ -141,7 +141,7 @@ class DnsSelectionActivity : AppCompatActivity() {
                                 isCustom = true, testUrl = "https://test.nextdns.io/"
                             ))
                         }
-                        if (BuildConfig.PDM_ADVANCED && prefsMain.getBoolean("show_unbound_dns", false)) {
+                        if (prefsMain.getBoolean("show_unbound_dns", false)) {
                             customProfiles.add(DnsProfile(
                                 providerName = "NextDNS", name = getString(R.string.nextdns_profile_name_fmt, pid), type = DnsType.UNBOUND,
                                 primary = "unbound://$pid.dns.nextdns.io", descResId = R.string.dns_desc_nextdns_custom,

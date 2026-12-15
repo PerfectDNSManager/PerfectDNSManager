@@ -4,7 +4,7 @@ from pathlib import Path
 parser=argparse.ArgumentParser()
 parser.add_argument('--package', required=True); parser.add_argument('serial'); parser.add_argument('--avd-name',required=True)
 args=parser.parse_args()
-assert args.package in {'app.perfectdnsmanager.advanced.design', 'app.perfectdnsmanager.advanced.beta.design'}
+assert args.package == 'app.perfectdnsmanager.design'
 def interrupted(signum, frame):
  raise KeyboardInterrupt()
 signal.signal(signal.SIGTERM, interrupted)

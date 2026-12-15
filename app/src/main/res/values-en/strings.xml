@@ -615,14 +615,9 @@
     <string name="antidpi_title">Local anti-DPI (beta)</string>
     <string name="antidpi_help">Experimental option based on ByeDPI. With a PDM VPN profile, processes traffic from other apps while keeping your chosen DNS and prefilter. Inactive with Android/ADB DoT. Does not hide your IP or encrypt traffic. May slow some connections; disable if needed. IPv6 follows your setting.</string>
     <string name="antidpi_failed">The anti-DPI engine stopped. PDM is disconnected; reconnect or disable this option.</string>
-    <string name="app_variants_title">PDM versions</string>
-    <string name="variant_current">%1$s — current version</string>
-    <string name="variant_install_explanation">Each version installs separately and keeps its own settings. Only one DNS VPN can be active at a time.</string>
+    <string name="beta_updates_title">Get beta updates</string>
+    <string name="beta_updates_help">If you turn this off, you’ll keep the installed version until the next stable update.</string>
     <string name="variant_unavailable">This version is currently unavailable. Try again later.</string>
-    <string name="variant_lite_stable">Lite — stable</string>
-    <string name="variant_lite_beta">Lite — beta</string>
-    <string name="variant_advanced_stable">Advanced — stable</string>
-    <string name="variant_advanced_beta">Advanced — beta</string>
     <string name="show_doh3_dns">Show DoH3 profiles</string>
     <string name="dns_type_doh3_label">DoH3 (HTTP/3)</string>
     <string name="speedtest_fast_none">No Fast.com servers available.</string>

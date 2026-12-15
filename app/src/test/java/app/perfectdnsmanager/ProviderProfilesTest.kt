@@ -73,7 +73,7 @@ class ProviderProfilesTest {
         }
     }
     @Test fun personalProfilesSurviveExportImportValidation() {
-        for (type in listOf(DnsType.DOH, DnsType.DOH3, DnsType.DOT, DnsType.DOQ) + if (BuildConfig.PDM_ADVANCED) listOf(DnsType.UNBOUND) else emptyList()) {
+        for (type in listOf(DnsType.DOH, DnsType.DOH3, DnsType.DOT, DnsType.DOQ, DnsType.UNBOUND)) {
             val profile = DnsProfile(id = 50001, providerName = "ControlD", name = "My TV",
                 type = type, primary = ControlDProfiles.primary("abc12345", type), isCustom = true)
             assertTrue(ProfileValidation.isUsable(profile))
@@ -88,8 +88,8 @@ class ProviderProfilesTest {
         val all = DnsProfile.getDefaultPresets()
         assertEquals(all.size, all.map { it.id }.distinct().size)
         val xdp = all.filter { it.providerName == "xdp.es" && it.type != DnsType.DOH3 }
-        assertEquals(if (BuildConfig.PDM_ADVANCED) 10 else 8, xdp.size)
-        assertEquals(if (BuildConfig.PDM_ADVANCED) 5 else 4, xdp.count { it.isAdblock })
+        assertEquals(10, xdp.size)
+        assertEquals(5, xdp.count { it.isAdblock })
         assertTrue(xdp.all(ProfileValidation::isUsable))
         assertEquals("https://lite.xdp.es/dns-query", xdp.single { it.name == "Standard" && it.type == DnsType.DOH }.primary)
     }

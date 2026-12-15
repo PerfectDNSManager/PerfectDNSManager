@@ -12,11 +12,10 @@ import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /** Run in a fresh process on a disposable emulator: seeds profile preferences. */
 @RunWith(AndroidJUnit4::class)
-class EditionAuditInstrumentedTest {
+class CompatibilityInstrumentedTest {
     @Test fun unsupportedProfileSurvivesEditsAndRestoringDefaults() {
         assumeTrue(Build.HARDWARE in listOf("ranchu", "goldfish"))
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
@@ -39,22 +38,12 @@ class EditionAuditInstrumentedTest {
         } finally { manager.resetAll() }
     }
 
-    @Test fun signedApkMustMatchEdition() {
-        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        val manager = UpdateManager(ctx)
-        val verify = UpdateManager::class.java.getDeclaredMethod("verifyApkSignature", File::class.java).apply { isAccessible = true }
-        assertEquals(true, verify.invoke(manager, File(ctx.applicationInfo.sourceDir)))
-        val foreign = InstrumentationRegistry.getArguments().getString("foreignEditionApk")
-        assertNotNull("Pass an APK from the other edition, signed with the same test key", foreign)
-        assertEquals(false, verify.invoke(manager, File(foreign!!)))
-    }
-
     @Test fun assetSelectionNeverFallsBackToAnotherApk() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val manager = UpdateManager(ctx)
         val pick = UpdateManager::class.java.getDeclaredMethod("pickAsset", JSONArray::class.java, String::class.java).apply { isAccessible = true }
-        val name = EditionUpdatePolicy(BuildConfig.PDM_EDITION).asset(true)
-        val foreign = JSONArray("""[{"name":"PerfectDNSManager-latest-beta.apk","browser_download_url":"https://github.com/wrong.apk","size":42}]""")
+        val name = UpdateChannel.BETA.asset
+        val foreign = JSONArray("""[{"name":"PerfectDNSManager-Lite-latest-beta.apk","browser_download_url":"https://github.com/wrong.apk","size":42}]""")
         assertNull((pick.invoke(manager, foreign, name) as Pair<*, *>).first)
         foreign.put(org.json.JSONObject().put("name", name).put("browser_download_url", "https://github.com/right.apk").put("size", 123))
         assertEquals("https://github.com/right.apk", (pick.invoke(manager, foreign, name) as Pair<*, *>).first)

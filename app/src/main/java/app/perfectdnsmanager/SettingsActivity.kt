@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+import app.perfectdnsmanager.data.UpdateChannel
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -65,27 +66,10 @@ class SettingsActivity : AppCompatActivity() {
         rowAutoReconnect.setOnClickListener { switchAutoReconnect.toggle() }
         rowDisableIpv6.setOnClickListener { switchDisableIpv6.toggle() }
 
-        val currentVariant = app.perfectdnsmanager.data.AppVariant(BuildConfig.PDM_EDITION, BuildConfig.PDM_CHANNEL, BuildConfig.PDM_LEGACY_BETA)
-        listOf(
-            R.id.btnInstallLiteStable to app.perfectdnsmanager.data.AppVariant("lite", "stable"),
-            R.id.btnInstallLiteBeta to app.perfectdnsmanager.data.AppVariant("lite", "beta"),
-            R.id.btnInstallAdvancedStable to app.perfectdnsmanager.data.AppVariant("advanced", "stable"),
-            R.id.btnInstallAdvancedBeta to app.perfectdnsmanager.data.AppVariant("advanced", "beta")
-        ).forEach { (id, variant) ->
-            findViewById<Button>(id).apply {
-                if (variant == currentVariant) {
-                    text = getString(R.string.variant_current, text)
-                    isEnabled = false
-                } else setOnClickListener {
-                    AlertDialog.Builder(this@SettingsActivity)
-                        .setTitle(text)
-                        .setMessage(R.string.variant_install_explanation)
-                        .setNegativeButton(R.string.cancel, null)
-                        .setPositiveButton(R.string.download_button) { _, _ ->
-                            app.perfectdnsmanager.service.UpdateManager(this@SettingsActivity).installVariant(variant)
-                        }.show()
-                }
-            }
+        val switchBetaUpdates = findViewById<SwitchCompat>(R.id.switchBetaUpdates)
+        switchBetaUpdates.isChecked = UpdateChannel.betaEnabled(prefs)
+        switchBetaUpdates.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(UpdateChannel.BETA_PREF, checked).apply()
         }
 
         // ── Toggle fonctions avancées ──
@@ -282,6 +266,9 @@ class SettingsActivity : AppCompatActivity() {
             // Désactiver les protocoles avancés et les réécritures.
             // Conserver le filtre Adblock choisi : il ne configure pas le transport DNS.
             if (!isChecked) {
+                findViewById<android.widget.CheckBox>(R.id.cbAntiDpi).isChecked = false
+                findViewById<android.widget.CheckBox>(R.id.cbUnboundProfiles).isChecked = false
+                prefs.edit().putBoolean(app.perfectdnsmanager.data.DnsPrefilterRepository.PREFIX + "enabled", false).apply()
                 switchOperatorDns.isChecked = false
                 prefs.edit().putBoolean("operator_dns_enabled", false).apply()
 
@@ -348,23 +335,16 @@ class SettingsActivity : AppCompatActivity() {
             prefs.edit().putBoolean("show_doq_dns", isChecked).apply()
         }
 
-        // URL Rewrite (fonction avancée)
-        if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED) {
-            findViewById<android.widget.CheckBox>(R.id.cbAntiDpi).apply {
-                isChecked = prefs.getBoolean("antidpi_enabled", false)
-                setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("antidpi_enabled", checked).apply() }
-            }
-            findViewById<android.widget.CheckBox>(R.id.cbUnboundProfiles).apply {
-                isChecked = prefs.getBoolean("show_unbound_dns", false)
-                setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("show_unbound_dns", checked).apply() }
-            }
-            findViewById<Button>(R.id.btnDnsPrefilter).setOnClickListener {
-                startActivity(Intent(this, DnsPrefilterActivity::class.java))
-            }
-        } else {
-            findViewById<View>(R.id.layoutAdvancedEdition).visibility = View.GONE
-            btnUrlRewrite.nextFocusDownId = R.id.btnSplitTunnel
-            findViewById<View>(R.id.btnSplitTunnel).nextFocusUpId = R.id.btnUrlRewrite
+        findViewById<android.widget.CheckBox>(R.id.cbAntiDpi).apply {
+            isChecked = prefs.getBoolean("antidpi_enabled", false)
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("antidpi_enabled", checked).apply() }
+        }
+        findViewById<android.widget.CheckBox>(R.id.cbUnboundProfiles).apply {
+            isChecked = prefs.getBoolean("show_unbound_dns", false)
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("show_unbound_dns", checked).apply() }
+        }
+        findViewById<Button>(R.id.btnDnsPrefilter).setOnClickListener {
+            startActivity(Intent(this, DnsPrefilterActivity::class.java))
         }
         btnUrlRewrite.setOnClickListener { showUrlRewriteDialog() }
 
@@ -456,11 +436,7 @@ class SettingsActivity : AppCompatActivity() {
                 layoutAbout.visibility = View.VISIBLE
                 tvAboutArrow.text = "▼"
                 updateFocusChain()
-                settingsScroll.post {
-                    listOf(R.id.btnInstallLiteStable, R.id.btnInstallLiteBeta,
-                        R.id.btnInstallAdvancedStable, R.id.btnInstallAdvancedBeta)
-                        .map { findViewById<Button>(it) }.first { it.isEnabled }.requestFocus()
-                }
+                settingsScroll.post { switchBetaUpdates.requestFocus() }
             } else {
                 // Collapsing : remonter là où on était avant le déploiement.
                 layoutAbout.visibility = View.GONE
@@ -523,14 +499,12 @@ class SettingsActivity : AppCompatActivity() {
         btnSupport.nextFocusUpId = if (importOpen) btnResetApp.id else rowImportExport.id
         btnSupport.nextFocusDownId = rowAbout.id
         rowAbout.nextFocusUpId = btnSupport.id
-        val variants = listOf(R.id.btnInstallLiteStable, R.id.btnInstallLiteBeta,
-            R.id.btnInstallAdvancedStable, R.id.btnInstallAdvancedBeta, R.id.btnCheckForUpdate)
-            .map { findViewById<Button>(it) }.filter { it.isEnabled }
-        rowAbout.nextFocusDownId = variants.first().id
-        variants.forEachIndexed { index, button ->
-            button.nextFocusUpId = if (index == 0) rowAbout.id else variants[index - 1].id
-            if (index < variants.lastIndex) button.nextFocusDownId = variants[index + 1].id
+        rowAbout.nextFocusDownId = R.id.switchBetaUpdates
+        findViewById<View>(R.id.switchBetaUpdates).apply {
+            nextFocusUpId = rowAbout.id
+            nextFocusDownId = R.id.btnCheckForUpdate
         }
+        findViewById<View>(R.id.btnCheckForUpdate).nextFocusUpId = R.id.switchBetaUpdates
     }
 
     // ── Split tunneling (bypass VPN per-app) ─────────────────────

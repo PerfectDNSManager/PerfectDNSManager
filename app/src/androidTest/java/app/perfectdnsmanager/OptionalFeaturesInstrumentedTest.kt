@@ -6,38 +6,41 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.perfectdnsmanager.data.DnsPrefilterRepository
 import app.perfectdnsmanager.data.DnsType
-import app.perfectdnsmanager.service.AntiDpiSession
-import app.perfectdnsmanager.service.UnboundBackend
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class EditionBoundaryInstrumentedTest {
-    @Test fun stalePreferencesCannotActivateAdvancedEnginesInLite() {
-        assumeTrue(!BuildConfig.PDM_ADVANCED)
+class OptionalFeaturesInstrumentedTest {
+    @Test fun advancedEnginesRequireOptIn() {
         val inst = InstrumentationRegistry.getInstrumentation()
         val context = inst.targetContext
         val prefs = context.getSharedPreferences("prefs", 0)
         val keys = listOf("advanced_features_enabled", "show_unbound_dns", "antidpi_enabled", DnsPrefilterRepository.PREFIX + "enabled")
         val before = keys.associateWith { if (prefs.contains(it)) prefs.getBoolean(it, false) else null }
         try {
-            prefs.edit().apply { keys.forEach { putBoolean(it, true) } }.commit()
+            prefs.edit().apply { keys.forEach { remove(it) } }.commit()
             assertFalse(DnsProtocolVisibility.allowedTypes(prefs).contains(DnsType.UNBOUND))
             assertFalse(DnsPrefilterRepository(context).settings().enabled)
-            DnsPrefilterRepository(context).load() // no optional asset may be accessed
-            try { UnboundBackend.open(context, "unbound://one.one.one.one"); fail("Lite must reject Unbound") }
-            catch (_: IllegalStateException) { }
-            AntiDpiSession(context, {}, {}).use {
-                try { it.start(true); fail("Lite must reject ByeDPI") }
-                catch (_: IllegalStateException) { }
-            }
             val activity = inst.startActivitySync(Intent(context, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             try {
                 inst.runOnMainSync {
-                    assertEquals(View.GONE, activity.findViewById<View>(R.id.layoutAdvancedEdition).visibility)
-                    assertEquals(R.id.btnSplitTunnel, activity.findViewById<View>(R.id.btnUrlRewrite).nextFocusDownId)
+                    val unbound = activity.findViewById<android.widget.CheckBox>(R.id.cbUnboundProfiles)
+                    val worker = activity.findViewById<android.widget.CheckBox>(R.id.cbAntiDpi)
+                    assertFalse(unbound.isShown)
+                    val master = activity.findViewById<View>(R.id.rowAdvanced)
+                    master.performClick()
+                    assertTrue(unbound.isShown && worker.isShown)
+                    assertFalse(unbound.isChecked || worker.isChecked)
+                    unbound.performClick()
+                    worker.performClick()
+                    assertTrue(DnsType.UNBOUND in DnsProtocolVisibility.allowedTypes(prefs))
+                    assertTrue(prefs.getBoolean("antidpi_enabled", false))
+                    prefs.edit().putBoolean(DnsPrefilterRepository.PREFIX + "enabled", true).apply()
+                    master.performClick()
+                    assertFalse(DnsType.UNBOUND in DnsProtocolVisibility.allowedTypes(prefs))
+                    assertFalse(prefs.getBoolean("antidpi_enabled", false))
+                    assertFalse(DnsPrefilterRepository(context).settings().enabled)
                 }
             } finally { inst.runOnMainSync { activity.finish() } }
         } finally {

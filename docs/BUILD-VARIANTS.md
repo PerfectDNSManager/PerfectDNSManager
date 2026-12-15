@@ -1,43 +1,21 @@
-# Shared Lite / Advanced codebase
+# One Android app, two update channels
 
-`codex/pdm-common` is the development branch for both editions. Do not copy fixes
-between the historical `codex/pdm-lite` and `codex/pdm-advanced` branches.
+The shared development branch is `codex/pdm-common`. Both channels use `app.perfectdnsmanager`. Debug builds append `.design`. Switching channels updates the installed application in place. See the [migration guide](../EDITIONS.md) for historical packages.
 
-The `edition` Gradle flavor dimension builds `lite` and `advanced` from the same
-`app/src/main` Kotlin, layouts, translations, provider catalogue and dependencies.
-`BuildConfig.PDM_ADVANCED` is a compile-time capability, never a user preference.
-Lite rejects Unbound endpoints, ignores imported Advanced settings and does not
-activate ByeDPI or the local prefilter. The optional native libraries, filter data,
-root hints, licenses and Android service/activity declarations are packaged only
-from `app/src/advanced`. Release shrinking can remove unreachable optional code.
+The app includes the same engines and resources on both channels. All source sets are under `app/src/main`, `app/src/test` and `app/src/androidTest`. Native libraries must be present for armeabi-v7a, arm64-v8a, x86 and x86_64. The minimum Android API level is 21.
 
-Packages are preserved:
-
-| Edition / channel | Package |
-| --- | --- |
-| Lite stable | `app.perfectdnsmanager` |
-| Lite historical beta (`legacy-beta`) | `app.perfectdnsmanager` |
-| Lite separate beta | `app.perfectdnsmanager.beta` |
-| Advanced stable | `app.perfectdnsmanager.advanced` |
-| Advanced beta | `app.perfectdnsmanager.advanced.beta` |
-
-Debug adds `.design`. Stable packages remain buildable locally, but the release
-workflow only accepts beta builds and never publishes a release automatically.
-
-```sh
-bash ./gradlew :http3:test :app:testLiteDebugUnitTest :app:testAdvancedDebugUnitTest :app:lintLiteDebug :app:lintAdvancedDebug
-bash ./gradlew :app:assembleLiteRelease :app:assembleAdvancedRelease -PpdmChannel=beta
-bash ./gradlew :app:assembleLiteRelease -PpdmChannel=legacy-beta
-python3 tools/check_native_alignment.py path/to/lite.apk --edition lite
-python3 tools/check_native_alignment.py path/to/advanced.apk --edition advanced
+```bash
+python3 tools/check_translations.py
+bash ./gradlew :http3:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest -PpdmChannel=beta
+bash ./gradlew :app:assembleRelease -PpdmChannel=beta
+python3 tools/check_native_alignment.py app/build/outputs/apk/release/*.apk
 ```
 
-Artifacts are under `app/build/outputs/apk/{lite,advanced}/{debug,release}`;
-optimized mappings under `app/build/outputs/mapping/{lite,advanced}Release`.
-Native compilation writes ADB into `src/main/jniLibs` and optional engines into
-`src/advanced/jniLibs`. Shared tests run in both flavors; native/asset-dependent
-Advanced tests live in `testAdvanced` and `androidTestAdvanced`.
+Debug and optimized APKs are in `app/build/outputs/apk/{debug,release}`. Optimized mappings are in `app/build/outputs/mapping/release`. To test the stable channel locally, use `-PpdmChannel=stable`. The manual signed build workflow is restricted to beta and only uploads a build artifact.
 
-Every push or pull request against the common branch checks both editions.
-Signing and publication stay separate: verify package, signature, upgrade,
-AVD tests and asset digests before updating any beta release pointer.
+| Channel | GitHub Releases endpoint | Asset | Version |
+| --- | --- | --- | --- |
+| Stable | `releases/latest` | `latest.apk` | Release tag `vX.Y.Z` |
+| Beta | `releases/tags/latest-beta` | `PerfectDNSManager-latest-beta.apk` | Prerelease body containing `Build actuel : **vX.Y.Z-beta.N**` |
+
+Keep the stable download alias `PerfectDNSManager-latest.apk` for existing web links. The manifest marker `app.perfectdnsmanager.EDITION=lite` remains for compatibility with the classic 2.4.20 updater. It has no feature flags attached. The channel metadata must match the selected release and the signer must match the installed app. Increment the numeric version for new builds. Stable takes precedence over a beta with the same numeric version.

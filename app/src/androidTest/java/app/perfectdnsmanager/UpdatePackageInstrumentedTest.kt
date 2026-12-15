@@ -1,0 +1,44 @@
+package app.perfectdnsmanager
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.perfectdnsmanager.data.UpdateChannel
+import app.perfectdnsmanager.service.UpdateManager
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+@RunWith(AndroidJUnit4::class)
+class UpdatePackageInstrumentedTest {
+    @Test fun onlyAcceptsRequestedChannelAndTrustedPackage() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val manager = UpdateManager(ctx)
+        val verify = UpdateManager::class.java.getDeclaredMethod("verifyApkSignature",File::class.java,UpdateChannel::class.java).apply { isAccessible=true }
+        val current = UpdateChannel.entries.single { it.channel == BuildConfig.PDM_CHANNEL }
+        for (target in UpdateChannel.entries) {
+            assertEquals(target == current, verify.invoke(manager, File(ctx.applicationInfo.sourceDir), target))
+        }
+        // The instrumentation APK is signed with the same test key under another package.
+        val other = File(InstrumentationRegistry.getInstrumentation().context.applicationInfo.sourceDir)
+        assertEquals(false, verify.invoke(manager, other, current))
+        InstrumentationRegistry.getArguments().getString("foreignEditionApk")?.let {
+            assertTrue(File(it).isFile)
+            assertEquals(false, verify.invoke(manager, File(it), current))
+        }
+    }
+
+    @Test fun verifiesBothChannelFixturesAndRejectsOtherSigners() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val fixtures = File(ctx.cacheDir, "channels")
+        org.junit.Assume.assumeTrue(fixtures.isDirectory)
+        val manager = UpdateManager(ctx)
+        val verify = UpdateManager::class.java.getDeclaredMethod("verifyApkSignature", File::class.java, UpdateChannel::class.java).apply { isAccessible = true }
+        for (target in UpdateChannel.entries) {
+            val file = File(fixtures, target.channel + ".apk")
+            assertTrue(file.isFile)
+            for (expected in UpdateChannel.entries) assertEquals(expected == target, verify.invoke(manager, file, expected))
+        }
+        val untrusted = File(fixtures, "untrusted.apk")
+        assertTrue(untrusted.isFile)
+        assertEquals(false, verify.invoke(manager, untrusted, UpdateChannel.STABLE))
+    }
+}

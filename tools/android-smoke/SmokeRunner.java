@@ -94,7 +94,6 @@ public class SmokeRunner extends Instrumentation {
     }
     private void personalForms() throws Exception {
         Context context=getTargetContext();
-        boolean advanced="advanced".equals(context.getPackageManager().getApplicationInfo(context.getPackageName(), android.content.pm.PackageManager.GET_META_DATA).metaData.getString("app.perfectdnsmanager.EDITION"));
         for(boolean enabled:new boolean[]{false,true}) for(String provider:new String[]{"NextDNS","ControlD"}) {
             context.getSharedPreferences("prefs",0).edit().putBoolean("show_doh3_dns",enabled)
                 .putBoolean("show_unbound_dns",true).putBoolean("advanced_features_enabled",true).commit();
@@ -117,18 +116,16 @@ public class SmokeRunner extends Instrumentation {
                     SystemClock.sleep(300);root=getUiAutomation().getRootInActiveWindow();
                 }
                 check(h3==enabled,provider+" HTTP/3 visibility "+enabled);
-                if(!advanced) check(!unbound,"No Unbound in Lite form");
+                check(unbound,provider+" Unbound opt-in");
                 sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
             } finally {runOnMainSync(activity::finish);}
         }
-        pass("NextDNS/Control D forms: HTTP/3 opt-in, scrolling, Lite capability boundary");
+        pass("NextDNS/Control D forms: HTTP/3 opt-in, scrolling, Unbound opt-in");
     }
     private void screens() throws Exception {
-        boolean advanced="advanced".equals(getTargetContext().getPackageManager().getApplicationInfo(getTargetContext().getPackageName(), android.content.pm.PackageManager.GET_META_DATA).metaData.getString("app.perfectdnsmanager.EDITION"));
         int count=0;
         for(String name:new String[]{"MainActivity","SettingsActivity","DnsSelectionActivity","LanguageSelectionActivity",
                 "DomainTesterActivity","DnsSpeedtestActivity","InternetSpeedtestActivity","DnsPrefilterActivity","HowToActivity"}) {
-            if("DnsPrefilterActivity".equals(name) && !advanced) continue;
             count++;
             android.app.Activity activity=startActivitySync(new Intent().setClassName(getTargetContext(),"app.perfectdnsmanager."+name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             check(activity!=null,"Launch "+name);

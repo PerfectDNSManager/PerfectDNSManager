@@ -1,7 +1,3 @@
-> Branche **Advanced** — voir [le découpage Lite / Advanced](EDITIONS.md). Aucune nouvelle publication.
-
-Lite et Advanced partagent désormais une seule base de code. Voir [les variantes de compilation](docs/BUILD-VARIANTS.md). Les branches historiques par édition sont conservées pour référence ; les corrections se font sur `codex/pdm-common`.
-
 <div align="center">
 
 <img src="docs/logo.png" alt="Perfect DNS Manager" width="160">
@@ -26,12 +22,14 @@ Lite et Advanced partagent désormais une seule base de code. Voir [les variante
 
 Perfect DNS Manager (PDM) is a TV-first, mobile-friendly DNS configuration tool that lets you route your device's DNS queries through encrypted protocols (DoH, DoT, DoQ) — without root, without ads, without telemetry.
 
+This development branch builds a single PDM app. Unbound, the local DNS prefilter and ByeDPI are optional and off by default. See the [migration guide](EDITIONS.md) and [build instructions](docs/BUILD-VARIANTS.md).
+
 ## ✨ Features
 
 ### 🔐 Encrypted DNS
 - **DoH3** (DNS over HTTP/3): local beta implementation with custom profiles and speedtest support; see [configuration and compatibility](docs/DOH3.md).
 - **DoH** (DNS-over-HTTPS), **DoT** (DNS-over-TLS), **DoQ** (DNS-over-QUIC), plain DNS
-- Pre-configured providers: Cloudflare, Quad9, NextDNS, ControlD, AdGuard, Mullvad, Surfshark, FDN, Yandex, and more
+- Pre-configured providers: Cloudflare, Control D, DNS.SB, NextDNS, AdGuard, FDN, Yandex, and more
 - Custom profiles supported
 
 ### 📊 Network testing
@@ -79,14 +77,14 @@ Compatible with **Android 5.0+** (API 21).
 ## 🏗️ Build from source
 
 Requirements:
-- JDK 17
-- Android SDK with build-tools 34+
+- JDK 17 or 21
+- Android SDK 36 with build-tools 35.0.0
 - A keystore for release signing
 
 ```bash
 git clone https://github.com/PerfectDNSManager/PerfectDNSManager.git
 cd PerfectDNSManager
-./gradlew :app:assembleRelease
+bash ./gradlew :app:assembleRelease -PpdmChannel=beta
 ```
 
 Release APK is produced under `app/build/outputs/apk/release/`.

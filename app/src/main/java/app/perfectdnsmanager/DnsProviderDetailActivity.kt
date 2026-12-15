@@ -240,7 +240,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         val protoCodes = listOf(DnsType.DOH, DnsType.DOH3, DnsType.DOQ, DnsType.DOT, DnsType.DEFAULT, DnsType.UNBOUND).filter {
             when (it) {
                 DnsType.DOH3 -> dialogPrefs.getBoolean("show_doh3_dns", false)
-                DnsType.UNBOUND -> BuildConfig.PDM_ADVANCED && dialogPrefs.getBoolean("show_unbound_dns", false)
+                DnsType.UNBOUND -> dialogPrefs.getBoolean("show_unbound_dns", false)
                 else -> true
             }
         }
@@ -398,7 +398,7 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         if (prefs.getBoolean("show_doh3_dns", false)) types.add(DnsType.DOH3)
         if (prefs.getBoolean("show_doq_dns", false)) types.add(DnsType.DOQ)
         if (prefs.getBoolean("adb_dot_enabled", false)) types.add(DnsType.DOT)
-        if (BuildConfig.PDM_ADVANCED && prefs.getBoolean("show_unbound_dns", false)) types.add(DnsType.UNBOUND)
+        if (prefs.getBoolean("show_unbound_dns", false)) types.add(DnsType.UNBOUND)
         layout.addView(TextView(this).apply { setText(R.string.protocol_label); setTextColor(pdmTextSecondary()) })
         val group = RadioGroup(this)
         val ids = types.map { type ->

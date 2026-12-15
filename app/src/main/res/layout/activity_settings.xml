@@ -525,7 +525,6 @@
                 android:layout_marginBottom="4dp"
                 android:focusable="true" />
 
-            <LinearLayout android:id="@+id/layoutAdvancedEdition" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
             <CheckBox
                 android:id="@+id/cbUnboundProfiles"
                 android:layout_width="match_parent"
@@ -572,8 +571,6 @@
                 android:nextFocusUp="@id/cbAntiDpi"
                 android:nextFocusDown="@id/btnSplitTunnel"
                 android:focusable="true" />
-
-            </LinearLayout>
 
             <!-- Split tunneling (bypass VPN per-app) -->
             <Button
@@ -753,27 +750,22 @@
             android:visibility="gone"
             android:layout_marginTop="10dp">
 
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switchBetaUpdates"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:background="@drawable/pdm_btn_info"
+                android:foreground="@drawable/btn_focus_foreground"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:focusable="true"
+                android:text="@string/beta_updates_title"
+                android:textColor="@color/pdm_text_primary"
+                android:textSize="16sp" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/app_variants_title" android:textColor="@color/pdm_text_primary" android:textSize="16sp" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/variant_install_explanation" android:textColor="@color/pdm_text_secondary"
-                android:textSize="12sp" android:layout_marginBottom="8dp" />
-            <Button android:id="@+id/btnInstallLiteStable" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/variant_lite_stable"
-                android:background="@drawable/pdm_btn_info" android:foreground="@drawable/btn_focus_foreground"
-                android:textColor="@color/pdm_accent_alt" android:layout_marginTop="6dp" />
-            <Button android:id="@+id/btnInstallLiteBeta" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/variant_lite_beta"
-                android:background="@drawable/pdm_btn_info" android:foreground="@drawable/btn_focus_foreground"
-                android:textColor="@color/pdm_accent_alt" android:layout_marginTop="6dp" />
-            <Button android:id="@+id/btnInstallAdvancedStable" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/variant_advanced_stable"
-                android:background="@drawable/pdm_btn_info" android:foreground="@drawable/btn_focus_foreground"
-                android:textColor="@color/pdm_accent_alt" android:layout_marginTop="6dp" />
-            <Button android:id="@+id/btnInstallAdvancedBeta" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/variant_advanced_beta"
-                android:background="@drawable/pdm_btn_info" android:foreground="@drawable/btn_focus_foreground"
-                android:textColor="@color/pdm_accent_alt" android:layout_marginTop="6dp" />
+                android:text="@string/beta_updates_help" android:textColor="@color/pdm_text_secondary"
+                android:textSize="13sp" android:layout_marginTop="6dp" />
 
             <!-- Bouton "Vérifier les mises à jour" plein-largeur. Le numéro de
                  version courant est concaténé au runtime dans SettingsActivity. -->

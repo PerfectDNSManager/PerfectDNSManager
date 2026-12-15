@@ -3,6 +3,8 @@ package app.perfectdnsmanager
 import android.app.Application
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
+import app.perfectdnsmanager.data.DnsPrefilterRepository
+import app.perfectdnsmanager.data.UpdateChannel
 import org.conscrypt.Conscrypt
 import java.security.Security
 
@@ -23,7 +25,21 @@ class PdmApp : Application() {
         tech.kwik.agent15.env.PlatformMapping.usePlatformMapping(
             tech.kwik.agent15.env.PlatformMapping.Platform.Android)
 
-        app.perfectdnsmanager.data.Ipv6Settings.initialize(getSharedPreferences("prefs", Context.MODE_PRIVATE))
+        val prefs = getSharedPreferences("prefs", Context.MODE_PRIVATE)
+        app.perfectdnsmanager.data.Ipv6Settings.initialize(prefs)
+        // Keep explicit channel choices when a stable build replaces a beta.
+        if (!prefs.contains(UpdateChannel.BETA_PREF)) {
+            prefs.edit().putBoolean(UpdateChannel.BETA_PREF, UpdateChannel.betaEnabled(prefs)).apply()
+        }
+        // Lite ignored these keys. Do not revive dormant features after an upgrade.
+        if (!prefs.getBoolean("unified_settings_v1", false)) {
+            val edit = prefs.edit().putBoolean("unified_settings_v1", true)
+            if (!prefs.getBoolean("advanced_features_enabled", false)) {
+                edit.remove("antidpi_enabled").remove("show_unbound_dns")
+                    .remove(DnsPrefilterRepository.PREFIX + "enabled")
+            }
+            edit.apply()
+        }
         // Conscrypt en provider TLS par défaut. Requis pour
         // exportKeyingMaterial() utilisé par le pairing ADB Android 11+
         // (SPAKE2 dérive son secret depuis le code 6-chiffres + keying
@@ -31,7 +47,6 @@ class PdmApp : Application() {
         try { Security.insertProviderAt(Conscrypt.newProvider(), 1) } catch (_: Throwable) {}
         app.perfectdnsmanager.util.DnsTls.initialize(this)
         try {
-            val prefs = getSharedPreferences("prefs", Context.MODE_PRIVATE)
             // Première installation : forcer dark. Les utilisateurs existants (avec
             // la clé déjà présente, même valeur "system") gardent leur préférence.
             val mode = if (prefs.contains("theme_mode")) {
@@ -41,8 +56,6 @@ class PdmApp : Application() {
                 "dark"
             }
             applyThemeMode(mode)
-            prefs.edit().remove("beta_updates_enabled").remove("beta_channel_forced").apply()
-
         } catch (_: Throwable) {
             // Never crash startup on theme init
         }

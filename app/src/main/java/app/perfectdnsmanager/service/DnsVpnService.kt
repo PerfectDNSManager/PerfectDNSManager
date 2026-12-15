@@ -161,11 +161,11 @@ class DnsVpnService : VpnService() {
                 }
             }
         }
-        if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED && key?.startsWith(app.perfectdnsmanager.data.DnsPrefilterRepository.PREFIX) == true && !destroyed) {
+        if (key?.startsWith(app.perfectdnsmanager.data.DnsPrefilterRepository.PREFIX) == true && !destroyed) {
             control.execute {
                 if (isRunning) {
                     // Keep the previous valid policy if a load fails; never silently disable filtering.
-                    try { prefilter = if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED) app.perfectdnsmanager.data.DnsPrefilterRepository(this).load() else app.perfectdnsmanager.data.DnsPrefilter() }
+                    try { prefilter = app.perfectdnsmanager.data.DnsPrefilterRepository(this).load() }
                     catch (_: Exception) { Log.e(T, "Cannot reload local DNS prefilter") }
                 }
             }
@@ -283,7 +283,7 @@ class DnsVpnService : VpnService() {
             Log.i(T, "=== START VPN ===  primary=${redactDnsUrl(dnsServer)}  secondary=${redactDnsUrl(dnsServerSecondary)}")
 
             // Load local policy before accepting any DNS packets.
-            prefilter = if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED) app.perfectdnsmanager.data.DnsPrefilterRepository(this).load() else app.perfectdnsmanager.data.DnsPrefilter()
+            prefilter = app.perfectdnsmanager.data.DnsPrefilterRepository(this).load()
             rewriteRules = DnsRewriteIndex.from(DnsRewriteRepository(this).getAllRules())
             Log.i(T, "Loaded ${rewriteRules.size} DNS rewrite rules.")
 
@@ -335,7 +335,7 @@ class DnsVpnService : VpnService() {
                 } catch (e: Exception) { Log.w(T, "IPv6 block err: ${e.message}") }
             }
 
-            if (app.perfectdnsmanager.BuildConfig.PDM_ADVANCED && getSharedPreferences("prefs", MODE_PRIVATE).getBoolean("antidpi_enabled", false)) {
+            if (getSharedPreferences("prefs", MODE_PRIVATE).getBoolean("antidpi_enabled", false)) {
                 // The engine and DNS upstreams share PDM's UID. Excluding our own UID
                 // avoids recursion for native Unbound/ByeDPI sockets without root.
                 builder.addDisallowedApplication(packageName)

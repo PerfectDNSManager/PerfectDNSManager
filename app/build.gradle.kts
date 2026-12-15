@@ -20,12 +20,10 @@ val vBuild = (versionProps["VERSION_BUILD"] as? String ?: "21").toInt()
 val vSuffix = (versionProps["VERSION_SUFFIX"] as? String ?: "").trim()
 
 val computedVersionCode = vMajor * 10000 + vMinor * 100 + vBuild
-// Channel is a package identity, never an update preference.
+// Both update channels use the historical application ID.
 val pdmChannel = providers.gradleProperty("pdmChannel").orNull ?: if (vSuffix.startsWith("beta")) "beta" else "stable"
-require(pdmChannel in setOf("stable", "beta", "legacy-beta")) { "pdmChannel must be stable or beta" }
-val legacyBeta = pdmChannel == "legacy-beta"
-val betaChannel = pdmChannel != "stable"
-val runtimeChannel = if (betaChannel) "beta" else "stable"
+require(pdmChannel in setOf("stable", "beta")) { "pdmChannel must be stable or beta" }
+val betaChannel = pdmChannel == "beta"
 val channelSuffix = if (betaChannel) vSuffix.takeIf { it.startsWith("beta") } ?: "beta.0" else ""
 val computedVersionName = "$vMajor.$vMinor.$vBuild" + if (channelSuffix.isEmpty()) "" else "-$channelSuffix"
 
@@ -41,33 +39,12 @@ android {
         versionName = computedVersionName
 
         buildConfigField("String", "PDM_BASE_URL", "\"${if (betaChannel) "https://beta.perfectdnsmanager.app" else "https://perfectdnsmanager.app"}\"")
-        manifestPlaceholders["pdmChannel"] = runtimeChannel
-        buildConfigField("String", "PDM_CHANNEL", "\"$runtimeChannel\"")
+        resValue("string", "app_name", "Perfect DNS Manager" + if (betaChannel) " Beta" else "")
+        manifestPlaceholders["pdmChannel"] = pdmChannel
+        buildConfigField("String", "PDM_CHANNEL", "\"$pdmChannel\"")
         buildConfigField("int", "BUILD_NUMBER", "$vBuild")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-
-    flavorDimensions += "edition"
-    productFlavors {
-        create("lite") {
-            dimension = "edition"
-            applicationId = "app.perfectdnsmanager" + if (betaChannel && !legacyBeta) ".beta" else ""
-            buildConfigField("String", "PDM_EDITION", "\"lite\"")
-            buildConfigField("boolean", "PDM_ADVANCED", "false")
-            buildConfigField("boolean", "PDM_LEGACY_BETA", legacyBeta.toString())
-            manifestPlaceholders["pdmEdition"] = "lite"
-            resValue("string", "app_name", "Perfect DNS Manager Lite" + if (betaChannel) " Beta" else "")
-        }
-        create("advanced") {
-            dimension = "edition"
-            applicationId = "app.perfectdnsmanager.advanced" + if (betaChannel) ".beta" else ""
-            buildConfigField("String", "PDM_EDITION", "\"advanced\"")
-            buildConfigField("boolean", "PDM_ADVANCED", "true")
-            buildConfigField("boolean", "PDM_LEGACY_BETA", "false")
-            manifestPlaceholders["pdmEdition"] = "advanced"
-            resValue("string", "app_name", "Perfect DNS Manager Advanced" + if (betaChannel) " Beta" else "")
-        }
     }
 
     buildFeatures {
@@ -147,7 +124,7 @@ kotlin {
 android.applicationVariants.all {
     outputs.all {
         val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-        output.outputFileName = "PerfectDNSManager-${flavorName}-v${computedVersionName}-${buildType.name}.apk"
+        output.outputFileName = "PerfectDNSManager-v${computedVersionName}-${buildType.name}.apk"
     }
 }
 

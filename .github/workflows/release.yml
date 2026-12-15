@@ -1,15 +1,6 @@
 name: Android Beta Build
 on:
   workflow_dispatch:
-    inputs:
-      edition:
-        type: choice
-        options: [lite, advanced]
-        default: lite
-      channel:
-        type: choice
-        options: [beta, legacy-beta]
-        default: beta
 permissions:
   contents: read
 jobs:
@@ -17,8 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      PDM_EDITION: ${{ inputs.edition }}
-      PDM_CHANNEL: ${{ inputs.channel }}
+      PDM_CHANNEL: beta
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -40,19 +30,17 @@ jobs:
             ${{ runner.os }}-gradle-
       - name: Validate beta identity
         run: |
-          test "$PDM_CHANNEL" = beta || test "$PDM_EDITION" = lite
           grep -Eq '^VERSION_SUFFIX=beta\.[0-9]+$' app/version.properties
       - name: Build common ADB native libraries
         run: python3 tools/build_adb_native.py
       - name: Build optional native engines
-        if: inputs.edition == 'advanced'
         run: |
           python3 tools/build_unbound_native.py
           python3 tools/build_antidpi_native.py
-      - name: Check both editions and translations
+      - name: Check Android code and translations
         run: |
           python3 tools/check_translations.py
-          bash ./gradlew :http3:test :app:testLiteDebugUnitTest :app:testAdvancedDebugUnitTest :app:lintLiteDebug :app:lintAdvancedDebug -PpdmChannel="$PDM_CHANNEL" --no-daemon
+          bash ./gradlew :http3:test :app:testDebugUnitTest :app:lintDebug -PpdmChannel="$PDM_CHANNEL" --no-daemon
       - name: Decode signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -67,26 +55,28 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: bash ./gradlew ":app:assemble${PDM_EDITION^}Release" -PpdmChannel="$PDM_CHANNEL" --no-daemon
+        run: bash ./gradlew :app:assembleRelease -PpdmChannel="$PDM_CHANNEL" --no-daemon
       - name: Verify artifact and preserve mapping
         run: |
           mkdir -p verified
-          mapfile -t APKS < <(find "app/build/outputs/apk/$PDM_EDITION/release" -name '*.apk')
+          mapfile -t APKS < <(find "app/build/outputs/apk/release" -name '*.apk')
           test "${#APKS[@]}" = 1
           APK="${APKS[0]}"
           BT="$ANDROID_HOME/build-tools/35.0.0"
           "$BT/aapt" dump badging "$APK" > verified/metadata.txt
           grep -Fq "sdkVersion:'21'" verified/metadata.txt
-          python3 tools/check_native_alignment.py "$APK" --edition "$PDM_EDITION"
+          grep -Fq "package: name='app.perfectdnsmanager'" verified/metadata.txt
+          grep -Eq "versionName='[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+'" verified/metadata.txt
+          python3 tools/check_native_alignment.py "$APK"
           "$BT/zipalign" -c -P 16 4 "$APK"
           "$BT/apksigner" verify --verbose --print-certs "$APK" > verified/signature.txt
           grep -Fq 'Number of signers: 1' verified/signature.txt
           grep -Fq 'certificate SHA-256 digest: c7fd0c977b2c8911c32268e3fa15e9fe50b14dccfae18f7232b28a9faa858f6d' verified/signature.txt
           cp "$APK" verified/
-          gzip -c "app/build/outputs/mapping/${PDM_EDITION}Release/mapping.txt" > verified/mapping.txt.gz
+          gzip -c "app/build/outputs/mapping/release/mapping.txt" > verified/mapping.txt.gz
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: signed-${{ inputs.edition }}-${{ inputs.channel }}
+          name: signed-beta
           path: verified/
           retention-days: 1
           compression-level: 0

@@ -13,7 +13,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.FileProvider
 import app.perfectdnsmanager.R
 import app.perfectdnsmanager.BuildConfig
-import app.perfectdnsmanager.data.AppVariant
+import app.perfectdnsmanager.data.UpdateChannel
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -36,8 +36,6 @@ class UpdateManager(private val context: Context) {
         private val transferActive = java.util.concurrent.atomic.AtomicBoolean(false)
         private const val TAG = "UpdateManager"
         private const val GITHUB_REPO = "PerfectDNSManager/PerfectDNSManager"
-        private val currentVariant = AppVariant(BuildConfig.PDM_EDITION, BuildConfig.PDM_CHANNEL, BuildConfig.PDM_LEGACY_BETA)
-        private val BETA_BODY_VERSION_RE = Regex("""Build actuel\s*:\s*\**\s*(v?\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?)""")
 
         /**
          * Hôtes admis pour le téléchargement de l'APK. L'URL vient du JSON de
@@ -78,7 +76,7 @@ class UpdateManager(private val context: Context) {
             .build()
     }
 
-    private data class ReleaseInfo(val version: String, val apkUrl: String, val apkSize: Long)
+    private data class ReleaseInfo(val version: String, val apkUrl: String, val apkSize: Long, val target: UpdateChannel)
 
     /**
      * Compare deux versions sémantiques avec support des suffixes pré-release (`1.1.0-beta.3`).
@@ -117,7 +115,7 @@ class UpdateManager(private val context: Context) {
      * Vérification manuelle (About) : Toast "à jour" ou téléchargement direct.
      */
     fun checkForUpdateGitHub(githubRepo: String, currentVersion: String) {
-        fetchRelease(currentVariant, githubRepo) { release ->
+        fetchRelease(githubRepo) { release ->
             if (release == null) {
                 showToastOnMainThread(appContext.getString(R.string.variant_unavailable))
                 return@fetchRelease
@@ -133,7 +131,7 @@ class UpdateManager(private val context: Context) {
                             .setTitle(context.getString(R.string.update_dialog_title))
                             .setMessage(context.getString(R.string.update_dialog_message, release.version, sizeStr))
                             .setPositiveButton(context.getString(R.string.update_dialog_install)) { _, _ ->
-                                downloadAndInstallUpdate(release.apkUrl, release.apkSize)
+                                downloadAndInstallUpdate(release.apkUrl, release.apkSize, release.target)
                             }
                             .setNegativeButton(context.getString(R.string.update_dialog_later), null)
                             .show()
@@ -155,7 +153,7 @@ class UpdateManager(private val context: Context) {
         val prefs = appContext.getSharedPreferences("update_prefs", Context.MODE_PRIVATE)
         val dismissedVersion = prefs.getString("dismissed_version", null)
 
-        fetchRelease(currentVariant, GITHUB_REPO) { release ->
+        fetchRelease(GITHUB_REPO) { release ->
             if (release == null) return@fetchRelease
             if (compareVersions(release.version, currentVersion) <= 0) return@fetchRelease
             if (release.version == dismissedVersion) return@fetchRelease
@@ -167,7 +165,7 @@ class UpdateManager(private val context: Context) {
                         .setTitle(context.getString(R.string.update_dialog_title))
                         .setMessage(context.getString(R.string.update_dialog_message, release.version, sizeStr))
                         .setPositiveButton(context.getString(R.string.update_dialog_install)) { _, _ ->
-                            downloadAndInstallUpdate(release.apkUrl, release.apkSize)
+                            downloadAndInstallUpdate(release.apkUrl, release.apkSize, release.target)
                         }
                         .setNegativeButton(context.getString(R.string.update_dialog_later)) { _, _ ->
                             prefs.edit().putString("dismissed_version", release.version).apply()
@@ -179,45 +177,36 @@ class UpdateManager(private val context: Context) {
         }
     }
 
-    /** Explicit installation of another package; never changes the current update channel. */
-    fun installVariant(target: AppVariant) {
-        fetchRelease(target, GITHUB_REPO) { release ->
-            if (release == null) showToastOnMainThread(appContext.getString(R.string.variant_unavailable))
-            else downloadAndInstallUpdate(release.apkUrl, release.apkSize, target)
-        }
+    private fun betaEnabled() = UpdateChannel.betaEnabled(appContext.getSharedPreferences("prefs", Context.MODE_PRIVATE))
+
+    private fun fetchRelease(githubRepo: String, callback: (ReleaseInfo?) -> Unit) {
+        Thread {
+            val stable = readRelease(UpdateChannel.STABLE, githubRepo)
+            val beta = if (betaEnabled()) readRelease(UpdateChannel.BETA, githubRepo) else null
+            callback(if (beta != null && betaEnabled() &&
+                (stable == null || compareVersions(beta.version, stable.version) > 0)) beta else stable)
+        }.start()
     }
 
-    private fun fetchRelease(target: AppVariant, githubRepo: String, callback: (ReleaseInfo?) -> Unit) {
-        val apiUrl = "https://api.github.com/repos/$githubRepo/releases/tags/${target.tag}"
-        Log.i(TAG, "Fetching release: $apiUrl")
-        Thread {
-            val info = try {
-                val req = Request.Builder()
-                    .url(apiUrl)
-                    .header("Accept", "application/vnd.github.v3+json")
-                    .build()
-                http.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) {
-                        Log.w(TAG, "Release indisponible ($apiUrl): HTTP ${resp.code}")
-                        null
-                    } else {
-                        val json = JSONObject(app.perfectdnsmanager.util.Http.readText(resp.body))
-                        val tagName = json.optString("tag_name", "")
-                        val body = json.optString("body", "")
-                        val version = BETA_BODY_VERSION_RE.find(body)?.groupValues?.get(1)?.removePrefix("v") ?: ""
-                        val (apkUrl, apkSize) = pickAsset(json.getJSONArray("assets"), target.asset)
-                        if (tagName == target.tag && apkUrl != null && target.policy.acceptVersion(version) &&
-                            !json.optBoolean("draft", false) &&
-                            (if (target.beta) version.contains("-beta") else !json.optBoolean("prerelease", false) && !version.contains('-')))
-                            ReleaseInfo(version, apkUrl, apkSize) else null
-                    }
+    private fun readRelease(target: UpdateChannel, githubRepo: String): ReleaseInfo? {
+        val apiUrl = "https://api.github.com/repos/$githubRepo/releases/${target.path}"
+        return try {
+            val req = Request.Builder().url(apiUrl).header("Accept", "application/vnd.github.v3+json").build()
+            http.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    Log.w(TAG, "Release indisponible ($apiUrl): HTTP ${resp.code}")
+                    return null
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "Release indisponible ($apiUrl): ${e.javaClass.simpleName}")
-                null
+                val json = JSONObject(app.perfectdnsmanager.util.Http.readText(resp.body))
+                val version = target.version(json.getString("tag_name"), json.optString("body", ""),
+                    json.getBoolean("prerelease"), json.getBoolean("draft")) ?: return null
+                val (url, size) = pickAsset(json.getJSONArray("assets"), target.asset)
+                ReleaseInfo(version, url ?: return null, size, target)
             }
-            callback(info)
-        }.start()
+        } catch (e: Exception) {
+            Log.w(TAG, "Release indisponible ($apiUrl): ${e.javaClass.simpleName}")
+            null
+        }
     }
 
     private fun pickAsset(assets: org.json.JSONArray, preferredName: String): Pair<String?, Long> {
@@ -231,7 +220,8 @@ class UpdateManager(private val context: Context) {
         return null to 0L
     }
 
-    private fun downloadAndInstallUpdate(apkUrl: String, expectedSize: Long = 0, target: AppVariant = currentVariant) {
+    private fun downloadAndInstallUpdate(apkUrl: String, expectedSize: Long, target: UpdateChannel) {
+        if (target == UpdateChannel.BETA && !betaEnabled()) return
         // A5 : l'URL vient d'un JSON distant — on refuse tout hôte inattendu.
         val host = try { java.net.URL(apkUrl).host?.lowercase() } catch (_: Exception) { null }
         if (!apkUrl.startsWith("https://") || host == null || host !in ALLOWED_APK_HOSTS) {
@@ -276,7 +266,7 @@ class UpdateManager(private val context: Context) {
                 if (progressUi.cancelled.get()) throw java.io.IOException("cancelled")
                 call.execute().use { resp ->
                     if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
-                    val body = resp.body ?: throw java.io.IOException("empty body")
+                    val body = resp.body
                     var written = 0L
                     val total = body.contentLength().takeIf { it > 0 } ?: expectedSize
                     progressUi.progress(0,total)
@@ -315,7 +305,7 @@ class UpdateManager(private val context: Context) {
         }
     }
 
-    private fun installApk(apkFile: File, ui: UpdateProgressUi, target: AppVariant) {
+    private fun installApk(apkFile: File, ui: UpdateProgressUi, target: UpdateChannel) {
         // Déjà appelé depuis un thread de fond (cf. downloadAndInstallUpdate),
         // mais on garde le Thread : la vérif de signature parse l'APK entier et
         // ne doit jamais approcher le main thread (ANR).
@@ -327,7 +317,7 @@ class UpdateManager(private val context: Context) {
                 // venir d'un attaquant. Comparer avec la signature du package
                 // courant ferme ce vecteur (PackageInstaller bloque ensuite tout
                 // mismatch côté système, mais on échoue plus tôt et plus clair).
-                if (!verifyVariantApk(apkFile, target)) {
+                if (!verifyApkSignature(apkFile, target)) {
                     Log.e(TAG, "APK signature mismatch — install aborted")
                     finishTransfer(ui,appContext.getString(R.string.update_signature_mismatch))
                     apkFile.delete()
@@ -341,7 +331,11 @@ class UpdateManager(private val context: Context) {
                 }
                 ui.stage(R.string.update_opening_installer)
                 runOnMainThread {
-                    if(ui.cancelled.get()) { apkFile.delete(); finishTransfer(ui); return@runOnMainThread }
+                    if (ui.cancelled.get() || (target == UpdateChannel.BETA && !betaEnabled())) {
+                        apkFile.delete()
+                        finishTransfer(ui)
+                        return@runOnMainThread
+                    }
                     try {
                         appContext.startActivity(intent)
                         finishTransfer(ui)
@@ -366,9 +360,7 @@ class UpdateManager(private val context: Context) {
      * On utilise l'API PackageManager pour parser l'APK (ne nécessite aucune
      * permission supplémentaire et fonctionne hors ligne).
      */
-    private fun verifyApkSignature(apkFile: File): Boolean = verifyVariantApk(apkFile, currentVariant)
-
-    private fun verifyVariantApk(apkFile: File, target: AppVariant): Boolean {
+    private fun verifyApkSignature(apkFile: File, target: UpdateChannel): Boolean {
         return try {
             val pm = appContext.packageManager
             val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -385,6 +377,8 @@ class UpdateManager(private val context: Context) {
                     metadata?.getString("app.perfectdnsmanager.CHANNEL"), BuildConfig.DEBUG)) return false
             val installedInfo = pm.getPackageInfo(appContext.packageName, flags)
 
+            @Suppress("DEPRECATION")
+            if (downloadedInfo.versionCode < installedInfo.versionCode) return false
             val downloadedSigs = signaturesFor(downloadedInfo)
             val installedSigs = signaturesFor(installedInfo)
             if (downloadedSigs.isEmpty() || installedSigs.isEmpty()) {

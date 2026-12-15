@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.21-beta.1 — en préparation
+
+- PDM réunit Lite et Advanced dans une seule application. Unbound, le préfiltre local et ByeDPI restent facultatifs et désactivés par défaut.
+- Dans Paramètres → À propos, un interrupteur permet de recevoir les bêtas ou d’attendre la prochaine mise à jour stable. Le paquet classique conserve les réglages existants.
+- Si vous avez installé une bêta séparée, consultez le [guide de transfert des réglages](EDITIONS.md) avant de la supprimer.
+
 ## 2.4.20-beta.1 — 15 décembre 2026
 
 - Le classement DNS écarte les réponses en erreur, vides ou tronquées. Les profils personnels restent identifiables et un test arrêté conserve ses résultats partiels.
