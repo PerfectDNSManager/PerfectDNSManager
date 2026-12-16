@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.26-beta.1 — 16 décembre 2026
+
+- Correction des échecs intermittents de DNS sur QUIC (DoQ) avec Digitale Gesellschaft et les profils Standard, Normal, Clean et Hard de DNSForge.
+- Le VPN de PDM et le test de vitesse envoient désormais la fin de la requête avec les données. Cela évite les attentes de cinq secondes observées lors des recherches d’adresses IPv4 et IPv6, y compris lorsque plusieurs requêtes partent en même temps.
+- Vos profils et vos réglages sont conservés. PDM continue d’utiliser le serveur choisi en DoQ sans changer de protocole.
+
 ## 2.4.25-beta.1 — 16 décembre 2026
 
 - Anciennes box. Les réglages DNS et l’aide ADB utilisent des icônes intégrées. Les indications d’état, les actions Supprimer et Arrêter et le classement du test de vitesse restent lisibles sur Android 5 dans les 12 langues.
