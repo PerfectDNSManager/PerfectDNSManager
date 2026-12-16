@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import app.perfectdnsmanager.data.DnsType
 import app.perfectdnsmanager.util.DnsColors
 import app.perfectdnsmanager.util.DnsTester
@@ -368,7 +369,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                 row.successes++
                 row.fastest = minOf(row.fastest ?: it, it)
             }
-            if (row.details.visibility == View.VISIBLE) row.details.addView(detailView(result))
+            if (row.details.isVisible) row.details.addView(detailView(result))
             changed.add(row)
         }
         if (providerRows.size != previousCount) {
@@ -407,12 +408,12 @@ class DnsSpeedtestActivity : AppCompatActivity() {
         header.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(score, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         header.setOnClickListener {
-            val expand = details.visibility != View.VISIBLE
+            val expand = !details.isVisible
             title.text = getString(if (expand) R.string.section_expanded else R.string.section_collapsed, provider)
             if (expand) {
                 for (i in details.childCount until row.results.size) details.addView(detailView(row.results[i]))
             }
-            details.visibility = if (expand) View.VISIBLE else View.GONE
+            details.isVisible = expand
         }
         layoutProviders.addView(header)
         layoutProviders.addView(details)
