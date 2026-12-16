@@ -36,10 +36,19 @@ class UnboundInstrumentedTest {
     }
 
     @Test fun standaloneRecursionValidatesDnssecAndDoesNotNeedProviderBootstrap() {
-        // Blocking IPv6 transport must not strip AAAA records from answers.
+        checkRecursion(blockIpv6 = true)
+    }
+
+    @Test fun standaloneRecursionWithDefaultIpv6PolicyReturnsBothFamilies() {
+        checkRecursion(blockIpv6 = false)
+    }
+
+    private fun checkRecursion(blockIpv6: Boolean) {
+        // An unavailable or explicitly disabled transport must not strip AAAA records.
         val prefs = context.getSharedPreferences("prefs", 0)
-        val previous = prefs.getBoolean("disable_ipv6", false)
-        prefs.edit().putBoolean("disable_ipv6", true).commit()
+        val previous = prefs.all["disable_ipv6"] as? Boolean
+        if (blockIpv6) prefs.edit().putBoolean("disable_ipv6", true).commit()
+        else prefs.edit().remove("disable_ipv6").commit()
         try {
             UnboundBackend.open(context, "unbound://recursive").use { backend ->
                 for (type in listOf(Type.A, Type.AAAA)) {
@@ -52,7 +61,12 @@ class UnboundInstrumentedTest {
                 val bogus = backend.query(query("dnssec-failed.org.", Type.A))
                 assertTrue(bogus == null || Message(bogus).rcode == Rcode.SERVFAIL)
             }
-        } finally { prefs.edit().putBoolean("disable_ipv6", previous).commit() }
+            assertEquals(blockIpv6, prefs.getBoolean("disable_ipv6", false))
+            assertEquals(blockIpv6, prefs.contains("disable_ipv6"))
+        } finally {
+            if (previous == null) prefs.edit().remove("disable_ipv6").commit()
+            else prefs.edit().putBoolean("disable_ipv6", previous).commit()
+        }
     }
 
     @Test fun controlledRootReferralReachesSeparateAuthoritativeServer() {

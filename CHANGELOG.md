@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.27-beta.1 — 16 décembre 2026
+
+- Unbound autonome vérifie au démarrage si les serveurs racine répondent en IPv6. Si la box annonce une connexion IPv6 inutilisable et que le DNS fonctionne en IPv4, Unbound utilise IPv4 pour joindre les serveurs.
+- Les recherches d’adresses IPv4 et IPv6 restent disponibles. Le réglage « Bloquer l’IPv6 », les profils Unbound avec fournisseur DoT et la compatibilité avec Android 5 sont conservés.
+
 ## 2.4.26-beta.1 — 16 décembre 2026
 
 - Correction des échecs intermittents de DNS sur QUIC (DoQ) avec Digitale Gesellschaft et les profils Standard, Normal, Clean et Hard de DNSForge.

@@ -47,7 +47,8 @@ class UnboundBackend private constructor(handle: Long) : Closeable {
         fun open(context: Context, endpoint: String): UnboundBackend {
             require(ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.UNBOUND, endpoint))
             val recursive = app.perfectdnsmanager.data.UnboundMode.isRecursive(endpoint)
-            val allowIpv6 = !context.getSharedPreferences("prefs", Context.MODE_PRIVATE).getBoolean("disable_ipv6", false)
+            val disabled = context.getSharedPreferences("prefs", Context.MODE_PRIVATE).getBoolean("disable_ipv6", false)
+            val allowIpv6 = UnboundTransport.allowIpv6(recursive, disabled)
             val addresses = if (recursive) emptyArray() else {
                 val uri = URI(endpoint)
                 val host = uri.host
