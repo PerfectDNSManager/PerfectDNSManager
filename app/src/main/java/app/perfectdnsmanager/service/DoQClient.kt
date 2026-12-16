@@ -7,6 +7,7 @@ import app.perfectdnsmanager.util.DnsWire
 import app.perfectdnsmanager.util.TlsTrust
 import tech.kwik.core.QuicClientConnection
 import tech.kwik.core.QuicStream
+import tech.kwik.core.StreamClosedException
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.URI
@@ -68,7 +69,15 @@ class DoQClient(private val vpnService: VpnService) {
         val wireMsgBytes = ByteBuffer.allocate(2 + doqPayload.size)
             .putShort(doqPayload.size.toShort()).put(doqPayload).array()
 
-        val conn = getOrCreateConnection(key, host, port) ?: return null
+        return retryClosedDoqStream(doqPayload) {
+            val conn = getOrCreateConnection(key, host, port) ?: return null
+            exchange(key, conn, wireMsgBytes, doqPayload, originalId)
+        }
+    }
+
+    private fun exchange(
+        key: String, conn: QuicClientConnection, wireMsgBytes: ByteArray, doqPayload: ByteArray, originalId: Int
+    ): ByteArray? {
 
         // Watchdog ARMÉ AVANT createStream : createStream(true) de kwik attend jusqu'à
         // ~10000 jours sur le crédit de streams (vérifié en décompil) → un serveur qui
@@ -96,6 +105,7 @@ class DoQClient(private val vpnService: VpnService) {
         } catch (e: Exception) {
             Log.w(T, "DoQ query err: ${e.javaClass.simpleName}") // pas de $message (peut contenir l'URL/ID compte)
             try { if (connections.remove(key, conn)) conn.close() } catch (_: Exception) {} // par identité
+            if (e is StreamClosedException) throw e
             null
         } finally {
             done.set(true)
@@ -225,5 +235,17 @@ class DoQClient(private val vpnService: VpnService) {
         for (conn in toClose) runCatching { conn.close() }
         try { watchdog.shutdownNow() } catch (_: Exception) {}
         Log.i(T, "All QUIC connections closed")
+    }
+}
+
+// A peer may close a QUIC stream between queries. Only replay ordinary DNS
+// lookups, once, on a fresh connection to the same endpoint. Never replay UPDATE.
+internal inline fun retryClosedDoqStream(query: ByteArray, exchange: () -> ByteArray?): ByteArray? {
+    val started = System.nanoTime()
+    return try {
+        exchange()
+    } catch (_: StreamClosedException) {
+        if ((query[2].toInt() and 0xf8) != 0 || System.nanoTime() - started >= 5_000_000_000L) return null
+        try { exchange() } catch (_: StreamClosedException) { null }
     }
 }

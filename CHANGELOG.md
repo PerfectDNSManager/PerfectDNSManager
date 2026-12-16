@@ -6,6 +6,7 @@
 - Langues. Si la box ne sait pas afficher un drapeau, PDM affiche le code de la langue. Le menu conserve le nom de la langue et propose son nom en anglais si la police ne prend pas en charge son alphabet.
 - Android TV. Les deux options de restauration des DNS s’affichent sur des lignes séparées. La suppression des profils personnels demande toujours confirmation. Dans la section de configuration, la télécommande sélectionne d’abord l’export.
 - Connexions chiffrées. PDM contrôle plus précisément les certificats des résolveurs et conserve les certificats racines complémentaires nécessaires sur Android 5 à 7. Le client ADB intégré limite ses connexions à l’appareil local.
+- DNS sur QUIC. Si un flux se ferme prématurément, PDM retente la requête une seule fois sur le même serveur. Ce problème a été observé avec DNSForge.
 - Performances. Les sections Configuration et À propos se chargent à l’ouverture. L’APK contient moins de ressources graphiques. Android 5, les quatre architectures et la prise en charge des pages mémoire de 16 Ko sont conservés.
 
 ## 2.4.24-beta.1 — 16 décembre 2026
