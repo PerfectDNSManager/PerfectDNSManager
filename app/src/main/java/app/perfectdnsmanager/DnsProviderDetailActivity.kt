@@ -32,7 +32,6 @@ import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.gson.Gson
@@ -43,7 +42,7 @@ import app.perfectdnsmanager.data.DnsType
 import app.perfectdnsmanager.util.DnsColors
 import app.perfectdnsmanager.util.LocaleHelper
 
-class DnsProviderDetailActivity : AppCompatActivity() {
+class DnsProviderDetailActivity : PdmActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLocale(newBase))

@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
-import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.RecyclerView
 import app.perfectdnsmanager.data.DnsProfile
 import app.perfectdnsmanager.data.DnsType
@@ -15,7 +14,7 @@ import app.perfectdnsmanager.ui.ProviderAdapter
 import app.perfectdnsmanager.util.LocaleHelper
 import com.google.gson.Gson
 
-class DnsSelectionActivity : AppCompatActivity() {
+class DnsSelectionActivity : PdmActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLocale(newBase))

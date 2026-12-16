@@ -2,9 +2,7 @@ package app.perfectdnsmanager
 
 import android.content.Context
 import android.content.Intent
-import android.net.ConnectivityManager
 import android.net.Network
-import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -53,10 +51,6 @@ class DoqConcurrencyInstrumentedTest {
         }
         assertNull(android.net.VpnService.prepare(ctx))
         ctx.getSharedPreferences("prefs", Context.MODE_PRIVATE).edit().putBoolean("disable_ipv6", false).commit()
-        val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        fun active() = cm.allNetworks.firstOrNull {
-            cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-        }
         val pool = Executors.newFixedThreadPool(8)
         val failures = mutableListOf<String>()
         try {
@@ -64,10 +58,10 @@ class DoqConcurrencyInstrumentedTest {
                 androidx.core.content.ContextCompat.startForegroundService(ctx, Intent(ctx, DnsVpnService::class.java)
                     .setAction(DnsVpnService.ACTION_START).putExtra(DnsVpnService.EXTRA_DNS_PRIMARY, endpoint))
                 val end = SystemClock.elapsedRealtime() + 15000
-                while ((!DnsVpnService.isVpnRunning || active() == null) && SystemClock.elapsedRealtime() < end) SystemClock.sleep(50)
+                while ((!DnsVpnService.isVpnRunning || ctx.pdmVpnNetwork() == null) && SystemClock.elapsedRealtime() < end) SystemClock.sleep(50)
                 assertTrue(DnsVpnService.isVpnRunning)
-                val vpn = checkNotNull(active())
-                vpn.awaitUdpBinding()
+                val vpn = checkNotNull(ctx.pdmVpnNetwork())
+                vpn.awaitPdmDnsRoute()
                 if (sequential) {
                     for (i in 0..5) lookup(vpn, round, i)?.let { failures.add(it) }
                 }
@@ -80,8 +74,8 @@ class DoqConcurrencyInstrumentedTest {
                 jobs.forEach { it.get(25, TimeUnit.SECONDS)?.let { failure -> failures.add(failure) } }
                 ctx.startService(Intent(ctx, DnsVpnService::class.java).setAction(DnsVpnService.ACTION_STOP))
                 val stopEnd = SystemClock.elapsedRealtime() + 10000
-                while ((DnsVpnService.isVpnRunning || active() != null) && SystemClock.elapsedRealtime() < stopEnd) SystemClock.sleep(50)
-                assertFalse(DnsVpnService.isVpnRunning || active() != null)
+                while ((DnsVpnService.isVpnRunning || ctx.pdmVpnNetwork() != null) && SystemClock.elapsedRealtime() < stopEnd) SystemClock.sleep(50)
+                assertFalse(DnsVpnService.isVpnRunning || ctx.pdmVpnNetwork() != null)
             }
         } finally {
             pool.shutdownNow()

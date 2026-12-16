@@ -6,10 +6,9 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import app.perfectdnsmanager.util.LocaleHelper
 
-class HowToActivity : AppCompatActivity() {
+class HowToActivity : PdmActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLocale(newBase))

@@ -2,8 +2,6 @@ package app.perfectdnsmanager
 
 import android.content.Context
 import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -40,7 +38,6 @@ class DnsIpv6MatrixInstrumentedTest {
         val inst = InstrumentationRegistry.getInstrumentation()
         val ctx = inst.targetContext
         val prefs = ctx.getSharedPreferences("prefs", Context.MODE_PRIVATE)
-        val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         fun shell(command: String) {
             ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
         }
@@ -50,7 +47,7 @@ class DnsIpv6MatrixInstrumentedTest {
         fun waitVpn(on: Boolean) {
             val end = SystemClock.elapsedRealtime() + 15000
             while (SystemClock.elapsedRealtime() < end) {
-                val active = cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true }
+                val active = ctx.pdmVpnNetwork() != null
                 if (active == on && DnsVpnService.isVpnRunning == on) return
                 SystemClock.sleep(50)
             }
@@ -81,10 +78,8 @@ class DnsIpv6MatrixInstrumentedTest {
                     androidx.core.content.ContextCompat.startForegroundService(ctx, Intent(ctx, DnsVpnService::class.java)
                         .setAction(DnsVpnService.ACTION_START).putExtra(DnsVpnService.EXTRA_DNS_PRIMARY, p.primary))
                     waitVpn(true)
-                    val vpn = cm.allNetworks.first {
-                        cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-                    }
-                    vpn.awaitUdpBinding()
+                    val vpn = checkNotNull(ctx.pdmVpnNetwork())
+                    vpn.awaitPdmDnsRoute()
                     val works = probe(); row.put("ipv6Socket", works)
                     if (!works) routingFailures.add(p.primary)
                     // DNS over IPv4 must still carry AAAA records. No system cache can answer this explicit query.

@@ -6,8 +6,9 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.SystemClock
+import java.io.IOException
 import java.net.DatagramSocket
-import java.net.SocketException
+import java.net.InetSocketAddress
 
 /** Match the DNS address as well as the transport during VPN handover. */
 internal fun Context.pdmVpnNetwork(): Network? {
@@ -19,27 +20,27 @@ internal fun Context.pdmVpnNetwork(): Network? {
 }
 
 /**
- * Android can publish a VPN before it has installed this app's routes.
- * Only retry a local socket bind, never a DNS request or an assertion.
+ * A published VPN can accept bindSocket() before Android routes traffic to it.
+ * Connecting a UDP socket selects its source address without sending a packet.
+ * Wait for the TUN address so no real DNS lookup is retried or warmed up.
  */
-internal fun Network.awaitUdpBinding() {
-    if (Build.VERSION.SDK_INT < 22) {
-        // Network.bindSocket(DatagramSocket) isn't available on Android 5.0.
-        SystemClock.sleep(500)
-        return
-    }
+internal fun Network.awaitPdmDnsRoute() {
+    val target = InetSocketAddress("192.0.2.2", 53)
     val deadline = SystemClock.elapsedRealtime() + 10_000
-    while (true) {
-        DatagramSocket().use { probe ->
-            try {
-                bindSocket(probe)
-                return
-            } catch (failure: SocketException) {
-                if (SystemClock.elapsedRealtime() >= deadline) {
-                    throw AssertionError("Could not bind a UDP probe to VPN $this", failure)
-                }
+    var lastState: String
+    do {
+        try {
+            DatagramSocket().use { probe ->
+                // API 21 has to use the default route, just like the actual test query.
+                if (Build.VERSION.SDK_INT >= 22) bindSocket(probe)
+                probe.connect(target)
+                if (probe.localAddress.hostAddress == "192.0.2.1") return
+                lastState = "source address outside PDM"
             }
+        } catch (failure: IOException) {
+            lastState = failure.javaClass.simpleName
         }
-        SystemClock.sleep(100)
-    }
+        SystemClock.sleep(50)
+    } while (SystemClock.elapsedRealtime() < deadline)
+    throw AssertionError("PDM DNS route unavailable on VPN $this ($lastState)")
 }

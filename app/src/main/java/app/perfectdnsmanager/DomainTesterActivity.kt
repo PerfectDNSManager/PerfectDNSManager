@@ -15,7 +15,6 @@ import android.os.Bundle
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import com.google.gson.Gson
 import app.perfectdnsmanager.data.DnsProfile
@@ -28,7 +27,7 @@ import app.perfectdnsmanager.util.UrlBlockingTester
 import org.json.JSONArray
 import org.json.JSONObject
 
-class DomainTesterActivity : AppCompatActivity() {
+class DomainTesterActivity : PdmActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLocale(newBase))

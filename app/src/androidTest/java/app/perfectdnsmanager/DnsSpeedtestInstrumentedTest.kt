@@ -63,6 +63,7 @@ class DnsSpeedtestInstrumentedTest {
                     candidate = readyNetwork()
                 }
                 val network = checkNotNull(candidate) { "VPN network with PDM DNS did not become ready" }
+                network.awaitPdmDnsRoute()
                 for (type in listOf(1, 28)) {
                     val query = DnsWire.buildQuery("example.com", 31000 + type).also { it[it.size - 3] = type.toByte() }
                     val answer = DnsWire.exchange(server, query, 15000) { socket ->

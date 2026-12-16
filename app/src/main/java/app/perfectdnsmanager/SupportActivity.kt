@@ -15,11 +15,10 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import app.perfectdnsmanager.util.LocaleHelper
 
 /** The website owns the donation form; the app only hosts it and links phones to it. */
-class SupportActivity : AppCompatActivity() {
+class SupportActivity : PdmActivity() {
     private var web: WebView? = null
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLocale(newBase))

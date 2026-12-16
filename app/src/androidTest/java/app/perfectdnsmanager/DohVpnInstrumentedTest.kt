@@ -52,7 +52,7 @@ class DohVpnInstrumentedTest {
                 SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(100)
             assertTrue("VPN did not start", DnsVpnService.isVpnRunning)
             val vpn = checkNotNull(context.pdmVpnNetwork()) { "PDM VPN not published by Android" }
-            vpn.awaitUdpBinding()
+            vpn.awaitPdmDnsRoute()
             // Explicit VPN DNS address: proves the app forwarded DNS, even if the
             // system resolver already has cached answers or shell UID bypasses VPN.
             for (host in listOf("example.com", "www.iana.org")) {

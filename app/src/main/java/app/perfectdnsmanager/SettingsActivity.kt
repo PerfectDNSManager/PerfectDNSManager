@@ -39,11 +39,10 @@ import androidx.appcompat.widget.SwitchCompat
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import app.perfectdnsmanager.data.ProfileManager
 import app.perfectdnsmanager.service.AdbDnsManager
 import app.perfectdnsmanager.util.LocaleHelper
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : PdmActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLocale(newBase))

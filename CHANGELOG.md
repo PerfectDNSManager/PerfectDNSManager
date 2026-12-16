@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.29-beta.1 — 17 décembre 2026
+
+- PDM cible désormais Android 16 (API 36). L’installation reste possible à partir d’Android 5.0 (API 21), y compris sur les anciennes box.
+- Sur Android 15 et 16, les écrans de PDM tiennent compte des barres système, des découpes de l’écran et du clavier pour garder les boutons et les champs accessibles.
+- Les tests Android vérifient que le VPN utilise bien la route de PDM avant de mesurer les réponses DNS. Cette correction concerne les mesures automatisées et conserve les délais de connexion de l’application.
+
 ## 2.4.28-beta.1 — 16 décembre 2026
 
 - Unbound autonome peut désormais récupérer une première recherche DNS si Android refuse brièvement les envois au démarrage. En cas de réponse SERVFAIL vide reçue en une seconde ou moins, PDM attend 350 ms et réessaie une seule fois avec le même résolveur.

@@ -27,7 +27,6 @@ import androidx.appcompat.widget.SwitchCompat
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import app.perfectdnsmanager.data.DnsProfile
 import app.perfectdnsmanager.data.DnsType
 import app.perfectdnsmanager.service.AdbDnsManager
@@ -45,7 +44,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-open class MainActivity : AppCompatActivity() {
+open class MainActivity : PdmActivity() {
 
     companion object {
         /**

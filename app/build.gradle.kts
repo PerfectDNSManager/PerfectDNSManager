@@ -34,7 +34,7 @@ android {
     defaultConfig {
         applicationId = "app.perfectdnsmanager"
         minSdk = 21
-        targetSdk = 34
+        targetSdk = 36
         versionCode = computedVersionCode
         versionName = computedVersionName
 

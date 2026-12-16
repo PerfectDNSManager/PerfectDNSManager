@@ -6,7 +6,6 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import app.perfectdnsmanager.data.DnsPrefilterRepository
 import app.perfectdnsmanager.data.DnsPrefilter
@@ -15,7 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class DnsPrefilterActivity : AppCompatActivity() {
+class DnsPrefilterActivity : PdmActivity() {
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(LocaleHelper.applyLocale(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {

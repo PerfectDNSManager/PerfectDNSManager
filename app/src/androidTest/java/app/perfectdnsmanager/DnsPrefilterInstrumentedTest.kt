@@ -54,7 +54,7 @@ class DnsPrefilterInstrumentedTest {
     }
     private fun awaitVpn() {
         waitFor { DnsVpnService.isVpnRunning && context.pdmVpnNetwork() != null }
-        checkNotNull(context.pdmVpnNetwork()).awaitUdpBinding()
+        checkNotNull(context.pdmVpnNetwork()).awaitPdmDnsRoute()
     }
     private fun request(host: String, type: Int = Type.A, slot: String = "192.0.2.2"): Message {
         val q = Message.newQuery(Record.newRecord(Name.fromString("$host."), type, DClass.IN))
@@ -187,6 +187,23 @@ class DnsPrefilterInstrumentedTest {
             assertFalse(prefs.getBoolean("disable_ipv6", false))
         } finally { stop(); instrumentation.runOnMainSync { activity.finish() } }
     }
+    /** Opt in with -e vpnColdStarts true. A local reply proves the very first packet reached PDM. */
+    @Test fun firstQueryAfterVpnRestartReachesPdm() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("vpnColdStarts") == "true")
+        val activity = prepare()
+        try {
+            repeat(12) { round ->
+                start("https://127.0.0.1:9/dns-query")
+                val host = "route-$round.test"
+                val expected = InetAddress.getByName("192.0.2.${100 + round}")
+                checkNotNull(DnsVpnService.instance).registerLocalDns(host, expected.address)
+                val answer = request(host).getSection(Section.ANSWER).filterIsInstance<ARecord>().single()
+                assertEquals("First packet on VPN restart $round", expected, answer.address)
+                stop()
+            }
+        } finally { stop(); instrumentation.runOnMainSync { activity.finish() } }
+    }
+
     @Test fun samePrefilterWorksWithTwoSelectedDohProviders() {
         val activity = prepare()
         try {

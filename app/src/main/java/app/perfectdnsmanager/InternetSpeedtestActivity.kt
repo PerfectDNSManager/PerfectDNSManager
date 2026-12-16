@@ -19,7 +19,6 @@ import android.view.Gravity
 import android.view.View
 import androidx.core.view.isVisible
 import android.widget.*
-import androidx.appcompat.app.AppCompatActivity
 import com.google.gson.Gson
 import app.perfectdnsmanager.util.OoklaServer
 import app.perfectdnsmanager.util.SpeedUpload
@@ -56,7 +55,7 @@ enum class SpeedBackend(val label: String) {
  * Supports 2 backends : Cloudflare et Netflix (Fast.com).
  * Uses OkHttp for HTTP, fully programmatic UI (no XML layout).
  */
-class InternetSpeedtestActivity : AppCompatActivity() {
+class InternetSpeedtestActivity : PdmActivity() {
 
     // Theme-aware colors (instance-level, resolves via Context)
     private val COLOR_BG: Int get() = pdmBackground()

@@ -18,14 +18,13 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import app.perfectdnsmanager.data.DnsType
 import app.perfectdnsmanager.util.DnsColors
 import app.perfectdnsmanager.util.DnsTester
 import app.perfectdnsmanager.util.LocaleHelper
 
-class DnsSpeedtestActivity : AppCompatActivity() {
+class DnsSpeedtestActivity : PdmActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLocale(newBase))
