@@ -119,7 +119,13 @@ class ProfileManager(private val context: Context) {
                 remove("vpn_label")
             }
         }
-        if (changed) context.stopService(Intent(context, DnsVpnService::class.java))
+        if (changed) {
+            val service = Intent(context, DnsVpnService::class.java)
+            // Android may still be bound to the VPN. The explicit stop action
+            // closes the tunnel before asking the service to stop itself.
+            if (DnsVpnService.isVpnRunning) context.startService(service.setAction(DnsVpnService.ACTION_STOP))
+            else context.stopService(service)
+        }
     }
 
     internal fun reconcileSelection(profilesReplaced: Boolean, accountsReplaced: Boolean) {

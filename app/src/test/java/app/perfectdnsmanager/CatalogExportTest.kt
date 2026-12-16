@@ -24,7 +24,7 @@ class CatalogExportTest {
             }
         )
         val target = File("build/outputs/catalog/${BuildConfig.BUILD_TYPE}/android-catalog.json")
-        target.parentFile.mkdirs()
+        requireNotNull(target.parentFile).mkdirs()
         target.writeText(GsonBuilder().setPrettyPrinting().create().toJson(export) + "\n")
     }
 }

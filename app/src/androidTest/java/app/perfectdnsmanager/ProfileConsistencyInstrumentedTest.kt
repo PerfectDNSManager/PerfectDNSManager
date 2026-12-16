@@ -9,6 +9,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.*
 import androidx.test.espresso.matcher.ViewMatchers.*
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.perfectdnsmanager.data.*
@@ -41,13 +42,25 @@ class ProfileConsistencyInstrumentedTest {
         Intent(context, DnsProviderDetailActivity::class.java).putExtra("PROVIDER_NAME", provider)
             .putExtra("IS_NEXTDNS", provider == "NextDNS"))
 
+    private fun openEditor(scenario: ActivityScenario<DnsProviderDetailActivity>, profile: DnsProfile) {
+        val deadline = android.os.SystemClock.elapsedRealtime() + 15000
+        var ready = false
+        while (!ready && android.os.SystemClock.elapsedRealtime() < deadline) {
+            scenario.onActivity { ready = it.hasWindowFocus() }
+            if (!ready) android.os.SystemClock.sleep(50)
+        }
+        assertTrue("Editor activity did not gain focus", ready)
+        scenario.onActivity { it.showEditProfileDialog(profile, manager) }
+        inst.waitForIdleSync()
+    }
+
     @Test fun changingClassicAddressesClearsInheritedIpv6() {
         val old = manager.loadProfiles().single { it.id == 1011L }
         detail("Cloudflare").use { scenario ->
-            scenario.onActivity { it.showEditProfileDialog(old, manager) }
-            onView(withText(old.primary)).perform(scrollTo(), replaceText("192.0.2.55"))
-            onView(withText(old.secondary!!)).perform(scrollTo(), replaceText(""))
-            onView(withId(android.R.id.button1)).perform(click())
+            openEditor(scenario, old)
+            onView(withText(old.primary)).inRoot(isDialog()).perform(scrollTo(), replaceText("192.0.2.55"))
+            onView(withText(old.secondary!!)).inRoot(isDialog()).perform(scrollTo(), replaceText(""))
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
             inst.waitForIdleSync()
             val updated = manager.loadProfiles().single { it.primary == "192.0.2.55" }
             assertNull(updated.primaryV6)
@@ -67,10 +80,10 @@ class ProfileConsistencyInstrumentedTest {
     @Test fun intentionalIpv6EditAndUnchangedBackupSurvive() {
         val old = manager.loadProfiles().single { it.id == 1011L }
         detail("Cloudflare").use { scenario ->
-            scenario.onActivity { it.showEditProfileDialog(old, manager) }
-            onView(withText(old.primaryV6!!)).perform(scrollTo(), replaceText("2001:db8::55"))
-            onView(withText(old.primary)).perform(scrollTo(), replaceText("192.0.2.55"))
-            onView(withId(android.R.id.button1)).perform(click())
+            openEditor(scenario, old)
+            onView(withText(old.primaryV6!!)).inRoot(isDialog()).perform(scrollTo(), replaceText("2001:db8::55"))
+            onView(withText(old.primary)).inRoot(isDialog()).perform(scrollTo(), replaceText("192.0.2.55"))
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
             val updated = manager.loadProfiles().single { it.primary == "192.0.2.55" }
             assertEquals("2001:db8::55", updated.primaryV6)
             assertEquals(old.secondaryV6, updated.secondaryV6)
@@ -80,8 +93,9 @@ class ProfileConsistencyInstrumentedTest {
     @Test fun nextAccountFeedsSpeedtestAndIsOnlyExportedOnce() {
         detail("NextDNS").use { scenario ->
             scenario.onActivity { it.findViewById<android.view.View>(R.id.btnAddProfile).performClick() }
-            onView(isAssignableFrom(EditText::class.java)).perform(scrollTo(), replaceText("demo23"))
-            onView(withId(android.R.id.button1)).perform(click())
+            onView(isAssignableFrom(EditText::class.java)).inRoot(isDialog()).perform(scrollTo(), replaceText("demo23"))
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
+            inst.waitForIdleSync()
         }
         val rows = BenchmarkProfiles.select(manager.loadProfiles(), true, true, true)
             .filter { it.primary.contains("demo23") }
@@ -104,8 +118,8 @@ class ProfileConsistencyInstrumentedTest {
         prefs.edit().putString(selection, Gson().toJson(user)).putBoolean("vpn_active", true).commit()
         ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
             scenario.onActivity { it.findViewById<android.view.View>(R.id.btnRestoreDns).performClick() }
-            onView(withId(android.R.id.button3)).perform(click())
-            onView(withId(android.R.id.button1)).perform(click())
+            onView(withId(android.R.id.button3)).inRoot(isDialog()).perform(click())
+            onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
         }
         assertFalse(manager.loadProfiles().contains(user))
         assertFalse(prefs.contains(selection))
