@@ -50,7 +50,7 @@ class ConfigManager(private val context: Context) {
         root.addProperty("exportDate", iso8601Now())
 
         if (includeProfiles) {
-            root.add("profiles", gson.toJsonTree(ProfileManager(context).loadProfiles()))
+            root.add("profiles", gson.toJsonTree(ProfileManager(context).storedProfiles()))
         }
 
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
@@ -105,6 +105,7 @@ class ConfigManager(private val context: Context) {
     fun importConfig(json: String, importSettings: Boolean = true): ImportResult {
         val root = ConfigValidation.parse(json)
 
+        val profileManager = ProfileManager(context)
         // ── Profiles ──
         var profileCount = 0
         var rejectedProfileCount = 0
@@ -121,8 +122,7 @@ class ConfigManager(private val context: Context) {
             profileCount = profiles.size
 
             // Save via ProfileManager (SharedPrefs "dns_profiles_v2", key "profiles")
-            val profileManager = ProfileManager(context)
-            profileManager.saveProfiles(profiles)
+            profileManager.importProfiles(profiles)
         }
 
         // ── Selected profile ──
@@ -134,10 +134,11 @@ class ConfigManager(private val context: Context) {
         if (importedSelected != null && ProfileValidation.isUsable(importedSelected)) {
             // Ce profil devient le résolveur actif : il doit passer la validation
             // avant d'être écrit, pas après.
-            prefs.edit { putString("selected_profile_json", gson.toJson(importedSelected)) }
+            profileManager.replaceSelection(if (importedSelected.isCustom) importedSelected
+                else DnsProfile.getDefaultPresets().firstOrNull { it.id == importedSelected.id } ?: importedSelected)
             hasSelectedProfile = true
         } else {
-            if (root.has("selectedProfile")) prefs.edit { remove("selected_profile_json") }
+            if (root.has("selectedProfile")) profileManager.replaceSelection(null)
             hasSelectedProfile = false
         }
 
@@ -162,6 +163,9 @@ class ConfigManager(private val context: Context) {
 
             val nextDnsPrefs = context.getSharedPreferences("nextdns_profiles", Context.MODE_PRIVATE)
             nextDnsPrefs.edit { putStringSet("profile_ids", ids.toSet()) }
+        }
+        if (!root.has("selectedProfile") && (root.has("profiles") || root.has("nextDnsProfiles"))) {
+            profileManager.reconcileSelection(root.has("profiles"), root.has("nextDnsProfiles"))
         }
 
         // Only accept portable settings validated by ConfigValidation. Keep channel and permissions local.

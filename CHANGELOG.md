@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.24-beta.1 — 16 décembre 2026
+
+- DNS classique. Vous pouvez modifier les deux adresses IPv6. Changer ou effacer une IPv4 efface l’ancienne IPv6 associée, sauf si vous l’avez renseignée vous-même pendant la modification. Un simple changement de nom conserve vos adresses.
+- Profils personnels. Supprimer le profil sélectionné ou réinitialiser les profils efface la sélection et arrête le VPN de PDM. Le DNS privé géré par Android reste inchangé.
+- NextDNS. Les profils ajoutés depuis la fiche du fournisseur sont aussi testés en DoH, DoH3, DoQ et DoT. Leurs variantes restent regroupées sous le même identifiant dans les sauvegardes.
+- Restauration. Le catalogue et les descriptions des profils intégrés sont à jour dès l’import. Vous pouvez modifier un profil intégré pour créer une copie personnelle. Seuls les profils personnels peuvent être supprimés.
+- Android TV. Le test de vitesse réutilise les lignes déjà affichées et conserve le focus de la télécommande. La préparation des sauvegardes et de l’aperçu d’import passe en arrière-plan.
+- Optimisations du traitement des requêtes DNS et de la lecture des réponses DoH3. Unbound occupe moins de place dans l’APK. Android 5, les quatre architectures et les pages mémoire de 16 Ko restent pris en charge.
+
 ## 2.4.23-beta.1 — 15 décembre 2026
 
 - FDN propose uniquement les serveurs ns0 et ns1 en DoH et en DoT.

@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.RecyclerView
 import app.perfectdnsmanager.data.DnsProfile
@@ -26,7 +25,6 @@ class DnsSelectionActivity : AppCompatActivity() {
     private lateinit var btnAddProfile: Button
     private lateinit var btnSpeedtest: Button
     private lateinit var btnBack: Button
-    private lateinit var tvMethodInfo: TextView
     private lateinit var profileManager: ProfileManager
     private var allProfiles = listOf<DnsProfile>()
 
@@ -54,10 +52,8 @@ class DnsSelectionActivity : AppCompatActivity() {
         btnAddProfile = findViewById(R.id.btnAddProfile)
         btnSpeedtest = findViewById(R.id.btnSpeedtest)
         btnBack = findViewById(R.id.btnBack)
-        tvMethodInfo = findViewById(R.id.tvMethodInfo)
 
         rvProviders.layoutManager = app.perfectdnsmanager.ui.ProviderLayoutManager(rvProviders)
-        tvMethodInfo.visibility = android.view.View.GONE
 
         btnBack.requestFocus()
         btnBack.setOnClickListener { finish() }
@@ -78,7 +74,6 @@ class DnsSelectionActivity : AppCompatActivity() {
 
     private fun showProviders() {
         val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
-        val selectedProtocols = DnsProtocolVisibility.allowedTypes(prefs)
         val showProfileVariants = prefs.getBoolean("show_profile_variants", false)
 
         // Settings control visibility without removing entries from the loaded catalog.
@@ -91,54 +86,10 @@ class DnsSelectionActivity : AppCompatActivity() {
 
         val adapter = ProviderAdapter(
             grouped,
-            onProviderLongClick = { providerName, profiles ->
-                val allProfiles = if (providerName == "NextDNS") {
-                    val customPrefs = getSharedPreferences("nextdns_profiles", MODE_PRIVATE)
-                    val savedIds = customPrefs.getStringSet("profile_ids", emptySet()) ?: emptySet()
-                    val prefsMain = getSharedPreferences("prefs", MODE_PRIVATE)
-                    val adbDotEnabled = prefsMain.getBoolean("adb_dot_enabled", false)
-                    val customProfiles = mutableListOf<DnsProfile>()
-                    for (pid in savedIds.sorted()) {
-                        customProfiles.add(DnsProfile(
-                            providerName = "NextDNS", name = getString(R.string.nextdns_profile_name_fmt, pid), type = DnsType.DOH,
-                            primary = "https://dns.nextdns.io/$pid", descResId = R.string.dns_desc_nextdns_custom,
-                            isCustom = true, testUrl = "https://test.nextdns.io/"
-                        ))
-                        customProfiles.add(DnsProfile(
-                            providerName = "NextDNS", name = getString(R.string.nextdns_profile_name_fmt, pid), type = DnsType.DOQ,
-                            primary = "quic://$pid.dns.nextdns.io", descResId = R.string.dns_desc_nextdns_custom,
-                            isCustom = true, testUrl = "https://test.nextdns.io/"
-                        ))
-                        if (prefsMain.getBoolean("show_doh3_dns", false)) {
-                            customProfiles.add(DnsProfile(
-                                providerName = "NextDNS", name = getString(R.string.nextdns_profile_name_fmt, pid), type = DnsType.DOH3,
-                                primary = "h3://dns.nextdns.io/$pid", descResId = R.string.dns_desc_nextdns_custom,
-                                isCustom = true, testUrl = "https://test.nextdns.io/"
-                            ))
-                        }
-                        if (prefsMain.getBoolean("show_unbound_dns", false)) {
-                            customProfiles.add(DnsProfile(
-                                providerName = "NextDNS", name = getString(R.string.nextdns_profile_name_fmt, pid), type = DnsType.UNBOUND,
-                                primary = "unbound://$pid.dns.nextdns.io", descResId = R.string.dns_desc_nextdns_custom,
-                                isCustom = true, testUrl = "https://test.nextdns.io/"
-                            ))
-                        }
-                        if (adbDotEnabled) {
-                            customProfiles.add(DnsProfile(
-                                providerName = "NextDNS", name = getString(R.string.nextdns_profile_name_fmt, pid), type = DnsType.DOT,
-                                primary = "$pid.dns.nextdns.io", descResId = R.string.dns_desc_nextdns_custom,
-                                isCustom = true, testUrl = "https://test.nextdns.io/"
-                            ))
-                        }
-                    }
-                    (profiles + customProfiles).filter { it.type in selectedProtocols }.distinctBy { Triple(it.type, it.primary, it.name) }
-                } else {
-                    profiles
-                }
+            onProviderLongClick = { providerName, _ ->
                 val isNextDns = providerName == "NextDNS" || providerName == "NextDNS ★"
                 val intent = Intent(this, DnsProviderDetailActivity::class.java).apply {
                     putExtra("PROVIDER_NAME", providerName)
-                    putExtra("PROFILES_JSON", Gson().toJson(allProfiles))
                     putExtra("IS_NEXTDNS", isNextDns)
                 }
                 providerDetailLauncher.launch(intent)

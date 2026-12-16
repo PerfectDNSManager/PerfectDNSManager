@@ -26,12 +26,6 @@ class ProviderAdapter(
         val ivProviderIcon: ImageView = view.findViewById(R.id.ivProviderIcon)
         val tvProviderName: TextView = view.findViewById(R.id.tvName)
         val tvType: TextView = view.findViewById(R.id.tvType)
-        val tvBestProfile: TextView = view.findViewById(R.id.tvDescription)
-        val layoutRatings: View = view.findViewById(R.id.layoutRatings)
-        val tvSpeedLabel: TextView = view.findViewById(R.id.tvSpeedLabel)
-        val tvSpeedStars: TextView = view.findViewById(R.id.tvSpeedStars)
-        val tvPrivacyLabel: TextView = view.findViewById(R.id.tvPrivacyLabel)
-        val tvPrivacyStars: TextView = view.findViewById(R.id.tvPrivacyStars)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -75,10 +69,6 @@ class ProviderAdapter(
             }
         }
         holder.tvType.text = spannable
-
-        holder.tvBestProfile.visibility = View.GONE
-
-        holder.layoutRatings.visibility = View.GONE
 
         // Blue button (icon + name) click -> quick connect (best profile)
         holder.layoutProviderButton.setOnClickListener {

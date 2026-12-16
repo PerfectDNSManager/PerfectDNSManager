@@ -379,7 +379,7 @@ class SettingsActivity : AppCompatActivity() {
                         .setMessage(getString(R.string.reset_all_confirm))
                         .setPositiveButton(getString(R.string.yes_reset_all)) { _, _ ->
                             ProfileManager(this).resetAll()
-                            getSharedPreferences("nextdns_profiles", MODE_PRIVATE).edit { clear() }
+                            updateAutoReconnectDnsInfo()
                             Toast.makeText(this, getString(R.string.all_reset), Toast.LENGTH_SHORT).show()
                         }
                         .setNegativeButton(getString(R.string.cancel), null)
@@ -1118,21 +1118,20 @@ class SettingsActivity : AppCompatActivity() {
         includeRewriteRules: Boolean,
         includeSettings: Boolean
     ) {
-        try {
-            val configManager = app.perfectdnsmanager.data.ConfigManager(this)
-            val json = configManager.exportConfigSelective(
-                includeProfiles, includeSelectedProfile,
-                includeNextDnsProfiles, includeRewriteRules, includeSettings
-            )
-            // Directly upload encrypted
-            showExpirationAndUpload(json)
-        } catch (e: Exception) {
-            Toast.makeText(this, getString(R.string.export_error, e.message ?: ""), Toast.LENGTH_LONG).show()
+        lifecycleScope.launch {
+            try {
+                val json = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    app.perfectdnsmanager.data.ConfigManager(this@SettingsActivity).exportConfigSelective(
+                        includeProfiles, includeSelectedProfile, includeNextDnsProfiles, includeRewriteRules, includeSettings
+                    )
+                }
+                encryptAndUpload(json)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(this@SettingsActivity, getString(R.string.export_error, e.message ?: ""), Toast.LENGTH_LONG).show()
+            }
         }
-    }
-
-    private fun showExpirationAndUpload(content: String) {
-        encryptAndUpload(content)
     }
 
     private fun encryptAndUpload(content: String, expiresIn: String = "1h") {
@@ -1253,6 +1252,7 @@ class SettingsActivity : AppCompatActivity() {
                     app.perfectdnsmanager.data.ConfigManager(applicationContext)
                         .importConfig(json, includeSettings)
                 }
+                updateAutoReconnectDnsInfo()
                 showImportResult(result)
             } catch (e: Exception) {
                 Toast.makeText(this@SettingsActivity, getString(R.string.invalid_json,
@@ -1261,12 +1261,12 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun confirmAndImport(json: String) {
+    private fun confirmAndImport(json: String) = lifecycleScope.launch {
         try {
-            val configManager = app.perfectdnsmanager.data.ConfigManager(this)
-            val summary = configManager.getConfigSummary(json)
-
-            AlertDialog.Builder(this)
+            val summary = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                app.perfectdnsmanager.data.ConfigManager(this@SettingsActivity).getConfigSummary(json)
+            }
+            AlertDialog.Builder(this@SettingsActivity)
                 .setTitle(getString(R.string.confirm_import_title))
                 .setMessage(getString(R.string.confirm_import_message, summary))
                 .setPositiveButton(getString(R.string.import_with_settings)) { _, _ ->
@@ -1278,7 +1278,8 @@ class SettingsActivity : AppCompatActivity() {
                 .setNegativeButton(getString(R.string.cancel), null)
                 .show()
         } catch (e: Exception) {
-            Toast.makeText(this, getString(R.string.invalid_json, e.message ?: ""), Toast.LENGTH_LONG).show()
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            Toast.makeText(this@SettingsActivity, getString(R.string.invalid_json, e.message ?: ""), Toast.LENGTH_LONG).show()
         }
     }
 

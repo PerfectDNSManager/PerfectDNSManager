@@ -36,7 +36,6 @@ class DnsSpeedtestActivity : AppCompatActivity() {
     private lateinit var tvFullRanking: TextView
     private lateinit var wrapTopRanking: android.widget.FrameLayout
     private lateinit var wrapFullRanking: android.widget.FrameLayout
-    private lateinit var scrollProviders: ScrollView
     private lateinit var scrollTopRanking: ScrollView
     private lateinit var scrollFullRanking: ScrollView
     private lateinit var btnStartStop: Button
@@ -60,7 +59,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
         private const val COLOR_CYAN = 0xFF00BCD4.toInt()
     }
 
-    private data class SpeedResult(
+    internal data class SpeedResult(
         val provider: String,
         val profileName: String,
         val latency: Long?,
@@ -72,8 +71,14 @@ class DnsSpeedtestActivity : AppCompatActivity() {
     /** Recent progress lines (keep last 3 for the compact tvCurrentTest) */
     private val recentProgressLines = mutableListOf<Pair<String, Int>>()
 
-    /** Track which providers are expanded in the left panel */
-    private val expandedProviders = mutableSetOf<String>()
+    private class ProviderRow(val score: TextView, val details: LinearLayout) {
+        val results = mutableListOf<SpeedResult>()
+        var successes = 0
+        var fastest: Long? = null
+    }
+
+    private val providerRows = linkedMapOf<String, ProviderRow>()
+    private var rendered = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,7 +90,6 @@ class DnsSpeedtestActivity : AppCompatActivity() {
         tvFullRanking = findViewById(R.id.tvFullRanking)
         wrapTopRanking = findViewById(R.id.wrapTopRanking)
         wrapFullRanking = findViewById(R.id.wrapFullRanking)
-        scrollProviders = findViewById(R.id.scrollProviders)
         scrollTopRanking = findViewById(R.id.scrollTopRanking)
         scrollFullRanking = findViewById(R.id.scrollFullRanking)
         btnStartStop = findViewById(R.id.btnStartStop)
@@ -168,7 +172,8 @@ class DnsSpeedtestActivity : AppCompatActivity() {
 
     private fun startSpeedtest() {
         recentProgressLines.clear()
-        expandedProviders.clear()
+        providerRows.clear()
+        rendered = 0
         tvCurrentTest.text = ""
         tvTopRanking.text = ""
         tvFullRanking.text = ""
@@ -232,12 +237,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
 
                     if (cancelled) break
                     if (latency != null) {
-                        val color = when {
-                            latency < 50 -> COLOR_GREEN
-                            latency < 100 -> COLOR_YELLOW
-                            latency < 200 -> COLOR_ORANGE
-                            else -> COLOR_RED
-                        }
+                        val color = latencyColor(latency)
                         appendProgress("   -> ${latency} ms", color)
                     } else {
                         appendProgress("   ${getString(R.string.speedtest_error_timeout)}", COLOR_GREY)
@@ -290,7 +290,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
 
             // \u2500\u2500 Top 5 with medals + Recommand\u00E9 \u2500\u2500
             val podiumEmojis = listOf("\uD83E\uDD47", "\uD83E\uDD48", "\uD83E\uDD49", "4.", "5.")
-            val top5 = sorted.filter { it.latency != null }.take(5)
+            val top5 = sorted.take(5).filter { it.latency != null }
 
             if (top5.isNotEmpty()) {
                 appendToBuf(topBuf, getString(R.string.speedtest_best_dns), COLOR_GOLD)
@@ -325,14 +325,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
             appendToBuf(fullBuf, "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500", COLOR_CYAN)
             for ((i, r) in sorted.withIndex()) {
                 val latencyStr = if (r.latency != null) "${r.latency} ms" else getString(R.string.result_error)
-                val color = if (r.latency != null) {
-                    when {
-                        r.latency < 50 -> COLOR_GREEN
-                        r.latency < 100 -> COLOR_YELLOW
-                        r.latency < 200 -> COLOR_ORANGE
-                        else -> COLOR_RED
-                    }
-                } else COLOR_GREY
+                val color = latencyColor(r.latency)
                 val protoColor = protocolColorForLabel(r.type)
                 appendTwoPart(fullBuf, "${String.format(java.util.Locale.getDefault(), "%2d", i + 1)}. ${r.label} (", r.type, protoColor, ")", color)
                 appendToBuf(fullBuf, "    $latencyStr", color)
@@ -345,196 +338,131 @@ class DnsSpeedtestActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Build the left panel with expandable provider groups.
-     * Each provider is a header; clicking it expands/collapses the results underneath.
-     */
-    private fun buildProviderPanel(results: List<SpeedResult>) {
-        // Save current focus state so we don't steal focus during rebuild
-        val focusedView = currentFocus
-        val focusInPanel = focusedView != null &&
-                (isDescendantOf(focusedView, layoutProviders) || isDescendantOf(focusedView, scrollProviders))
-        val savedFocusIndex = if (focusInPanel) {
-            (0 until layoutProviders.childCount).firstOrNull {
-                layoutProviders.getChildAt(it) == focusedView || layoutProviders.getChildAt(it).findFocus() != null
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    private fun latencyColor(ms: Long?) = when {
+        ms == null -> COLOR_GREY
+        ms < 50 -> COLOR_GREEN
+        ms < 100 -> COLOR_YELLOW
+        ms < 200 -> COLOR_ORANGE
+        else -> COLOR_RED
+    }
+
+    // The test only appends results. Keep headers and expanded rows attached so
+    // an incoming sample never removes the view holding the remote's focus.
+    internal fun buildProviderPanel(results: List<SpeedResult>) {
+        if (rendered >= results.size) return
+        if (providerRows.isEmpty()) layoutProviders.addView(TextView(this).apply {
+            setTextColor(COLOR_CYAN)
+            textSize = 12f
+            setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
+            setPadding(0, 0, 0, dp(4))
+        })
+        val previousCount = providerRows.size
+        val changed = mutableSetOf<ProviderRow>()
+        while (rendered < results.size) {
+            val result = results[rendered++]
+            val row = providerRows.getOrPut(result.provider) { createProviderRow(result.provider) }
+            row.results.add(result)
+            result.latency?.let {
+                row.successes++
+                row.fastest = minOf(row.fastest ?: it, it)
             }
-        } else null
-
-        // Block descendant focus during rebuild to prevent random focus jumps
-        val prevFocusability = layoutProviders.descendantFocusability
-        layoutProviders.descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        layoutProviders.removeAllViews()
-
-        // Group results by provider name (preserve order of first appearance)
-        val grouped = linkedMapOf<String, MutableList<SpeedResult>>()
-        for (r in results) {
-            grouped.getOrPut(r.provider) { mutableListOf() }.add(r)
+            if (row.details.visibility == View.VISIBLE) row.details.addView(detailView(result))
+            changed.add(row)
         }
-
-        val dp4 = (4 * resources.displayMetrics.density).toInt()
-        val dp6 = (6 * resources.displayMetrics.density).toInt()
-        val dp8 = (8 * resources.displayMetrics.density).toInt()
-        val dp2 = (2 * resources.displayMetrics.density).toInt()
-
-        for ((provider, providerResults) in grouped) {
-            val isExpanded = provider in expandedProviders
-
-            // Count successes and find best latency
-            val successCount = providerResults.count { it.latency != null }
-            val bestLatency = providerResults.mapNotNull { it.latency }.minOrNull()
-            val bestColor = if (bestLatency != null) {
-                when {
-                    bestLatency < 50 -> COLOR_GREEN
-                    bestLatency < 100 -> COLOR_YELLOW
-                    bestLatency < 200 -> COLOR_ORANGE
-                    else -> COLOR_RED
-                }
-            } else COLOR_GREY
-
-            // Header row
-            val headerLayout = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    topMargin = dp2
-                    bottomMargin = dp2
-                }
-                setPadding(dp6, dp4, dp6, dp4)
-                setBackgroundResource(R.drawable.focusable_item_background)
-                isClickable = true
-                isFocusable = true
-            }
-
-            val titleFormat = if (isExpanded) R.string.section_expanded else R.string.section_collapsed
-            val headerText = TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                text = getString(titleFormat, provider)
-                setTextColor(COLOR_WHITE)
-                textSize = 12f
-                typeface = Typeface.MONOSPACE
-                setTypeface(typeface, Typeface.BOLD)
-            }
-
-            val summaryText = TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                val latencyLabel = if (bestLatency != null) "${bestLatency}ms" else "---"
-                text = getString(R.string.provider_score, successCount, providerResults.size, latencyLabel)
-                setTextColor(bestColor)
-                textSize = 11f
-                typeface = Typeface.MONOSPACE
-            }
-
-            headerLayout.addView(headerText)
-            headerLayout.addView(summaryText)
-
-            headerLayout.setOnClickListener {
-                if (provider in expandedProviders) {
-                    expandedProviders.remove(provider)
-                } else {
-                    expandedProviders.add(provider)
-                }
-                buildProviderPanel(results)
-            }
-
-            layoutProviders.addView(headerLayout)
-
-            // Detail rows (only if expanded)
-            if (isExpanded) {
-                for (r in providerResults) {
-                    val detailLayout = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        )
-                        setPadding(dp8 + dp6, dp2, dp6, dp2)
-                        setBackgroundResource(R.drawable.focusable_item_background)
-                        isFocusable = true
-                    }
-
-                    val typeColor = protocolColorForLabel(r.type)
-
-                    val typeLabel = TextView(this).apply {
-                        layoutParams = LinearLayout.LayoutParams(
-                            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
-                        ).apply { marginEnd = dp8 }
-                        text = getString(R.string.profile_transport, r.profileName, r.type)
-                        setTextColor(typeColor)
-                        textSize = 11f
-                        typeface = Typeface.MONOSPACE
-                        setTypeface(typeface, Typeface.BOLD)
-                    }
-
-                    val latencyColor = if (r.latency != null) {
-                        when {
-                            r.latency < 50 -> COLOR_GREEN
-                            r.latency < 100 -> COLOR_YELLOW
-                            r.latency < 200 -> COLOR_ORANGE
-                            else -> COLOR_RED
-                        }
-                    } else COLOR_GREY
-
-                    val latencyLabel = TextView(this).apply {
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        )
-                        text = if (r.latency != null) "${r.latency} ms" else getString(R.string.result_error)
-                        setTextColor(latencyColor)
-                        textSize = 11f
-                        typeface = Typeface.MONOSPACE
-                    }
-
-                    detailLayout.addView(typeLabel)
-                    detailLayout.addView(latencyLabel)
-                    layoutProviders.addView(detailLayout)
-                }
-            }
+        if (providerRows.size != previousCount) {
+            (layoutProviders.getChildAt(0) as TextView).text =
+                getString(R.string.speedtest_providers_count_fmt, providerRows.size)
         }
-
-        // Title at the top
-        if (grouped.isNotEmpty()) {
-            val titleView = TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (4 * resources.displayMetrics.density).toInt() }
-                text = getString(R.string.speedtest_providers_count_fmt, grouped.size)
-                setTextColor(COLOR_CYAN)
-                textSize = 12f
-                typeface = Typeface.MONOSPACE
-                setTypeface(typeface, Typeface.BOLD)
-            }
-            layoutProviders.addView(titleView, 0)
-        }
-
-        // Restore descendant focusability
-        layoutProviders.descendantFocusability = prevFocusability
-
-        // Restore focus: if it was inside the panel, go back to the same index
-        // Otherwise do NOT touch focus at all — user may be on btnStartStop or btnBack
-        if (focusInPanel && savedFocusIndex != null) {
-            val targetIndex = savedFocusIndex.coerceAtMost(layoutProviders.childCount - 1)
-            if (targetIndex >= 0) {
-                layoutProviders.getChildAt(targetIndex)?.post {
-                    layoutProviders.getChildAt(targetIndex)?.requestFocus()
-                }
-            }
+        for (row in changed) {
+            row.score.text = getString(R.string.provider_score, row.successes, row.results.size,
+                row.fastest?.let { "${it}ms" } ?: "---")
+            row.score.setTextColor(latencyColor(row.fastest))
         }
     }
 
-    private fun isDescendantOf(view: View, parent: View): Boolean {
-        var v: android.view.ViewParent? = view.parent
-        while (v != null) {
-            if (v === parent) return true
-            v = v.parent
+    private fun createProviderRow(provider: String): ProviderRow {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            setBackgroundResource(R.drawable.focusable_item_background)
+            isFocusable = true
         }
-        return false
+        val title = TextView(this).apply {
+            text = getString(R.string.section_collapsed, provider)
+            setTextColor(COLOR_WHITE)
+            textSize = 12f
+            setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
+        }
+        val score = TextView(this).apply {
+            textSize = 11f
+            typeface = Typeface.MONOSPACE
+        }
+        val details = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        val row = ProviderRow(score, details)
+        header.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(score, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        header.setOnClickListener {
+            val expand = details.visibility != View.VISIBLE
+            title.text = getString(if (expand) R.string.section_expanded else R.string.section_collapsed, provider)
+            if (expand) {
+                for (i in details.childCount until row.results.size) details.addView(detailView(row.results[i]))
+            }
+            details.visibility = if (expand) View.VISIBLE else View.GONE
+        }
+        layoutProviders.addView(header)
+        layoutProviders.addView(details)
+        return row
+    }
+
+    private fun detailView(r: SpeedResult): View {
+        val dp8 = dp(8)
+        val dp6 = dp(6)
+        val dp2 = dp(2)
+        val detailLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            setPadding(dp8 + dp6, dp2, dp6, dp2)
+            setBackgroundResource(R.drawable.focusable_item_background)
+            isFocusable = true
+        }
+
+        val typeColor = protocolColorForLabel(r.type)
+
+        val typeLabel = TextView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+            ).apply { marginEnd = dp8 }
+            text = getString(R.string.profile_transport, r.profileName, r.type)
+            setTextColor(typeColor)
+            textSize = 11f
+            typeface = Typeface.MONOSPACE
+            setTypeface(typeface, Typeface.BOLD)
+        }
+
+        val latencyColor = latencyColor(r.latency)
+
+        val latencyLabel = TextView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            text = if (r.latency != null) "${r.latency} ms" else getString(R.string.result_error)
+            setTextColor(latencyColor)
+            textSize = 11f
+            typeface = Typeface.MONOSPACE
+        }
+
+        detailLayout.addView(typeLabel)
+        detailLayout.addView(latencyLabel)
+        return detailLayout
     }
 
     private fun appendToBuf(buf: SpannableStringBuilder, text: String, color: Int) {

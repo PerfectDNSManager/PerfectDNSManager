@@ -424,10 +424,13 @@ class DnsVpnService : VpnService() {
             // plus ANCIENNE en attente (le stub client re-tentera après timeout) —
             // préférable à CallerRuns qui bloquerait le TunReader.
             queryExecutor = java.util.concurrent.ThreadPoolExecutor(
-                4, 16, 30, TimeUnit.SECONDS,
+                // Keep serial transports and low-memory boxes at four workers.
+                if (doh3Client != null || dnsServer.startsWith("unbound://", true) ||
+                    (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice) 4 else 8,
+                16, 30, TimeUnit.SECONDS,
                 java.util.concurrent.LinkedBlockingQueue(512),
                 java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy()
-            )
+            ).apply { allowCoreThreadTimeOut(true) }
             val localGeneration = sessionGeneration
             val localFd = vpnInterface!!.fileDescriptor
             isRunning = true; isVpnRunning = true; instance = this

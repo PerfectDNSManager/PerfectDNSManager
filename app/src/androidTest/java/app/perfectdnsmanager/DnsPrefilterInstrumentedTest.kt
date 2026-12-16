@@ -156,6 +156,10 @@ class DnsPrefilterInstrumentedTest {
             stop()
             launch(true)
             checkBoth("126")
+            app.perfectdnsmanager.data.ProfileManager(context).resetAll()
+            waitFor { !DnsVpnService.isVpnRunning && vpnNetwork() == null }
+            assertFalse(prefs.contains("selected_profile_json"))
+            assertFalse(prefs.getBoolean("vpn_active", true))
         } finally {
             rules.deleteRule(rule)
             stop()

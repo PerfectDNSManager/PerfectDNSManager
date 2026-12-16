@@ -31,6 +31,11 @@ class DoH3Client(private val vpn: DnsVpnService? = null) : AutoCloseable {
     private val requests = ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, ArrayBlockingQueue(1),
         ThreadFactory { r -> Thread(r, "DoH3-request").apply { isDaemon = true } }, ThreadPoolExecutor.AbortPolicy())
 
+    // Separate from the request waiting on the response and long-lived control streams.
+    private val bodies = ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS, ArrayBlockingQueue(1),
+        ThreadFactory { r -> Thread(r, "DoH3-body").apply { isDaemon = true } }, ThreadPoolExecutor.AbortPolicy()
+    ).apply { allowCoreThreadTimeOut(true) }
+
     private val deadlines = ScheduledThreadPoolExecutor(1,
         ThreadFactory { r -> Thread(r, "DoH3-deadline").apply { isDaemon = true } }).apply { removeOnCancelPolicy = true }
 
@@ -70,7 +75,7 @@ class DoH3Client(private val vpn: DnsVpnService? = null) : AutoCloseable {
                     .socketFactory { _ -> DatagramSocket().also { socket ->
                         if (vpn != null && !vpn.protect(socket)) { socket.close(); error("DNS socket protection failed") }
                     } }.build()
-                val fresh = Entry(origin, quic, Http3ClientConnectionImpl(quic, false, controls))
+                val fresh = Entry(origin, quic, Http3ClientConnectionImpl(quic, false, controls, bodies))
                 synchronized(lifecycle) {
                     if (closed) { quic.close(); return null }
                     entry = fresh
@@ -111,7 +116,7 @@ class DoH3Client(private val vpn: DnsVpnService? = null) : AutoCloseable {
             closed = true
             runCatching { entry?.quic?.close() }; entry = null
         }
-        requests.shutdownNow(); controls.shutdownNow(); deadlines.shutdownNow()
+        requests.shutdownNow(); bodies.shutdownNow(); controls.shutdownNow(); deadlines.shutdownNow()
     }
 
     private class BoundedBody : HttpResponse.BodySubscriber<ByteArray> {
@@ -124,7 +129,7 @@ class DoH3Client(private val vpn: DnsVpnService? = null) : AutoCloseable {
             if (result.isDone) return
             for (item in items) {
                 if (bytes.size() + item.remaining() > DnsMessages.MAX_BYTES) {
-                    subscription.cancel(); result.completeExceptionally(java.io.IOException("DNS response too large")); return
+                    result.completeExceptionally(java.io.IOException("DNS response too large")); subscription.cancel(); return
                 }
                 val chunk = ByteArray(item.remaining()); item.get(chunk); bytes.write(chunk)
             }

@@ -550,7 +550,14 @@ open class MainActivity : AppCompatActivity() {
             }
         }
         if (!isActivating) {
-            if (!skipSystemDotSyncOnce) syncSystemDotSelection()
+            if (!skipSystemDotSyncOnce) {
+                // A reset, deletion, edit or import may have changed the selection
+                // while this activity was paused. Never reactivate its old copy.
+                selectedProfile = runCatching {
+                    Gson().fromJson(prefs.getString("selected_profile_json", null), DnsProfile::class.java)
+                }.getOrNull()
+                if (!syncSystemDotSelection()) updateSelectButtonText()
+            }
             // Gestion AUTO_RECONNECT (notification boot) → dernier DNS sélectionné
             if (isSelfOriginated() && intent?.getBooleanExtra("AUTO_RECONNECT", false) == true) {
                 intent?.removeExtra("AUTO_RECONNECT")
@@ -1040,11 +1047,13 @@ open class MainActivity : AppCompatActivity() {
     }
 
     private fun syncSystemDotSelection(): Boolean {
+        val mode = adbManager.getCurrentPrivateDnsMode()
+        if (mode != "hostname") return false
         val manager = app.perfectdnsmanager.data.ProfileManager(this)
         val profiles = manager.loadProfiles()
         val candidates = listOfNotNull(selectedProfile) + profiles
         val detected = app.perfectdnsmanager.data.SystemDotProfile.resolve(
-            adbManager.getCurrentPrivateDnsMode(), adbManager.getCurrentPrivateDnsHost(), candidates
+            mode, adbManager.getCurrentPrivateDnsHost(), candidates
         ) ?: return false
         if (profiles.none { it.id == detected.id }) manager.addProfile(detected)
         selectedProfile = detected
@@ -1129,7 +1138,6 @@ open class MainActivity : AppCompatActivity() {
         val vpnSavedActive = prefs.getBoolean("vpn_active", false)
 
         if (vpnReallyActive && vpnSavedActive) {
-            val label = prefs.getString("vpn_label", "") ?: ""
             setActiveStatus(true)
         } else {
             if (!vpnReallyActive && vpnSavedActive) {

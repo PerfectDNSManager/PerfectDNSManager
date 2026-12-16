@@ -9,18 +9,6 @@
         <Button android:id="@+id/btnBack" style="@style/PDMBackButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/back_arrow" android:nextFocusDown="@id/btnSpeedtest"/>
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="16dp" android:text="@string/choose_dns_server" android:textColor="@color/pdm_text_primary" android:textSize="18sp" android:textStyle="bold"/>
     </LinearLayout>
-    <!-- Info méthode -->
-    <TextView
-        android:id="@+id/tvMethodInfo"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text=""
-        android:textColor="@color/pdm_accent_alt"
-        android:textSize="13sp"
-        android:layout_marginBottom="8dp"
-        android:padding="8dp"
-        android:background="@color/pdm_tint_info" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

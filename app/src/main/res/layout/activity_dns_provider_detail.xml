@@ -47,44 +47,6 @@
                 android:textStyle="bold"/>
         </LinearLayout>
     </FrameLayout>
-
-    <!-- Ratings bar -->
-    <LinearLayout
-        android:id="@+id/layoutRatings"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:layout_marginBottom="12dp"
-        android:visibility="gone">
-
-        <TextView
-            android:id="@+id/tvSpeedLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/pdm_text_secondary"
-            android:textSize="13sp"/>
-        <TextView
-            android:id="@+id/tvSpeedStars"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/pdm_accent_gold"
-            android:textSize="13sp"
-            android:layout_marginEnd="16dp"/>
-        <TextView
-            android:id="@+id/tvPrivacyLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/pdm_text_secondary"
-            android:textSize="13sp"/>
-        <TextView
-            android:id="@+id/tvPrivacyStars"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/pdm_accent_gold"
-            android:textSize="13sp"/>
-    </LinearLayout>
-
     <!-- Add profile button (NextDNS only) -->
     <Button
         android:id="@+id/btnAddProfile"

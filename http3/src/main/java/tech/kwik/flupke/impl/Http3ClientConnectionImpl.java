@@ -71,6 +71,7 @@ public class Http3ClientConnectionImpl extends Http3ConnectionImpl implements Ht
     private boolean initialized;
     private Consumer<HttpStream> bidirectionalStreamHandler;
     private ExecutorService executorService;
+    private final ExecutorService serialBodyExecutor;
     private int maxReceivedHeaderSize = DEFAULT_MAX_RECEIVED_HEADER_SIZE;
     private long maxReceivedDataSize = MAX_RECEIVED_DATA_SIZE;
 
@@ -81,7 +82,14 @@ public class Http3ClientConnectionImpl extends Http3ConnectionImpl implements Ht
     }
 
     public Http3ClientConnectionImpl(QuicConnection quicConnection, boolean datagramEnabled, ExecutorService executorService) {
+        this(quicConnection, datagramEnabled, executorService, null);
+    }
+
+    /** Serialized clients can supply their own single-threaded body reader, owned by the caller. */
+    public Http3ClientConnectionImpl(QuicConnection quicConnection, boolean datagramEnabled, ExecutorService executorService,
+                                     ExecutorService serialBodyExecutor) {
         super(quicConnection, datagramEnabled);
+        this.serialBodyExecutor = serialBodyExecutor;
         this.executorService = Objects.requireNonNull(executorService);
 
         if (System.getProperty("jdk.http.maxHeaderSize") != null) {
@@ -738,7 +746,7 @@ public class Http3ClientConnectionImpl extends Http3ConnectionImpl implements Ht
             this.responseInfo = responseInfo;
             dataFramesReader = new DataFramesReader(httpStream.getInputStream(), maxReceivedDataSize, this::handleNonDataFrame,
                     this::gotDataFrame);
-            executor = Executors.newSingleThreadExecutor();  // Intentionally using a single thread executor to have thread confinement for reading body data
+            executor = serialBodyExecutor != null ? serialBodyExecutor : Executors.newSingleThreadExecutor();
         }
 
         @Override
@@ -804,7 +812,7 @@ public class Http3ClientConnectionImpl extends Http3ConnectionImpl implements Ht
         }
 
         private void dispose() {
-            executor.shutdown();
+            if (serialBodyExecutor == null) executor.shutdown();
         }
 
         private void handleNonDataFrame(Long frameType, PushbackInputStream inputStream) {

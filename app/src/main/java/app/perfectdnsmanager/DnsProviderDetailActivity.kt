@@ -36,7 +36,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
+import app.perfectdnsmanager.data.NextDnsProfiles
+import androidx.core.widget.doAfterTextChanged
 import app.perfectdnsmanager.data.DnsProfile
 import app.perfectdnsmanager.data.DnsType
 import app.perfectdnsmanager.util.DnsColors
@@ -53,13 +54,10 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         setContentView(R.layout.activity_dns_provider_detail)
 
         val providerName = intent.getStringExtra("PROVIDER_NAME") ?: run { finish(); return }
-        val profilesJson = intent.getStringExtra("PROFILES_JSON") ?: run { finish(); return }
-        val suppliedProfiles: List<DnsProfile> = Gson().fromJson(profilesJson, object : TypeToken<List<DnsProfile>>() {}.type)
         val isNextDns = intent.getBooleanExtra("IS_NEXTDNS", false)
         val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
-        val candidates = if (providerName != "NextDNS") {
-            app.perfectdnsmanager.data.ProfileManager(this).loadProfiles().filter { it.providerName == providerName }
-        } else suppliedProfiles
+        val candidates = app.perfectdnsmanager.data.ProfileManager(this).loadProfiles()
+            .filter { it.providerName == providerName }
         val profiles = app.perfectdnsmanager.data.ProfileCatalog.visible(
             DnsProtocolVisibility.filter(candidates, prefs),
             prefs.getBoolean("allow_adblock_profiles", false), prefs.getBoolean("show_profile_variants", false))
@@ -73,9 +71,6 @@ class DnsProviderDetailActivity : AppCompatActivity() {
         val actualName = providerName.removeSuffix(" ★")
         tvProviderName.text = actualName
         ivProviderIcon.setImageResource(DnsProfile.getProviderIcon(actualName))
-
-        // Static stars are not measured speed or an independent privacy assessment.
-        findViewById<LinearLayout>(R.id.layoutRatings).visibility = View.GONE
 
         // NextDNS: add profile button
         val btnAddProfile: Button = findViewById(R.id.btnAddProfile)
@@ -116,21 +111,24 @@ class DnsProviderDetailActivity : AppCompatActivity() {
 
     private fun showProfileActions(profile: DnsProfile) {
         val profileManager = app.perfectdnsmanager.data.ProfileManager(this)
-        val actions = arrayOf(getString(R.string.edit_button), getString(R.string.delete_button))
+        val actions = buildList {
+            if (!profileManager.isGenerated(profile)) add(R.string.edit_button)
+            if (profile.isCustom) add(R.string.delete_button)
+        }
 
         app.perfectdnsmanager.util.TvDialog.showMenuPicker(
             this,
             "${profile.providerName} \u2014 ${profile.name}",
-            actions
+            actions.map { getString(it) }.toTypedArray()
         ) { which ->
-            when (which) {
-                0 -> showEditProfileDialog(profile, profileManager)
-                1 -> confirmDeleteProfile(profile, profileManager)
+            when (actions[which]) {
+                R.string.edit_button -> showEditProfileDialog(profile, profileManager)
+                R.string.delete_button -> confirmDeleteProfile(profile, profileManager)
             }
         }
     }
 
-    private fun showEditProfileDialog(profile: DnsProfile, profileManager: app.perfectdnsmanager.data.ProfileManager) {
+    internal fun showEditProfileDialog(profile: DnsProfile, profileManager: app.perfectdnsmanager.data.ProfileManager) {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(60, 40, 60, 20)
@@ -156,9 +154,37 @@ class DnsProviderDetailActivity : AppCompatActivity() {
 
         layout.addView(lbl(getString(R.string.name_label))); layout.addView(etName)
         layout.addView(lbl(getString(R.string.primary_dns_label))); layout.addView(etPrimary)
-        if (profile.type == DnsType.DEFAULT) {
-            layout.addView(lbl(getString(R.string.secondary_dns_label))); layout.addView(etSecondary)
+        // An inherited IPv6 endpoint belongs to the old resolver. A deliberately
+        // edited IPv6 address is independent of later changes to the IPv4 field.
+        fun ipv6Field(label: Int, address: String?, ipv4: EditText, original: String?): EditText {
+            val field = EditText(this).apply {
+                setText(address.orEmpty())
+                setTextColor(pdmTextPrimary())
+                setBackgroundColor(pdmSurfaceInput())
+                setPadding(20, 15, 20, 15)
+                isSingleLine = true
+            }
+            layout.addView(lbl(getString(label)))
+            layout.addView(field)
+            var manual = false
+            var syncing = false
+            field.doAfterTextChanged { if (!syncing) manual = true }
+            ipv4.doAfterTextChanged {
+                if (!manual && !address.isNullOrEmpty()) {
+                    syncing = true
+                    field.setText(if (it.toString().trim() == original.orEmpty()) address else "")
+                    syncing = false
+                }
+            }
+            return field
         }
+        val classic = profile.type == DnsType.DEFAULT
+        if (classic) {
+            layout.addView(lbl(getString(R.string.secondary_dns_label)))
+            layout.addView(etSecondary)
+        }
+        val v6 = if (classic) ipv6Field(R.string.primary_dns_v6_optional, profile.primaryV6, etPrimary, profile.primary) else null
+        val v6Backup = if (classic) ipv6Field(R.string.secondary_dns_v6_hint, profile.secondaryV6, etSecondary, profile.secondary) else null
 
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.edit_profile_title))
@@ -166,8 +192,10 @@ class DnsProviderDetailActivity : AppCompatActivity() {
             .setPositiveButton(getString(R.string.save_button)) { _, _ ->
                 val updated = profile.copy(
                     name = etName.text.toString().trim().ifEmpty { profile.name },
-                    primary = etPrimary.text.toString().trim().ifEmpty { profile.primary },
-                    secondary = etSecondary.text.toString().trim().takeIf { it.isNotEmpty() }
+                    primary = etPrimary.text.toString().trim(),
+                    secondary = etSecondary.text.toString().trim().ifEmpty { null },
+                    primaryV6 = if (classic) v6?.text?.toString()?.trim()?.ifEmpty { null } else profile.primaryV6,
+                    secondaryV6 = if (classic) v6Backup?.text?.toString()?.trim()?.ifEmpty { null } else profile.secondaryV6
                 )
                 if (!app.perfectdnsmanager.util.ProfileValidation.isUsable(updated)) {
                     Toast.makeText(this, getString(R.string.primary_dns_invalid), Toast.LENGTH_LONG).show()
@@ -198,30 +226,14 @@ class DnsProviderDetailActivity : AppCompatActivity() {
             .setTitle(getString(R.string.delete_profile_title))
             .setMessage("${profile.providerName} \u2014 ${profile.name}\n${profile.primary}")
             .setPositiveButton(getString(R.string.delete)) { _, _ ->
-                profileManager.deleteProfile(profile.id)
-                if (profile.isCustom && profile.providerName == "NextDNS") {
-                    val nextDnsId = extractNextDnsId(profile.primary)
-                    if (nextDnsId != null) {
-                        val customPrefs = getSharedPreferences("nextdns_profiles", MODE_PRIVATE)
-                        val savedIds = (customPrefs.getStringSet("profile_ids", emptySet()) ?: emptySet()).toMutableSet()
-                        if (savedIds.remove(nextDnsId)) {
-                            customPrefs.edit { putStringSet("profile_ids", savedIds) }
-                        }
-                    }
-                }
+                if (profileManager.isGenerated(profile)) profileManager.deleteGenerated(profile)
+                else profileManager.deleteProfile(profile.id)
                 Toast.makeText(this, getString(R.string.profile_deleted), Toast.LENGTH_SHORT).show()
                 recreate()
             }
             .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
-
-    /**
-     * Extrait l'ID NextDNS depuis l'URL primaire d'un profil.
-     * Formats : quic://dns.nextdns.io/ID, https://dns.nextdns.io/ID, ID.dns.nextdns.io.
-     * Renvoie null pour le mode Standard (IP sans ID).
-     */
-    private fun extractNextDnsId(primary: String): String? = app.perfectdnsmanager.data.NextDnsProfiles.resolverId(primary)
 
     private fun showAddNextDnsProfileDialog() {
         val layout = LinearLayout(this).apply {
@@ -329,39 +341,17 @@ class DnsProviderDetailActivity : AppCompatActivity() {
             .setView(android.widget.ScrollView(this).apply { addView(layout) })
             .setPositiveButton("OK") { _, _ ->
                 val profileId = etProfileId.text.toString().trim()
-                if (!Regex("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$").matches(profileId)) {
+                if (!NextDnsProfiles.validId(profileId)) {
                     Toast.makeText(this, getString(R.string.nextdns_id_required), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 val type = protoCodes[selectedProto]
-                val typeLabel = when (type) {
-                    DnsType.DOQ -> "DoQ"
-                    DnsType.DOH3 -> "DoH3"
-        DnsType.DOH -> "DoH"
-                    DnsType.UNBOUND -> "Unbound · DoT"
-                    DnsType.DOT -> "DoT"
-                    DnsType.DEFAULT -> "Standard"
-                }
-                val primary = when (type) {
-                    DnsType.DOQ -> "quic://$profileId.dns.nextdns.io"
-                    DnsType.DOH3 -> "h3://dns.nextdns.io/$profileId"
-                    DnsType.DOH -> "https://dns.nextdns.io/$profileId"
-                    DnsType.UNBOUND -> "unbound://$profileId.dns.nextdns.io"
-                    DnsType.DOT -> "$profileId.dns.nextdns.io"
-                    DnsType.DEFAULT -> "45.90.28.0"
-                }
-                val secondary = if (type == DnsType.DEFAULT) "45.90.30.0" else null
                 val customPrefs = getSharedPreferences("nextdns_profiles", MODE_PRIVATE)
                 val savedIds = (customPrefs.getStringSet("profile_ids", emptySet()) ?: emptySet()).toMutableSet()
                 savedIds.add(profileId)
                 customPrefs.edit { putStringSet("profile_ids", savedIds) }
 
-                val newProfile = DnsProfile(
-                    providerName = "NextDNS", name = "Profil $profileId ($typeLabel)", type = type,
-                    primary = primary, secondary = secondary,
-                    description = "Profil personnalis\u00e9 NextDNS ($typeLabel)",
-                    isCustom = true, testUrl = "https://test.nextdns.io/"
-                )
+                val newProfile = NextDnsProfiles.profile(profileId, type, getString(R.string.nextdns_profile_name_fmt, profileId))
                 setResult(Activity.RESULT_OK, Intent().apply {
                     putExtra("SELECTED_PROFILE_JSON", Gson().toJson(newProfile))
                 })

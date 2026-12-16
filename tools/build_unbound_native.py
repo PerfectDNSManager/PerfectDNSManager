@@ -47,7 +47,7 @@ for abi in os.environ.get('PDM_UNBOUND_ABIS', ','.join(ABIS)).split(','):
  def run(args, cwd, env):
   subprocess.run([str(a) for a in args], cwd=cwd, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
  env=dict(os.environ, PATH=str(TOOL)+os.pathsep+os.environ['PATH'], ANDROID_NDK_ROOT=str(NDK),
-          CFLAGS='-O2 -fPIC -fvisibility=hidden', LDFLAGS='-Wl,-z,max-page-size=16384', AR=str(TOOL/'llvm-ar'), RANLIB=str(TOOL/'llvm-ranlib'))
+          CFLAGS='-Os -ffunction-sections -fdata-sections -fPIC -fvisibility=hidden', LDFLAGS='-Wl,-z,max-page-size=16384', AR=str(TOOL/'llvm-ar'), RANLIB=str(TOOL/'llvm-ranlib'))
  ssl = base / 'openssl'; prefix = base / 'prefix'
  ssl.mkdir(exist_ok=True)
  if not (prefix/'lib/libssl.a').exists():
@@ -71,10 +71,10 @@ for abi in os.environ.get('PDM_UNBOUND_ABIS', ','.join(ABIS)).split(','):
  if jni.exists():
   output=ROOT/'app/src/main/jniLibs'/abi/'libpdm_unbound.so'
   print('Linking JNI for', abi, flush=True)
-  run([env['CXX'],'-std=c++17','-O2','-fPIC','-shared','-static-libstdc++',
+  run([env['CXX'],'-std=c++17','-Os','-ffunction-sections','-fdata-sections','-fPIC','-shared','-static-libstdc++',
        '-I'+str(SOURCES/'unbound-1.26.3/libunbound'), jni,
        ub/'.libs/libunbound.a', prefix/'lib/libssl.a', prefix/'lib/libcrypto.a',
-       '-Wl,--exclude-libs,ALL','-Wl,-z,max-page-size=16384','-Wl,-z,relro,-z,now',
+       '-Wl,--gc-sections','-Wl,--exclude-libs,ALL','-Wl,-z,max-page-size=16384','-Wl,-z,relro,-z,now',
        '-Wl,--no-undefined','-ldl','-o',output], base, env)
   run([TOOL/'llvm-strip','--strip-unneeded',output], base, env)
  log.close()
