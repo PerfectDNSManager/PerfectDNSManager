@@ -4,6 +4,7 @@ import android.net.VpnService
 import android.util.Log
 import app.perfectdnsmanager.util.DnsMessages
 import app.perfectdnsmanager.util.DnsWire
+import app.perfectdnsmanager.util.DoqRequest
 import app.perfectdnsmanager.util.TlsTrust
 import tech.kwik.core.QuicClientConnection
 import tech.kwik.core.QuicStream
@@ -11,7 +12,6 @@ import tech.kwik.core.StreamClosedException
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.URI
-import java.nio.ByteBuffer
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 
@@ -66,17 +66,14 @@ class DoQClient(private val vpnService: VpnService) {
 
         val originalId = ((dnsPayload[0].toInt() and 0xFF) shl 8) or (dnsPayload[1].toInt() and 0xFF)
         val doqPayload = dnsPayload.copyOf().also { it[0] = 0; it[1] = 0 } // ID=0 (RFC 9250)
-        val wireMsgBytes = ByteBuffer.allocate(2 + doqPayload.size)
-            .putShort(doqPayload.size.toShort()).put(doqPayload).array()
-
         return retryClosedDoqStream(doqPayload) {
             val conn = getOrCreateConnection(key, host, port) ?: return null
-            exchange(key, conn, wireMsgBytes, doqPayload, originalId)
+            exchange(key, conn, doqPayload, originalId)
         }
     }
 
     private fun exchange(
-        key: String, conn: QuicClientConnection, wireMsgBytes: ByteArray, doqPayload: ByteArray, originalId: Int
+        key: String, conn: QuicClientConnection, doqPayload: ByteArray, originalId: Int
     ): ByteArray? {
 
         // Watchdog ARMÉ AVANT createStream : createStream(true) de kwik attend jusqu'à
@@ -95,14 +92,14 @@ class DoQClient(private val vpnService: VpnService) {
 
         return try {
             val s = conn.createStream(true); stream.set(s)
-            s.outputStream.write(wireMsgBytes)
-            s.outputStream.close()
+            DoqRequest.send(conn, s, doqPayload)
             val dnsResp = DnsMessages.readFrame(s.inputStream)
             done.set(true)
             require(DnsMessages.matches(doqPayload, dnsResp)) { "Invalid DNS response" }
             dnsResp[0] = (originalId shr 8).toByte(); dnsResp[1] = originalId.toByte()
             dnsResp
         } catch (e: Exception) {
+            if (closed) return null
             Log.w(T, "DoQ query err: ${e.javaClass.simpleName}") // pas de $message (peut contenir l'URL/ID compte)
             try { if (connections.remove(key, conn)) conn.close() } catch (_: Exception) {} // par identité
             if (e is StreamClosedException) throw e

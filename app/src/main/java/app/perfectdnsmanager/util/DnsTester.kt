@@ -94,12 +94,6 @@ object DnsTester {
             // Mettre l'ID à 0 (RFC 9250)
             queryBytes[0] = 0; queryBytes[1] = 0
 
-            // Préparer le message DoQ : 2 octets longueur + payload
-            val wireMsg = java.nio.ByteBuffer.allocate(2 + queryBytes.size)
-            wireMsg.putShort(queryBytes.size.toShort())
-            wireMsg.put(queryBytes)
-            val wireMsgBytes = wireMsg.array()
-
             val conn = tech.kwik.core.QuicClientConnection.newBuilder()
                     // P-256 is available on API 21; advertising X25519 can crash agent15 on a TLS retry.
                     .supportedGroups(listOf(tech.kwik.agent15.TlsConstants.NamedGroup.secp256r1))
@@ -120,8 +114,7 @@ object DnsTester {
                 val start = System.nanoTime()
                 conn.connect()
                 val stream = conn.createStream(true)
-                stream.outputStream.write(wireMsgBytes)
-                stream.outputStream.close()
+                DoqRequest.send(conn, stream, queryBytes)
                 val response = DnsMessages.readFrame(stream.inputStream)
                 val elapsed = (System.nanoTime() - start) / 1_000_000
                 if (isSuccessfulProbe(queryBytes, response, domain)) elapsed else null

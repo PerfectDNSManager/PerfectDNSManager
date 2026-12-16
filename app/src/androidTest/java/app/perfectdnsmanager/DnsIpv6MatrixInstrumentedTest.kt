@@ -73,12 +73,10 @@ class DnsIpv6MatrixInstrumentedTest {
                     androidx.core.content.ContextCompat.startForegroundService(ctx, Intent(ctx, DnsVpnService::class.java)
                         .setAction(DnsVpnService.ACTION_START).putExtra(DnsVpnService.EXTRA_DNS_PRIMARY, p.primary))
                     waitVpn(true)
-                    // Wait for UID routes after NetworkAgent publication. In this test
-                    // environment a premature probe could hit intercepted host DNS.
-                    SystemClock.sleep(500)
                     val vpn = cm.allNetworks.first {
                         cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
                     }
+                    vpn.awaitUdpBinding()
                     val works = probe(); row.put("ipv6Socket", works)
                     if (!works) routingFailures.add(p.primary)
                     // DNS over IPv4 must still carry AAAA records. No system cache can answer this explicit query.
