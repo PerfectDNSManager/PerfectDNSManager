@@ -104,7 +104,7 @@ class DnsVpnService : VpnService() {
     }
 
     /** OkHttpClient with protected sockets (bypass VPN) and custom DNS resolver */
-    private val okHttpClient by lazy {
+    private val dohClient = lazy {
         OkHttpClient.Builder()
             .sslSocketFactory(app.perfectdnsmanager.util.DnsTls.socketFactory, app.perfectdnsmanager.util.DnsTls.trustManager)
             .socketFactory(object : SocketFactory() {
@@ -320,9 +320,12 @@ class DnsVpnService : VpnService() {
             rewriteRules = DnsRewriteIndex.from(DnsRewriteRepository(this).getAllRules())
             Log.i(T, "Loaded ${rewriteRules.size} DNS rewrite rules.")
 
-            for (endpoint in listOfNotNull(dnsServer, dnsServerSecondary).distinct()) {
+            val endpoints = listOfNotNull(dnsServer, dnsServerSecondary).distinct()
+            for (endpoint in endpoints) {
                 if (endpoint.startsWith("unbound://")) unboundBackends[endpoint] = UnboundBackend.open(this, endpoint)
             }
+            // Initialise TLS on the control thread only for profiles using HTTPS.
+            if (endpoints.any(::isDoH)) dohClient.value
             if (sessionGeneration != generation.get()) { stopVpn(); return }
             val builder = Builder()
                 .setSession(getString(R.string.app_name))
@@ -416,8 +419,8 @@ class DnsVpnService : VpnService() {
                 stopSelfResult(startId)
                 return
             }
-            doqClient = DoQClient(this)
-            doh3Client = if (dnsServer.startsWith("h3://", true) || dnsServerSecondary?.startsWith("h3://", true) == true) DoH3Client(this) else null
+            doqClient = if (endpoints.any(::isDoQ)) DoQClient(this) else null
+            doh3Client = if (endpoints.any { it.startsWith("h3://", true) }) DoH3Client(this) else null
             tunOut = FileOutputStream(vpnInterface!!.fileDescriptor)
             // Pool borné : 16 requêtes upstream simultanées max, file de 512. Si
             // saturée (flood DNS extrême), DiscardOldestPolicy jette la requête la
@@ -694,7 +697,7 @@ class DnsVpnService : VpnService() {
     // ── DoH via OkHttp (HTTP/2) ─────────────────────────────────────────
 
     private fun doH(q: ByteArray, url: String): ByteArray? = try {
-        DohTransport.exchange(okHttpClient, url, q)
+        DohTransport.exchange(dohClient.value, url, q)
     } catch (e: Exception) { Log.w(T, "DoH err: ${e.javaClass.simpleName}"); null }
 
     /** Resolve only the provider hostname outside the VPN, never application queries.
@@ -786,7 +789,11 @@ class DnsVpnService : VpnService() {
         isRunning = false; isVpnRunning = false
         antiDpiSession?.close(); antiDpiSession = null
         if (instance === this) instance = null
-        try { okHttpClient.dispatcher.cancelAll(); okHttpClient.connectionPool.evictAll() } catch (_: Exception) {}
+        // stopVpn also runs before the first start. Never load OkHttp and the
+        // Android trust store just to cancel a client that has never been used.
+        if (dohClient.isInitialized()) {
+            try { dohClient.value.dispatcher.cancelAll(); dohClient.value.connectionPool.evictAll() } catch (_: Exception) {}
+        }
         try { queryExecutor?.shutdownNow() } catch (_: Exception) {}; queryExecutor = null
         try { doh3Client?.close() } catch (_: Exception) {}; doh3Client = null
         try { doqClient?.closeAll() } catch (_: Exception) {}; doqClient = null

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.28-beta.1 — 16 décembre 2026
+
+- Unbound autonome peut désormais récupérer une première recherche DNS si Android refuse brièvement les envois au démarrage. En cas de réponse SERVFAIL vide reçue en une seconde ou moins, PDM attend 350 ms et réessaie une seule fois avec le même résolveur.
+- Le VPN initialise les clients DoH et DoQ uniquement si le profil sélectionné en a besoin. Les autres profils évitent ce travail au démarrage.
+- La validation DNSSEC, le choix du fournisseur, le réglage IPv6 et la prise en charge d’Android 5 sont conservés.
+
 ## 2.4.27-beta.1 — 16 décembre 2026
 
 - Unbound autonome vérifie au démarrage si les serveurs racine répondent en IPv6. Si la box annonce une connexion IPv6 inutilisable et que le DNS fonctionne en IPv4, Unbound utilise IPv4 pour joindre les serveurs.

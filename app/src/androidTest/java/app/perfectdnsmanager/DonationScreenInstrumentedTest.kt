@@ -41,7 +41,10 @@ class DonationScreenInstrumentedTest {
                 inst.runOnMainSync {
                     web.evaluateJavascript("document.querySelectorAll('#coin option').length") { options=it;latch.countDown() }
                 }
-                assertTrue(latch.await(5,TimeUnit.SECONDS))
+                // Cold WebView startup is part of the existing page-load deadline.
+                val remaining = deadline - android.os.SystemClock.elapsedRealtime()
+                assertTrue("No WebView callback within the page-load deadline",
+                    remaining > 0 && latch.await(remaining, TimeUnit.MILLISECONDS))
                 if((options.toIntOrNull() ?: 0)>0)break
                 android.os.SystemClock.sleep(500)
             }

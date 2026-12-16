@@ -48,13 +48,20 @@ class DohVpnInstrumentedTest {
         try {
             androidx.core.content.ContextCompat.startForegroundService(context, start)
             val deadline = SystemClock.elapsedRealtime() + 10000
-            while (!DnsVpnService.isVpnRunning && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(100)
+            while ((!DnsVpnService.isVpnRunning || context.pdmVpnNetwork() == null) &&
+                SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(100)
             assertTrue("VPN did not start", DnsVpnService.isVpnRunning)
+            val vpn = checkNotNull(context.pdmVpnNetwork()) { "PDM VPN not published by Android" }
+            vpn.awaitUdpBinding()
             // Explicit VPN DNS address: proves the app forwarded DNS, even if the
             // system resolver already has cached answers or shell UID bypasses VPN.
             for (host in listOf("example.com", "www.iana.org")) {
                 val query = DnsWire.buildQuery(host, 0x1234)
-                val response = DnsWire.exchange(InetAddress.getByName("192.0.2.2"), query, 20000)
+                val response = DnsWire.exchange(InetAddress.getByName("192.0.2.2"), query, 20000) { socket ->
+                    if (Build.VERSION.SDK_INT >= 22) try { vpn.bindSocket(socket) }
+                    catch (e: Exception) { throw AssertionError("Cannot bind DNS probe to VPN $vpn", e) }
+                    true
+                }
                 assertNotNull("No DNS answer through $endpoint for $host", response)
                 assertTrue(DnsMessages.matches(query, response!!))
                 assertNotNull(DnsWire.parseAnswerIp(response, response.size, expectedHost = host))

@@ -1,11 +1,13 @@
 package app.perfectdnsmanager.service
 
 import android.content.Context
+import android.os.SystemClock
 import app.perfectdnsmanager.util.DnsMessages
 import app.perfectdnsmanager.util.ProfileValidation
 import java.io.Closeable
 import java.io.File
 import java.net.URI
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import org.xbill.DNS.*
 
@@ -17,8 +19,33 @@ internal object UnboundNative {
     external fun destroy(handle: Long)
 }
 
-class UnboundBackend private constructor(handle: Long) : Closeable {
+/** Android can temporarily reject all root lookups when the process starts.
+ * Unbound then returns a header-only SERVFAIL before it has a delegation.
+ * Give only the first recursive lookup one more chance on that same engine.
+ */
+internal class UnboundStartup(recursive: Boolean) {
+    private val first = AtomicBoolean(recursive)
+
+    internal inline fun resolve(
+        now: () -> Long = { SystemClock.elapsedRealtime() },
+        pause: (Long) -> Unit = { Thread.sleep(it) },
+        lookup: () -> ByteArray?
+    ): ByteArray? {
+        if (!first.get() || !first.compareAndSet(true, false)) return lookup()
+        val start = now()
+        val packet = lookup() ?: return null
+        if (packet.size != 12 || now() - start !in 0L..1000L) return packet
+        val header = Header(packet)
+        if (!header.getFlag(Flags.QR.toInt()) || header.rcode != Rcode.SERVFAIL ||
+            (Section.QUESTION..Section.ADDITIONAL).any { header.getCount(it) != 0 }) return packet
+        pause(350)
+        return lookup()
+    }
+}
+
+class UnboundBackend private constructor(handle: Long, recursive: Boolean) : Closeable {
     private val nativeHandle = AtomicLong(handle)
+    private val startup = UnboundStartup(recursive)
     fun query(query: ByteArray): ByteArray? = try {
         require(query.size in 12..DnsMessages.MAX_BYTES)
         val request = Message(query)
@@ -26,7 +53,10 @@ class UnboundBackend private constructor(handle: Long) : Closeable {
             request.header.getCount(Section.QUESTION) == 1 && request.question.dClass == DClass.IN && request.tsig == null)
         val current = nativeHandle.get()
         if (current == 0L) null else {
-            val result = UnboundNative.resolve(current, request.question.name.toString(), request.question.type)
+            val name = request.question.name.toString()
+            val result = startup.resolve {
+                if (nativeHandle.get() == current) UnboundNative.resolve(current, name, request.question.type) else null
+            }
             result?.let {
                 val response = Message(it)
                 require(response.header.getFlag(Flags.QR.toInt()) && response.question == request.question)
@@ -38,6 +68,9 @@ class UnboundBackend private constructor(handle: Long) : Closeable {
                 response.toWire(DnsMessages.MAX_BYTES)
             }
         }
+    } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+        null
     } catch (_: Exception) { null }
 
     override fun close() { nativeHandle.getAndSet(0L).takeIf { it != 0L }?.let(UnboundNative::destroy) }
@@ -77,7 +110,7 @@ class UnboundBackend private constructor(handle: Long) : Closeable {
                 throw IllegalStateException("Unbound is unavailable on this device", error)
             }
             check(handle != 0L) { "Unbound initialization failed" }
-            return UnboundBackend(handle)
+            return UnboundBackend(handle, recursive)
         }
     }
 }

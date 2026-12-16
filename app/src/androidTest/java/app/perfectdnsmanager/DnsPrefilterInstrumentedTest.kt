@@ -28,13 +28,6 @@ class DnsPrefilterInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val repository = DnsPrefilterRepository(context)
-    private fun vpnNetwork(): android.net.Network? {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-        return cm.allNetworks.firstOrNull { network ->
-            cm.getNetworkCapabilities(network)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true &&
-                cm.getLinkProperties(network)?.dnsServers?.any { it.hostAddress == "192.0.2.2" } == true
-        }
-    }
     private fun shell(command: String) {
         ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
     }
@@ -51,7 +44,7 @@ class DnsPrefilterInstrumentedTest {
     }
     private fun stop() {
         context.startService(Intent(context, DnsVpnService::class.java).setAction(DnsVpnService.ACTION_STOP))
-        waitFor { !DnsVpnService.isVpnRunning && vpnNetwork() == null }
+        waitFor { !DnsVpnService.isVpnRunning && context.pdmVpnNetwork() == null }
     }
     private fun start(endpoint: String) {
         androidx.core.content.ContextCompat.startForegroundService(context,
@@ -60,15 +53,15 @@ class DnsPrefilterInstrumentedTest {
         awaitVpn()
     }
     private fun awaitVpn() {
-        waitFor { DnsVpnService.isVpnRunning && vpnNetwork() != null }
-        checkNotNull(vpnNetwork()).awaitUdpBinding()
+        waitFor { DnsVpnService.isVpnRunning && context.pdmVpnNetwork() != null }
+        checkNotNull(context.pdmVpnNetwork()).awaitUdpBinding()
     }
     private fun request(host: String, type: Int = Type.A, slot: String = "192.0.2.2"): Message {
         val q = Message.newQuery(Record.newRecord(Name.fromString("$host."), type, DClass.IN))
         // Explicitly probe the newly established VPN. During route propagation,
         // the host network can intercept this reserved address and fake answers.
-        val network = vpnNetwork() ?: error("PDM VPN network is absent")
-        val response = DnsWire.exchange(InetAddress.getByName(slot), q.toWire(), 10000) { socket ->
+        val network = context.pdmVpnNetwork() ?: error("PDM VPN network is absent")
+        val response = DnsWire.exchange(InetAddress.getByName(slot), q.toWire(), 14000) { socket ->
             if (Build.VERSION.SDK_INT >= 22) try { network.bindSocket(socket) }
             catch (error: Exception) { throw AssertionError("Cannot bind DNS probe to VPN $network", error) }
             true
@@ -158,7 +151,7 @@ class DnsPrefilterInstrumentedTest {
             launch(true)
             checkBoth("126")
             app.perfectdnsmanager.data.ProfileManager(context).resetAll()
-            waitFor { !DnsVpnService.isVpnRunning && vpnNetwork() == null }
+            waitFor { !DnsVpnService.isVpnRunning && context.pdmVpnNetwork() == null }
             assertFalse(prefs.contains("selected_profile_json"))
             assertFalse(prefs.getBoolean("vpn_active", true))
         } finally {
