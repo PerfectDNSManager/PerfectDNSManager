@@ -219,9 +219,6 @@ public class Http3ClientConnectionImpl extends Http3ConnectionImpl implements Ht
         // "HTTP/3 does not use server-initiated bidirectional streams, though an extension could define a use for
         //  these streams."
         builder.maxOpenPeerInitiatedBidirectionalStreams(0 + connectionSettings.maxAdditionalPeerInitiatedBidirectionalStreams());
-        if (connectionSettings.disableCertificateCheck()) {
-            builder.noServerCertificateCheck();
-        }
         if (connectionSettings.trustManager() != null) {
             builder.customTrustManager(connectionSettings.trustManager());
         }
@@ -589,11 +586,6 @@ public class Http3ClientConnectionImpl extends Http3ConnectionImpl implements Ht
 
     private static Http3ConnectionSettings defaultConnectionSettings() {
         return new Http3ConnectionSettings() {
-            @Override
-            public boolean disableCertificateCheck() {
-                return false;
-            }
-
             @Override
             public X509TrustManager trustManager() {
                 return null;

@@ -24,14 +24,6 @@ import javax.net.ssl.X509TrustManager;
 public interface Http3ConnectionSettings {
 
     /**
-     * Disables validation of the server's certificate on the underlying QUIC connection.
-     * WARNING: using this makes the connection INSECURE and vulnerable to man-in-the-middle attacks. Only use this for
-     * testing purposes.
-     * @return
-     */
-    boolean disableCertificateCheck();
-
-    /**
      * Get the custom trust manager, the source of peer authentication trust decisions.
      * @return   the custom trust manager, or null if the system default is to be used
      */

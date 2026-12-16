@@ -47,6 +47,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // LocaleHelper changes languages offline, including on TV boxes.
+    bundle.language.enableSplit = false
+
     buildFeatures {
         buildConfig = true
         aidl = true

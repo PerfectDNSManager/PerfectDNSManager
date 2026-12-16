@@ -27,10 +27,10 @@
 
     <!-- Settings -->
     <string name="settings_title">الإعدادات</string>
-    <string name="how_to_adb">🛠 كيفية تفعيل ADB</string>
-    <string name="adb_status_active">🟢 تصحيح ADB: نشط</string>
-    <string name="adb_status_inactive">🔴 تصحيح ADB: غير نشط</string>
-    <string name="advanced_features_title">⚙️ إعدادات DNS متقدمة</string>
+    <string name="how_to_adb">كيفية تفعيل ADB</string>
+    <string name="adb_status_active">• تصحيح ADB: نشط</string>
+    <string name="adb_status_inactive">• تصحيح ADB: غير نشط</string>
+    <string name="advanced_features_title">إعدادات DNS متقدمة</string>
     <string name="url_rewrite_warning">تعمل قواعد إعادة كتابة DNS مع DoH وDoQ وDNS التقليدي عبر VPN المحلي، ولا تعمل مع DoT/ADB.</string>
     <string name="url_rewrite_button">🔀 إعادة كتابة DNS</string>
     <string name="restore_dns_button">🔄 استعادة DNS الأولي</string>
@@ -77,7 +77,6 @@
 
     <!-- Restore DNS -->
     <string name="restore_dns_title">استعادة DNS</string>
-    <string name="restore_dns_message">اختر خيارًا:</string>
     <string name="restore_defaults">استعادة الافتراضي\n(الإبقاء على المخصص)</string>
     <string name="reset_all">إعادة تعيين الكل</string>
     <string name="confirm_title">تأكيد</string>
@@ -109,18 +108,18 @@
     <string name="rule_deleted">تم حذف القاعدة</string>
 <!-- Language dialog -->
     <string name="choose_language_title">🌍 اللغة / Language</string>
-    <string name="lang_francais">🇫🇷 Français</string>
-    <string name="lang_english">🇬🇧 English</string>
-    <string name="lang_espanol">🇪🇸 Español</string>
-    <string name="lang_italiano">🇮🇹 Italiano</string>
-    <string name="lang_portugues">🇧🇷 Português (Brasil)</string>
-    <string name="lang_russian">🇷🇺 Русский</string>
-    <string name="lang_chinese">🇨🇳 中文</string>
-    <string name="lang_arabic">🇸🇦 العربية</string>
-    <string name="lang_hindi">🇮🇳 हिन्दी</string>
-    <string name="lang_bengali">🇧🇩 বাংলা</string>
-    <string name="lang_japanese">🇯🇵 日本語</string>
-    <string name="lang_deutsch">🇩🇪 Deutsch</string>
+    <string name="lang_francais">Français</string>
+    <string name="lang_english">English</string>
+    <string name="lang_espanol">Español</string>
+    <string name="lang_italiano">Italiano</string>
+    <string name="lang_portugues">Português (Brasil)</string>
+    <string name="lang_russian">Русский</string>
+    <string name="lang_chinese">中文</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_hindi">हिन्दी</string>
+    <string name="lang_bengali">বাংলা</string>
+    <string name="lang_japanese">日本語</string>
+    <string name="lang_deutsch">Deutsch</string>
 
     <!-- Support -->
     <string name="support_us_title">ادعمني ❤️</string>
@@ -161,7 +160,7 @@
     <!-- DnsSelection -->
     <string name="choose_dns_server">اختر خادم DNS</string>
     <string name="edit_button">✏️ تعديل</string>
-    <string name="delete_button">🗑️ حذف</string>
+    <string name="delete_button">حذف</string>
     <string name="delete_profile_title">حذف هذا الملف؟</string>
     <string name="profile_deleted">تم حذف الملف</string>
     <string name="edit_profile_title">تعديل الملف</string>
@@ -176,7 +175,7 @@
     <string name="nextdns_id_required">المعرّف مطلوب</string>
 
     <!-- HowTo -->
-    <string name="howto_title">🛠 كيفية تفعيل تصحيح ADB</string>
+    <string name="howto_title">كيفية تفعيل تصحيح ADB</string>
     <string name="howto_adb_active">✅ تصحيح ADB: نشط — أنت جاهز!</string>
     <string name="howto_adb_inactive">❌ تصحيح ADB: غير نشط — اتبع الدليل أدناه</string>
     <string name="howto_open_dev_options">فتح خيارات المطور</string>
@@ -437,10 +436,10 @@
     <string name="dns_active_dot_fmt">DNS النشط: DoT (%1$s)</string>
     <string name="dns_active_dot_host_fmt">DNS النشط: DoT (%1$s)</string>
     <string name="dns_active_dot">DNS النشط: DoT</string>
-    <string name="dt_vpn_active_fmt">🟢 VPN نشط (%1$s)</string>
-    <string name="dt_vpn_active">🟢 VPN نشط</string>
-    <string name="dt_dot_active">🟢 DNS الخاص نشط</string>
-    <string name="dt_no_dns">🔴 لا يوجد DNS نشط (تحليل الأسماء لدى مزود الإنترنت)</string>
+    <string name="dt_vpn_active_fmt">• VPN نشط (%1$s)</string>
+    <string name="dt_vpn_active">• VPN نشط</string>
+    <string name="dt_dot_active">• DNS الخاص نشط</string>
+    <string name="dt_no_dns">• لا يوجد DNS نشط (تحليل الأسماء لدى مزود الإنترنت)</string>
     <string name="current_version_fmt">الإصدار الحالي: %1$s</string>
     <string name="cancelling">جارٍ الإلغاء…</string>
     <string name="support_qr_content_description">رمز QR لعنوان التبرع</string>
@@ -489,7 +488,7 @@
     <string name="protocol_label">البروتوكول:</string>
     <string name="split_tunnel_search_hint_fmt">اكتب للبحث بين %1$d تطبيق…</string>
     <string name="split_tunnel_search_min_chars">اكتب حرفين على الأقل…</string>
-    <string name="split_tunnel_all_apps_label">كل التطبيقات</string>    <string name="primary_dns_invalid">DNS الأساسي غير صالح. تحقق من التنسيق وفقاً للبروتوكول المختار.</string>    <string name="update_signature_mismatch">خطأ : توقيع APK غير متطابق. تم إلغاء التحديث.</string>    <string name="btn_stop">⏹ إيقاف</string>
+    <string name="split_tunnel_all_apps_label">كل التطبيقات</string>    <string name="primary_dns_invalid">DNS الأساسي غير صالح. تحقق من التنسيق وفقاً للبروتوكول المختار.</string>    <string name="update_signature_mismatch">خطأ : توقيع APK غير متطابق. تم إلغاء التحديث.</string>    <string name="btn_stop">إيقاف</string>
     <string name="speedtest_stop">إيقاف</string>
     <string name="speedtest_fast_urls_loaded_fmt">روابط الاختبار المحمّلة (%1$d)</string>
     <string name="speedtest_providers_count_fmt">مزوّدو الخدمة (%1$d)</string>

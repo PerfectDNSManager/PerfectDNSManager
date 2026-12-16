@@ -57,9 +57,11 @@ class DnsPrefilterInstrumentedTest {
         androidx.core.content.ContextCompat.startForegroundService(context,
             Intent(context, DnsVpnService::class.java).setAction(DnsVpnService.ACTION_START)
                 .putExtra(DnsVpnService.EXTRA_DNS_PRIMARY, endpoint))
+        awaitVpn()
+    }
+    private fun awaitVpn() {
         waitFor { DnsVpnService.isVpnRunning && vpnNetwork() != null }
-        // NetworkAgent publication precedes per-UID route/socket setup.
-        SystemClock.sleep(500)
+        checkNotNull(vpnNetwork()).awaitUdpBinding()
     }
     private fun request(host: String, type: Int = Type.A, slot: String = "192.0.2.2"): Message {
         val q = Message.newQuery(Record.newRecord(Name.fromString("$host."), type, DClass.IN))
@@ -123,8 +125,7 @@ class DnsPrefilterInstrumentedTest {
                 DnsVpnService.putEndpoints(intent, profile)
             }
             androidx.core.content.ContextCompat.startForegroundService(context, intent)
-            waitFor { DnsVpnService.isVpnRunning && vpnNetwork() != null }
-            SystemClock.sleep(600)
+            awaitVpn()
         }
         fun checkBoth(last: String) {
             for (slot in listOf("192.0.2.2", "192.0.2.3")) {

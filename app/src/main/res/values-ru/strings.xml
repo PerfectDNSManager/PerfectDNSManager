@@ -27,10 +27,10 @@
 
     <!-- Settings -->
     <string name="settings_title">Настройки</string>
-    <string name="how_to_adb">🛠 Как включить ADB</string>
-    <string name="adb_status_active">🟢 Отладка ADB: Активна</string>
-    <string name="adb_status_inactive">🔴 Отладка ADB: Неактивна</string>
-    <string name="advanced_features_title">⚙️ Расширенные настройки DNS</string>
+    <string name="how_to_adb">Как включить ADB</string>
+    <string name="adb_status_active">• Отладка ADB: Активна</string>
+    <string name="adb_status_inactive">• Отладка ADB: Неактивна</string>
+    <string name="advanced_features_title">Расширенные настройки DNS</string>
     <string name="url_rewrite_warning">Правила подмены DNS работают с DoH, DoQ и обычным DNS через локальный VPN, но не с DoT/ADB.</string>
     <string name="url_rewrite_button">🔀 Подмена DNS</string>
     <string name="restore_dns_button">🔄 Восстановить исходные DNS</string>
@@ -77,7 +77,6 @@
 
     <!-- Restore DNS -->
     <string name="restore_dns_title">Восстановить DNS</string>
-    <string name="restore_dns_message">Выберите вариант:</string>
     <string name="restore_defaults">Восстановить по умолчанию\n(сохранить пользовательские)</string>
     <string name="reset_all">Сбросить всё</string>
     <string name="confirm_title">Подтверждение</string>
@@ -109,18 +108,18 @@
     <string name="rule_deleted">Правило удалено</string>
 <!-- Language dialog -->
     <string name="choose_language_title">🌍 Язык / Language</string>
-    <string name="lang_francais">🇫🇷 Français</string>
-    <string name="lang_english">🇬🇧 English</string>
-    <string name="lang_espanol">🇪🇸 Español</string>
-    <string name="lang_italiano">🇮🇹 Italiano</string>
-    <string name="lang_portugues">🇧🇷 Português (Brasil)</string>
-    <string name="lang_russian">🇷🇺 Русский</string>
-    <string name="lang_chinese">🇨🇳 中文</string>
-    <string name="lang_arabic">🇸🇦 العربية</string>
-    <string name="lang_hindi">🇮🇳 हिन्दी</string>
-    <string name="lang_bengali">🇧🇩 বাংলা</string>
-    <string name="lang_japanese">🇯🇵 日本語</string>
-    <string name="lang_deutsch">🇩🇪 Deutsch</string>
+    <string name="lang_francais">Français</string>
+    <string name="lang_english">English</string>
+    <string name="lang_espanol">Español</string>
+    <string name="lang_italiano">Italiano</string>
+    <string name="lang_portugues">Português (Brasil)</string>
+    <string name="lang_russian">Русский</string>
+    <string name="lang_chinese">中文</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_hindi">हिन्दी</string>
+    <string name="lang_bengali">বাংলা</string>
+    <string name="lang_japanese">日本語</string>
+    <string name="lang_deutsch">Deutsch</string>
 
     <!-- Support -->
     <string name="support_us_title">Поддержать меня ❤️</string>
@@ -161,7 +160,7 @@
     <!-- DnsSelection -->
     <string name="choose_dns_server">Выбор DNS-сервера</string>
     <string name="edit_button">✏️ Редактировать</string>
-    <string name="delete_button">🗑️ Удалить</string>
+    <string name="delete_button">Удалить</string>
     <string name="delete_profile_title">Удалить этот профиль?</string>
     <string name="profile_deleted">Профиль удалён</string>
     <string name="edit_profile_title">Редактировать профиль</string>
@@ -176,7 +175,7 @@
     <string name="nextdns_id_required">Требуется идентификатор</string>
 
     <!-- HowTo -->
-    <string name="howto_title">🛠 Как включить отладку ADB</string>
+    <string name="howto_title">Как включить отладку ADB</string>
     <string name="howto_adb_active">✅ Отладка ADB: АКТИВНА — Вы готовы!</string>
     <string name="howto_adb_inactive">❌ Отладка ADB: НЕАКТИВНА — Следуйте инструкции ниже</string>
     <string name="howto_open_dev_options">Открыть параметры разработчика</string>
@@ -437,10 +436,10 @@
     <string name="dns_active_dot_fmt">Активный DNS: DoT (%1$s)</string>
     <string name="dns_active_dot_host_fmt">Активный DNS: DoT (%1$s)</string>
     <string name="dns_active_dot">Активный DNS: DoT</string>
-    <string name="dt_vpn_active_fmt">🟢 VPN активен (%1$s)</string>
-    <string name="dt_vpn_active">🟢 VPN активен</string>
-    <string name="dt_dot_active">🟢 Частный DNS активен</string>
-    <string name="dt_no_dns">🔴 Нет активного DNS (резолвер провайдера)</string>
+    <string name="dt_vpn_active_fmt">• VPN активен (%1$s)</string>
+    <string name="dt_vpn_active">• VPN активен</string>
+    <string name="dt_dot_active">• Частный DNS активен</string>
+    <string name="dt_no_dns">• Нет активного DNS (резолвер провайдера)</string>
     <string name="current_version_fmt">Текущая версия: %1$s</string>
     <string name="cancelling">Отмена…</string>
     <string name="support_qr_content_description">QR-код адреса для пожертвования</string>
@@ -489,7 +488,7 @@
     <string name="protocol_label">Протокол:</string>
     <string name="split_tunnel_search_hint_fmt">Введите для поиска среди %1$d приложений…</string>
     <string name="split_tunnel_search_min_chars">Введите минимум 2 символа…</string>
-    <string name="split_tunnel_all_apps_label">Все приложения</string>    <string name="primary_dns_invalid">Неверный основной DNS. Проверьте формат для выбранного протокола.</string>    <string name="update_signature_mismatch">Ошибка: подпись APK не совпадает. Обновление отменено.</string>    <string name="btn_stop">⏹ Стоп</string>
+    <string name="split_tunnel_all_apps_label">Все приложения</string>    <string name="primary_dns_invalid">Неверный основной DNS. Проверьте формат для выбранного протокола.</string>    <string name="update_signature_mismatch">Ошибка: подпись APK не совпадает. Обновление отменено.</string>    <string name="btn_stop">Стоп</string>
     <string name="speedtest_stop">Стоп</string>
     <string name="speedtest_fast_urls_loaded_fmt">Загружено тестовых URL (%1$d)</string>
     <string name="speedtest_providers_count_fmt">Провайдеры (%1$d)</string>

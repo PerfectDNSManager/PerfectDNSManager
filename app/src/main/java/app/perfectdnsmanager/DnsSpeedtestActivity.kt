@@ -289,8 +289,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
             val topBuf = SpannableStringBuilder()
             val fullBuf = SpannableStringBuilder()
 
-            // \u2500\u2500 Top 5 with medals + Recommand\u00E9 \u2500\u2500
-            val podiumEmojis = listOf("\uD83E\uDD47", "\uD83E\uDD48", "\uD83E\uDD49", "4.", "5.")
+            // Numeric positions work even on boxes without emoji fonts.
             val top5 = sorted.take(5).filter { it.latency != null }
 
             if (top5.isNotEmpty()) {
@@ -299,7 +298,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                 appendToBuf(topBuf, "", COLOR_WHITE)
 
                 for ((i, r) in top5.withIndex()) {
-                    val medal = podiumEmojis.getOrElse(i) { "${i + 1}." }
+                    val rank = "${i + 1}."
                     val color = when (i) {
                         0 -> COLOR_GOLD
                         1 -> 0xFFC0C0C0.toInt() // silver
@@ -307,7 +306,7 @@ class DnsSpeedtestActivity : AppCompatActivity() {
                         else -> COLOR_WHITE
                     }
                     val protoColor = protocolColorForLabel(r.type)
-                    appendToBuf(topBuf, "$medal ${r.label}", color)
+                    appendToBuf(topBuf, "$rank ${r.label}", color)
                     appendTwoPart(topBuf, "   (", r.type, protoColor, ") ${r.latency} ms", color)
                     appendToBuf(topBuf, "", COLOR_WHITE)
                 }

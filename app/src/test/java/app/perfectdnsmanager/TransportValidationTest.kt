@@ -32,11 +32,18 @@ class TransportValidationTest {
         val name = X500Name("CN=ignored.example")
         val builder = JcaX509v3CertificateBuilder(name, BigInteger.ONE, Date(0), Date(4102444800000L), name, keys.public)
         builder.addExtension(Extension.subjectAlternativeName, false,
-            GeneralNames(GeneralName(GeneralName.dNSName, "*.example.test")))
+            GeneralNames(arrayOf(GeneralName(GeneralName.dNSName, "*.example.test"),
+                GeneralName(GeneralName.iPAddress, "192.0.2.1"),
+                GeneralName(GeneralName.iPAddress, "2001:db8::1"))))
         val provider = BouncyCastleProvider()
         val certificate = JcaX509CertificateConverter().setProvider(provider).getCertificate(
             builder.build(JcaContentSignerBuilder("SHA256withRSA").setProvider(provider).build(keys.private)))
         certificate.verify(keys.public)
+        assertTrue(TlsTrust.hostnameMatches(certificate, "192.0.2.1"))
+        assertTrue(TlsTrust.hostnameMatches(certificate, "2001:db8:0:0:0:0:0:1"))
+        assertFalse(TlsTrust.hostnameMatches(certificate, "192.0.2.2"))
+        assertFalse(TlsTrust.hostnameMatches(certificate, "2001:db8::2"))
+        assertFalse(TlsTrust.hostnameMatches(certificate, "*.example.test"))
         assertTrue(TlsTrust.hostnameMatches(certificate, "dns.example.test"))
         assertFalse(TlsTrust.hostnameMatches(certificate, "nested.dns.example.test"))
         assertFalse(TlsTrust.hostnameMatches(certificate, "example.test"))

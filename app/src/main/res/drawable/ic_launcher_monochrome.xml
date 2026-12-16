@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PDM lettering and switch, inside the adaptive icon safe area. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="4"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M30,54V37H37C45,37 45,47 37,47H30
+                          M48,54V37H53C64,37 64,54 53,54Z
+                          M66,54V37L72,46L78,37V54" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3"
+        android:pathData="M44,61H64A7,7 0,0 1,64 75H44A7,7 0,0 1,44 61Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M60,68A4,4 0,1 0,68 68A4,4 0,1 0,60 68Z" />
+</vector>

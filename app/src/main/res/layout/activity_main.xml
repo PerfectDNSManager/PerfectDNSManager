@@ -173,8 +173,7 @@
     <LinearLayout
         android:id="@+id/layoutToolsPanel"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="match_parent"
         android:orientation="vertical"
         android:background="@drawable/pdm_card_bg"
         android:padding="10dp">
@@ -265,8 +264,7 @@
              Le contenu peut dépasser sur petit écran ; user scrolle pour voir le rapport. -->
         <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="match_parent"
             android:layout_marginTop="8dp"
             android:fillViewport="true"
             android:focusable="false">

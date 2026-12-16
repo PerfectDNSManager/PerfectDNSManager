@@ -61,9 +61,13 @@ class NativeCompatibilityInstrumentedTest {
         val km = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(store,"test".toCharArray()) }
         val tm = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(store) }
         val context = SSLContext.getInstance("TLSv1.3",provider).apply { init(km.keyManagers,tm.trustManagers,null) }
+        val loopback = java.net.InetAddress.getByName("127.0.0.1")
+        val client = if (Build.VERSION.SDK_INT >= 30) {
+            LocalTlsCheck.client(provider, cert as java.security.cert.X509Certificate)
+        } else context
         val executor = Executors.newSingleThreadExecutor()
         try {
-            (context.serverSocketFactory.createServerSocket(0,1,java.net.InetAddress.getLoopbackAddress()) as SSLServerSocket).use { server ->
+            (context.serverSocketFactory.createServerSocket(0,1,loopback) as SSLServerSocket).use { server ->
                 server.soTimeout=15000
                 val peer = executor.submit<ByteArray> {
                     (server.accept() as SSLSocket).use { socket ->
@@ -72,7 +76,8 @@ class NativeCompatibilityInstrumentedTest {
                         socket.outputStream.write(7);socket.inputStream.read();material
                     }
                 }
-                (context.socketFactory.createSocket(java.net.InetAddress.getLoopbackAddress(),server.localPort) as SSLSocket).use { socket ->
+                val raw = java.net.Socket(loopback, server.localPort)
+                (client.socketFactory.createSocket(raw, "127.0.0.1", server.localPort, true) as SSLSocket).use { socket ->
                     socket.soTimeout=15000;socket.enabledProtocols=arrayOf("TLSv1.3");socket.startHandshake()
                     assertEquals("TLSv1.3",socket.session.protocol)
                     val material=if(Build.VERSION.SDK_INT>=30) Conscrypt.exportKeyingMaterial(socket,"adb-label-test",null,32)!! else byteArrayOf()
@@ -81,6 +86,24 @@ class NativeCompatibilityInstrumentedTest {
                 }
             }
         } finally { executor.shutdownNow() }
+    }
+
+    // JUnit reflects all test methods, including synthetic lambda signatures.
+    // Keep API 30-only classes out of those signatures on the API 21 runtime.
+    @androidx.annotation.RequiresApi(30)
+    private object LocalTlsCheck {
+        fun client(provider: java.security.Provider, cert: java.security.cert.X509Certificate): SSLContext {
+            val trust = moe.shizuku.manager.adb.LocalAdbTrust
+            val chain = arrayOf(cert)
+            assertThrows(java.security.cert.CertificateException::class.java) { trust.checkClientTrusted(chain, "RSA") }
+            assertThrows(java.security.cert.CertificateException::class.java) { trust.checkServerTrusted(chain, "RSA") }
+            java.net.Socket().use { unconnected ->
+                assertThrows(java.security.cert.CertificateException::class.java) {
+                    trust.checkServerTrusted(chain, "RSA", unconnected)
+                }
+            }
+            return SSLContext.getInstance("TLSv1.3", provider).apply { init(null, arrayOf(trust), null) }
+        }
     }
 
     @Test fun adbSpakeNativeContextLoadsAndReleasesOnSupportedAndroid() {

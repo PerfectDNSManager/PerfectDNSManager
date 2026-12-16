@@ -171,7 +171,7 @@ private class PairingContext private constructor(private var nativePtr: Long) {
 }
 
 @RequiresApi(Build.VERSION_CODES.R)
-class AdbPairingClient(private val host: String, private val port: Int, private val pairCode: String, private val key: AdbKey) : Closeable {
+class AdbPairingClient(private val port: Int, private val pairCode: String, private val key: AdbKey) : Closeable {
 
     private enum class State {
         Ready,
@@ -211,12 +211,12 @@ class AdbPairingClient(private val host: String, private val port: Int, private 
 
     private fun setupTlsConnection() {
         socket = Socket()
-        socket.connect(java.net.InetSocketAddress(host, port), 10_000)
+        socket.connect(java.net.InetSocketAddress(LocalAdbTrust.HOST, port), 10_000)
         socket.soTimeout = 10_000
         socket.tcpNoDelay = true
 
         val sslContext = key.sslContext
-        val sslSocket = sslContext.socketFactory.createSocket(socket, host, port, true) as SSLSocket
+        val sslSocket = sslContext.socketFactory.createSocket(socket, LocalAdbTrust.HOST, port, true) as SSLSocket
         sslSocket.startHandshake()
         Log.d(TAG, "Handshake succeeded.")
 

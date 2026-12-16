@@ -28,8 +28,10 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.view.ViewStub
 import androidx.core.view.isVisible
 import androidx.core.view.isGone
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -69,16 +71,9 @@ class SettingsActivity : AppCompatActivity() {
         rowAutoReconnect.setOnClickListener { switchAutoReconnect.toggle() }
         rowDisableIpv6.setOnClickListener { switchDisableIpv6.toggle() }
 
-        val switchBetaUpdates = findViewById<SwitchCompat>(R.id.switchBetaUpdates)
-        switchBetaUpdates.isChecked = UpdateChannel.betaEnabled(prefs)
-        switchBetaUpdates.setOnCheckedChangeListener { _, checked ->
-            prefs.edit { putBoolean(UpdateChannel.BETA_PREF, checked) }
-        }
-
         // ── Toggle fonctions avancées ──
         val switchAdvanced: SwitchCompat = findViewById(R.id.switchAdvanced)
         val layoutAdvanced: LinearLayout = findViewById(R.id.layoutAdvancedSection)
-        val btnRestoreDns: Button = findViewById(R.id.btnRestoreDns)
         val btnUrlRewrite: Button = findViewById(R.id.btnUrlRewrite)
         val switchOperatorDns: SwitchCompat = findViewById(R.id.switchOperatorDns)
 
@@ -347,7 +342,9 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnSplitTunnel).setOnClickListener { showSplitTunnelDialog() }
 
         // Import / Export configuration (collapsible)
-        val layoutImportExportContent: LinearLayout = findViewById(R.id.layoutImportExportContent)
+        val layoutImportExportContent by lazy(LazyThreadSafetyMode.NONE) {
+            findViewById<ViewStub>(R.id.stubImportExport).inflate().also { bindImportExport() }
+        }
         val rowImportExport: LinearLayout = findViewById(R.id.rowImportExport)
         val tvArrow: TextView = findViewById(R.id.tvImportExportArrow)
 
@@ -358,6 +355,49 @@ class SettingsActivity : AppCompatActivity() {
             updateFocusChain()
         }
 
+        findViewById<LinearLayout>(R.id.rowAdvanced).requestFocus()
+        btnBack.setOnClickListener { finish() }
+        btnHowTo.setOnClickListener { startActivity(Intent(this, HowToActivity::class.java)) }
+
+        // ── Section À propos (collapsible — contient maj bêta + check + support) ──
+        val rowAbout = findViewById<FrameLayout>(R.id.rowAbout)
+        val layoutAbout by lazy(LazyThreadSafetyMode.NONE) {
+            findViewById<ViewStub>(R.id.stubAbout).inflate().also { bindAbout() }
+        }
+        val tvAboutArrow = findViewById<TextView>(R.id.tvAboutArrow)
+        val settingsScroll = findViewById<android.widget.ScrollView>(R.id.settingsScrollView)
+        var scrollBeforeAboutExpand = 0
+        rowAbout.setOnClickListener {
+            val expanded = layoutAbout.isVisible
+            if (!expanded) {
+                // Expanding : mémoriser la position courante et descendre tout en bas
+                // après le layout pass pour que l'utilisateur voie le contenu déplié.
+                scrollBeforeAboutExpand = settingsScroll.scrollY
+                layoutAbout.visibility = View.VISIBLE
+                tvAboutArrow.text = "▼"
+                updateFocusChain()
+                settingsScroll.post {
+                    if (layoutAbout.isVisible) layoutAbout.findViewById<View>(R.id.switchBetaUpdates).requestFocus()
+                }
+            } else {
+                // Collapsing : remonter là où on était avant le déploiement.
+                layoutAbout.visibility = View.GONE
+                updateFocusChain()
+                tvAboutArrow.text = "▶"
+                settingsScroll.post {
+                    settingsScroll.smoothScrollTo(0, scrollBeforeAboutExpand)
+                }
+            }
+        }
+
+        findViewById<Button>(R.id.btnSupportAbout).setOnClickListener {
+            startActivity(Intent(this, SupportActivity::class.java))
+        }
+        updateFocusChain()
+    }
+
+    private fun bindImportExport() {
+        val btnRestoreDns: Button = findViewById(R.id.btnRestoreDns)
         val btnExportConfig: Button = findViewById(R.id.btnExportConfig)
         val btnImportConfig: Button = findViewById(R.id.btnImportConfig)
 
@@ -366,26 +406,20 @@ class SettingsActivity : AppCompatActivity() {
 
         // Restaurer les DNS par défaut (fonction avancée)
         btnRestoreDns.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle(getString(R.string.restore_dns_title))
-                .setMessage(getString(R.string.restore_dns_message))
-                .setPositiveButton(getString(R.string.restore_defaults)) { _, _ ->
-                    ProfileManager(this).restoreDefaults()
-                    Toast.makeText(this, getString(R.string.defaults_restored), Toast.LENGTH_SHORT).show()
-                }
-                .setNeutralButton(getString(R.string.reset_all)) { _, _ ->
-                    AlertDialog.Builder(this)
-                        .setTitle(getString(R.string.confirm_title))
-                        .setMessage(getString(R.string.reset_all_confirm))
-                        .setPositiveButton(getString(R.string.yes_reset_all)) { _, _ ->
-                            ProfileManager(this).resetAll()
-                            updateAutoReconnectDnsInfo()
-                            Toast.makeText(this, getString(R.string.all_reset), Toast.LENGTH_SHORT).show()
+            // Long translations can clip a three-button dialog on TV. Use wrapping rows.
+            val dialog = AlertDialog.Builder(this)
+            val choices = arrayOf(getString(R.string.restore_defaults), getString(R.string.reset_all))
+            dialog.setTitle(R.string.restore_dns_title)
+                .setAdapter(ArrayAdapter(dialog.context, android.R.layout.simple_list_item_1, choices)) { _, index ->
+                    when (index) {
+                        0 -> {
+                            ProfileManager(this).restoreDefaults()
+                            Toast.makeText(this, R.string.defaults_restored, Toast.LENGTH_SHORT).show()
                         }
-                        .setNegativeButton(getString(R.string.cancel), null)
-                        .show()
+                        1 -> confirmResetDns()
+                    }
                 }
-                .setNegativeButton(getString(R.string.cancel), null)
+                .setNegativeButton(R.string.cancel, null)
                 .show()
         }
 
@@ -405,40 +439,28 @@ class SettingsActivity : AppCompatActivity() {
                 .setNegativeButton(getString(R.string.cancel), null)
                 .show()
         }
+    }
 
-        findViewById<LinearLayout>(R.id.rowAdvanced).requestFocus()
-        btnBack.setOnClickListener { finish() }
-        btnHowTo.setOnClickListener { startActivity(Intent(this, HowToActivity::class.java)) }
-
-        // ── Section À propos (collapsible — contient maj bêta + check + support) ──
-        val rowAbout = findViewById<FrameLayout>(R.id.rowAbout)
-        val layoutAbout = findViewById<LinearLayout>(R.id.layoutAboutContent)
-        val tvAboutArrow = findViewById<TextView>(R.id.tvAboutArrow)
-        val settingsScroll = findViewById<android.widget.ScrollView>(R.id.settingsScrollView)
-        var scrollBeforeAboutExpand = 0
-        rowAbout.setOnClickListener {
-            val expanded = layoutAbout.isVisible
-            if (!expanded) {
-                // Expanding : mémoriser la position courante et descendre tout en bas
-                // après le layout pass pour que l'utilisateur voie le contenu déplié.
-                scrollBeforeAboutExpand = settingsScroll.scrollY
-                layoutAbout.visibility = View.VISIBLE
-                tvAboutArrow.text = "▼"
-                updateFocusChain()
-                settingsScroll.post { switchBetaUpdates.requestFocus() }
-            } else {
-                // Collapsing : remonter là où on était avant le déploiement.
-                layoutAbout.visibility = View.GONE
-                tvAboutArrow.text = "▶"
-                settingsScroll.post {
-                    settingsScroll.smoothScrollTo(0, scrollBeforeAboutExpand)
-                }
+    private fun confirmResetDns() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.confirm_title)
+            .setMessage(R.string.reset_all_confirm)
+            .setPositiveButton(R.string.yes_reset_all) { _, _ ->
+                ProfileManager(this).resetAll()
+                updateAutoReconnectDnsInfo()
+                Toast.makeText(this, R.string.all_reset, Toast.LENGTH_SHORT).show()
             }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun bindAbout() {
+        val switchBetaUpdates = findViewById<SwitchCompat>(R.id.switchBetaUpdates)
+        switchBetaUpdates.isChecked = UpdateChannel.betaEnabled(prefs)
+        switchBetaUpdates.setOnCheckedChangeListener { _, checked ->
+            prefs.edit { putBoolean(UpdateChannel.BETA_PREF, checked) }
         }
 
-        findViewById<Button>(R.id.btnSupportAbout).setOnClickListener {
-            startActivity(Intent(this, SupportActivity::class.java))
-        }
         val updateManager = app.perfectdnsmanager.service.UpdateManager(this)
         val btnCheck = findViewById<Button>(R.id.btnCheckForUpdate)
         // Bouton 2 lignes : action en haut, "Version actuelle : X.Y.Z" en bas.
@@ -450,8 +472,11 @@ class SettingsActivity : AppCompatActivity() {
             Toast.makeText(this, getString(R.string.checking_for_updates), Toast.LENGTH_SHORT).show()
             updateManager.checkForUpdateGitHub("PerfectDNSManager/PerfectDNSManager", BuildConfig.VERSION_NAME)
         }
-
-        updateFocusChain()
+        findViewById<View>(R.id.switchBetaUpdates).apply {
+            nextFocusUpId = R.id.rowAbout
+            nextFocusDownId = R.id.btnCheckForUpdate
+        }
+        btnCheck.nextFocusUpId = R.id.switchBetaUpdates
     }
 
     /**
@@ -467,12 +492,12 @@ class SettingsActivity : AppCompatActivity() {
         val layoutAdvanced = findViewById<LinearLayout>(R.id.layoutAdvancedSection)
         val rowImportExport = findViewById<LinearLayout>(R.id.rowImportExport)
         val btnSplitTunnel = findViewById<Button>(R.id.btnSplitTunnel)
-        val btnResetApp = findViewById<Button>(R.id.btnResetApp)
         val btnSupport = findViewById<Button>(R.id.btnSupportAbout)
         val rowAbout = findViewById<FrameLayout>(R.id.rowAbout)
 
         val advancedOpen = layoutAdvanced.isVisible
-        val importOpen = findViewById<LinearLayout>(R.id.layoutImportExportContent).isVisible
+        val importOpen = findViewById<View>(R.id.layoutImportExportContent)?.isVisible == true
+        val aboutOpen = findViewById<View>(R.id.layoutAboutContent)?.isVisible == true
 
         rowAdvanced.nextFocusDownId =
             if (advancedOpen) rowAdblock.id else rowImportExport.id
@@ -480,19 +505,15 @@ class SettingsActivity : AppCompatActivity() {
         btnSplitTunnel.nextFocusDownId = rowImportExport.id
         rowImportExport.nextFocusUpId =
             if (advancedOpen) btnSplitTunnel.id else rowAdvanced.id
-        // Section import ouverte : dernier bouton (btnResetApp) → btnSupport → rowAbout.
-        // Fermée : rowImportExport → btnSupport → rowAbout.
-        rowImportExport.nextFocusDownId = if (importOpen) btnResetApp.id else btnSupport.id
-        btnResetApp.nextFocusDownId = btnSupport.id
-        btnSupport.nextFocusUpId = if (importOpen) btnResetApp.id else rowImportExport.id
+        rowImportExport.nextFocusDownId = if (importOpen) R.id.btnExportConfig else btnSupport.id
+        if (importOpen) {
+            findViewById<Button>(R.id.btnExportConfig).nextFocusUpId = rowImportExport.id
+            findViewById<Button>(R.id.btnResetApp).nextFocusDownId = btnSupport.id
+        }
+        btnSupport.nextFocusUpId = if (importOpen) R.id.btnResetApp else rowImportExport.id
         btnSupport.nextFocusDownId = rowAbout.id
         rowAbout.nextFocusUpId = btnSupport.id
-        rowAbout.nextFocusDownId = R.id.switchBetaUpdates
-        findViewById<View>(R.id.switchBetaUpdates).apply {
-            nextFocusUpId = rowAbout.id
-            nextFocusDownId = R.id.btnCheckForUpdate
-        }
-        findViewById<View>(R.id.btnCheckForUpdate).nextFocusUpId = R.id.switchBetaUpdates
+        rowAbout.nextFocusDownId = if (aboutOpen) R.id.switchBetaUpdates else View.NO_ID
     }
 
     // ── Split tunneling (bypass VPN per-app) ─────────────────────

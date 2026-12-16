@@ -27,10 +27,10 @@
 
     <!-- Settings -->
     <string name="settings_title">সেটিংস</string>
-    <string name="how_to_adb">🛠 ADB কীভাবে সক্রিয় করবেন</string>
-    <string name="adb_status_active">🟢 ADB ডিবাগিং: সক্রিয়</string>
-    <string name="adb_status_inactive">🔴 ADB ডিবাগিং: নিষ্ক্রিয়</string>
-    <string name="advanced_features_title">⚙️ উন্নত DNS সেটিংস</string>
+    <string name="how_to_adb">ADB কীভাবে সক্রিয় করবেন</string>
+    <string name="adb_status_active">• ADB ডিবাগিং: সক্রিয়</string>
+    <string name="adb_status_inactive">• ADB ডিবাগিং: নিষ্ক্রিয়</string>
+    <string name="advanced_features_title">উন্নত DNS সেটিংস</string>
     <string name="url_rewrite_warning">DNS পুনর্লিখন নিয়ম স্থানীয় VPN-এর মাধ্যমে DoH, DoQ ও সাধারণ DNS-এর সঙ্গে কাজ করে, DoT/ADB-এর সঙ্গে নয়।</string>
     <string name="url_rewrite_button">🔀 DNS পুনর্লিখন</string>
     <string name="restore_dns_button">🔄 প্রাথমিক DNS পুনরুদ্ধার করুন</string>
@@ -77,7 +77,6 @@
 
     <!-- Restore DNS -->
     <string name="restore_dns_title">DNS পুনরুদ্ধার করুন</string>
-    <string name="restore_dns_message">একটি বিকল্প নির্বাচন করুন:</string>
     <string name="restore_defaults">ডিফল্ট পুনরুদ্ধার করুন\n(কাস্টম রাখুন)</string>
     <string name="reset_all">সব রিসেট করুন</string>
     <string name="confirm_title">নিশ্চিত করুন</string>
@@ -109,18 +108,18 @@
     <string name="rule_deleted">নিয়ম মুছে ফেলা হয়েছে</string>
 <!-- Language dialog -->
     <string name="choose_language_title">🌍 ভাষা / Language</string>
-    <string name="lang_francais">🇫🇷 Français</string>
-    <string name="lang_english">🇬🇧 English</string>
-    <string name="lang_espanol">🇪🇸 Español</string>
-    <string name="lang_italiano">🇮🇹 Italiano</string>
-    <string name="lang_portugues">🇧🇷 Português (Brasil)</string>
-    <string name="lang_russian">🇷🇺 Русский</string>
-    <string name="lang_chinese">🇨🇳 中文</string>
-    <string name="lang_hindi">🇮🇳 हिन्दी</string>
-    <string name="lang_bengali">🇧🇩 বাংলা</string>
-    <string name="lang_japanese">🇯🇵 日本語</string>
-    <string name="lang_deutsch">🇩🇪 Deutsch</string>
-    <string name="lang_arabic">🇸🇦 العربية</string>
+    <string name="lang_francais">Français</string>
+    <string name="lang_english">English</string>
+    <string name="lang_espanol">Español</string>
+    <string name="lang_italiano">Italiano</string>
+    <string name="lang_portugues">Português (Brasil)</string>
+    <string name="lang_russian">Русский</string>
+    <string name="lang_chinese">中文</string>
+    <string name="lang_hindi">हिन्दी</string>
+    <string name="lang_bengali">বাংলা</string>
+    <string name="lang_japanese">日本語</string>
+    <string name="lang_deutsch">Deutsch</string>
+    <string name="lang_arabic">العربية</string>
 
     <!-- Support -->
     <string name="support_us_title">আমাকে সমর্থন করুন ❤️</string>
@@ -161,7 +160,7 @@
     <!-- DnsSelection -->
     <string name="choose_dns_server">DNS সার্ভার নির্বাচন</string>
     <string name="edit_button">✏️ সম্পাদনা করুন</string>
-    <string name="delete_button">🗑️ মুছে ফেলুন</string>
+    <string name="delete_button">মুছে ফেলুন</string>
     <string name="delete_profile_title">এই প্রোফাইল মুছে ফেলবেন?</string>
     <string name="profile_deleted">প্রোফাইল মুছে ফেলা হয়েছে</string>
     <string name="edit_profile_title">প্রোফাইল সম্পাদনা করুন</string>
@@ -176,7 +175,7 @@
     <string name="nextdns_id_required">আইডি আবশ্যক</string>
 
     <!-- HowTo -->
-    <string name="howto_title">🛠 ADB ডিবাগিং কীভাবে সক্রিয় করবেন</string>
+    <string name="howto_title">ADB ডিবাগিং কীভাবে সক্রিয় করবেন</string>
     <string name="howto_adb_active">✅ ADB ডিবাগিং: সক্রিয় — আপনি প্রস্তুত!</string>
     <string name="howto_adb_inactive">❌ ADB ডিবাগিং: নিষ্ক্রিয় — নিচের নির্দেশিকা অনুসরণ করুন</string>
     <string name="howto_open_dev_options">ডেভেলপার অপশন খুলুন</string>
@@ -437,10 +436,10 @@
     <string name="dns_active_dot_fmt">সক্রিয় DNS: DoT (%1$s)</string>
     <string name="dns_active_dot_host_fmt">সক্রিয় DNS: DoT (%1$s)</string>
     <string name="dns_active_dot">সক্রিয় DNS: DoT</string>
-    <string name="dt_vpn_active_fmt">🟢 VPN সক্রিয় (%1$s)</string>
-    <string name="dt_vpn_active">🟢 VPN সক্রিয়</string>
-    <string name="dt_dot_active">🟢 প্রাইভেট DNS সক্রিয়</string>
-    <string name="dt_no_dns">🔴 সক্রিয় DNS নেই (ISP রিসোলিউশন)</string>
+    <string name="dt_vpn_active_fmt">• VPN সক্রিয় (%1$s)</string>
+    <string name="dt_vpn_active">• VPN সক্রিয়</string>
+    <string name="dt_dot_active">• প্রাইভেট DNS সক্রিয়</string>
+    <string name="dt_no_dns">• সক্রিয় DNS নেই (ISP রিসোলিউশন)</string>
     <string name="current_version_fmt">বর্তমান সংস্করণ: %1$s</string>
     <string name="cancelling">বাতিল হচ্ছে…</string>
     <string name="support_qr_content_description">দানের ঠিকানার QR কোড</string>
@@ -489,7 +488,7 @@
     <string name="protocol_label">প্রোটোকল:</string>
     <string name="split_tunnel_search_hint_fmt">%1$d অ্যাপ থেকে অনুসন্ধান করতে টাইপ করুন…</string>
     <string name="split_tunnel_search_min_chars">কমপক্ষে 2টি অক্ষর টাইপ করুন…</string>
-    <string name="split_tunnel_all_apps_label">সব অ্যাপ</string>    <string name="primary_dns_invalid">প্রাথমিক DNS অবৈধ। নির্বাচিত প্রোটোকল অনুযায়ী ফরম্যাট যাচাই করুন।</string>    <string name="update_signature_mismatch">ত্রুটি : APK স্বাক্ষর মিলছে না। আপডেট বাতিল করা হয়েছে।</string>    <string name="btn_stop">⏹ থামান</string>
+    <string name="split_tunnel_all_apps_label">সব অ্যাপ</string>    <string name="primary_dns_invalid">প্রাথমিক DNS অবৈধ। নির্বাচিত প্রোটোকল অনুযায়ী ফরম্যাট যাচাই করুন।</string>    <string name="update_signature_mismatch">ত্রুটি : APK স্বাক্ষর মিলছে না। আপডেট বাতিল করা হয়েছে।</string>    <string name="btn_stop">থামান</string>
     <string name="speedtest_stop">থামান</string>
     <string name="speedtest_fast_urls_loaded_fmt">লোড করা পরীক্ষার URL (%1$d)</string>
     <string name="speedtest_providers_count_fmt">প্রদানকারী (%1$d)</string>

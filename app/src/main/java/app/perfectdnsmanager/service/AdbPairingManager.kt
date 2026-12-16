@@ -69,7 +69,7 @@ class AdbPairingManager(private val context: Context) {
 
         callback.onProgress("PAIRING")
         val pairOk = try {
-            AdbPairingClient("127.0.0.1", pairPort, pairCode, key).use { it.start() }
+            AdbPairingClient(pairPort, pairCode, key).use { it.start() }
         } catch (e: AdbInvalidPairingCodeException) {
             callback.onError("INVALID_PAIR_CODE")
             return
@@ -94,7 +94,7 @@ class AdbPairingManager(private val context: Context) {
 
         callback.onProgress("GRANTING")
         try {
-            AdbClient("127.0.0.1", connectPort, key).use { client ->
+            AdbClient(connectPort, key).use { client ->
                 client.connect()
                 val output = StringBuilder()
                 client.shellCommand(

@@ -5,6 +5,7 @@
 package moe.shizuku.manager.adb
 
 import android.os.Build
+import androidx.annotation.RequiresApi
 import android.util.Log
 import moe.shizuku.manager.adb.AdbProtocol.ADB_AUTH_RSAPUBLICKEY
 import moe.shizuku.manager.adb.AdbProtocol.ADB_AUTH_SIGNATURE
@@ -31,7 +32,8 @@ import javax.net.ssl.SSLSocket
 
 private const val TAG = "AdbClient"
 
-class AdbClient(private val host: String, private val port: Int, private val key: AdbKey) : Closeable {
+@RequiresApi(Build.VERSION_CODES.R)
+class AdbClient(private val port: Int, private val key: AdbKey) : Closeable {
 
     private lateinit var socket: Socket
     private lateinit var plainInputStream: DataInputStream
@@ -48,7 +50,7 @@ class AdbClient(private val host: String, private val port: Int, private val key
 
     fun connect() {
         socket = Socket()
-        socket.connect(java.net.InetSocketAddress(host, port), 10_000)
+        socket.connect(java.net.InetSocketAddress(LocalAdbTrust.HOST, port), 10_000)
         socket.soTimeout = 10_000
         socket.tcpNoDelay = true
         plainInputStream = DataInputStream(socket.getInputStream())
@@ -58,13 +60,10 @@ class AdbClient(private val host: String, private val port: Int, private val key
 
         var message = read()
         if (message.command == A_STLS) {
-            if (!(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)) {
-                error("Connect to adb with TLS is not supported before Android 9")
-            }
             write(A_STLS, A_STLS_VERSION, 0)
 
             val sslContext = key.sslContext
-            tlsSocket = sslContext.socketFactory.createSocket(socket, host, port, true) as SSLSocket
+            tlsSocket = sslContext.socketFactory.createSocket(socket, LocalAdbTrust.HOST, port, true) as SSLSocket
             tlsSocket.startHandshake()
             Log.d(TAG, "Handshake succeeded.")
 

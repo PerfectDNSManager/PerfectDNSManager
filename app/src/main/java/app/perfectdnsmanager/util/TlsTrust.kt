@@ -5,14 +5,7 @@ import java.security.cert.X509Certificate
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509TrustManager
 
-/**
- * Validation TLS d'un résolveur chiffré (DoQ, DoT).
- *
- * Extrait de DoQClient pour être réutilisable : le testeur de latence utilisait
- * `noServerCertificateCheck()` en DoQ et un `SSLSocket` sans vérification de nom
- * en DoT. Ces mesures alimentent le classement sur lequel l'utilisateur CHOISIT
- * son résolveur — un attaquant sur le chemin pouvait donc peser sur ce choix.
- */
+/** QUIC supplies no SSLSocket. Validate the chain and the resolver name separately. */
 object TlsTrust {
 
     private val systemTrustManager: X509TrustManager get() = DnsTls.trustManager
@@ -24,6 +17,8 @@ object TlsTrust {
         }
 
         override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+            val leaf = chain?.firstOrNull() ?: throw CertificateException("Missing server certificate")
+            if (expectedHost.isBlank()) throw CertificateException("Missing resolver hostname")
             val tm = systemTrustManager
             // authType="UNKNOWN" et NON celui passé par kwik ("RSA") : sinon le
             // validateur exige un KeyUsage keyEncipherment, absent des certs
@@ -41,7 +36,6 @@ object TlsTrust {
                 }
                 throw rejected
             }
-            val leaf = chain?.firstOrNull() ?: throw CertificateException("empty certificate chain")
             // Compense le "UNKNOWN" (qui saute le contrôle EKU) : on exige
             // explicitement l'usage serverAuth (ou aucun EKU) sur le leaf.
             val eku = leaf.extendedKeyUsage
@@ -69,16 +63,20 @@ object TlsTrust {
         socket.sslParameters = params
     }
 
-    /** Vérifie que le certificat couvre `host` (SAN dNSName, sinon CN), wildcard RFC 6125. */
+    /** DNS or IP subject alternative names only. Wildcards cover a single DNS label. */
     fun hostnameMatches(cert: X509Certificate, host: String): Boolean {
         val h = host.lowercase().trimEnd('.')
-        val ip = ProfileValidation.isIpv4(h) || h.contains(':')
+        val ipv4 = ProfileValidation.isIpv4(h)
+        val ip = ipv4 || ProfileValidation.isIpv6(h)
+        if (!ip && !ProfileValidation.isHostname(h)) return false
         return try {
             cert.subjectAlternativeNames?.any { san ->
                 if (san.size < 2) false
                 else if (ip && (san[0] as? Int) == 7) {
                     val value = san[1] as? String
-                    value != null && java.net.InetAddress.getByName(value) == java.net.InetAddress.getByName(h)
+                    if (ipv4) value == h
+                    else value != null && ProfileValidation.isIpv6(value) &&
+                        java.net.InetAddress.getByName(value) == java.net.InetAddress.getByName(h)
                 } else if (!ip && (san[0] as? Int) == 2) {
                     val pattern = (san[1] as? String)?.lowercase()?.trimEnd('.')
                     pattern != null && matchesDnsName(h, pattern)

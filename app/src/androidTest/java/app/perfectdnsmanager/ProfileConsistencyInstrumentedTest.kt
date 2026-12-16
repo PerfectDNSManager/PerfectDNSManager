@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.*
+import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.*
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -117,8 +118,15 @@ class ProfileConsistencyInstrumentedTest {
         manager.addProfile(user)
         prefs.edit().putString(selection, Gson().toJson(user)).putBoolean("vpn_active", true).commit()
         ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
-            scenario.onActivity { it.findViewById<android.view.View>(R.id.btnRestoreDns).performClick() }
-            onView(withId(android.R.id.button3)).inRoot(isDialog()).perform(click())
+            scenario.onActivity {
+                it.findViewById<android.view.View>(R.id.rowImportExport).performClick()
+                val restore = it.findViewById<android.view.View>(R.id.btnRestoreDns)
+                assertTrue(restore.isShown)
+                restore.performClick()
+            }
+            onView(withText(R.string.restore_defaults)).inRoot(isDialog()).check(matches(isDisplayed()))
+            onView(withText(R.string.reset_all)).inRoot(isDialog()).perform(click())
+            assertTrue(manager.loadProfiles().contains(user))
             onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
         }
         assertFalse(manager.loadProfiles().contains(user))

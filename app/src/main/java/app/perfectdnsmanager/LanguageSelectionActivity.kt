@@ -32,21 +32,15 @@ class LanguageSelectionActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_language_selection)
 
-        findViewById<Button>(R.id.btnFrancais).apply {
-            requestFocus()
-            setOnClickListener { saveLanguageAndStart("fr") }
+        AppLanguage.entries.forEach { language ->
+            findViewById<Button>(language.button).apply {
+                // Flag sequences and some scripts are missing from older TV fonts.
+                val name = language.readableName(paint, text.toString())
+                text = getString(R.string.language_choice, language.marker(paint), name)
+                setOnClickListener { saveLanguageAndStart(language.code) }
+            }
         }
-        findViewById<Button>(R.id.btnEnglish).setOnClickListener { saveLanguageAndStart("en") }
-        findViewById<Button>(R.id.btnEspanol).setOnClickListener { saveLanguageAndStart("es") }
-        findViewById<Button>(R.id.btnItaliano).setOnClickListener { saveLanguageAndStart("it") }
-        findViewById<Button>(R.id.btnPortugues).setOnClickListener { saveLanguageAndStart("pt") }
-        findViewById<Button>(R.id.btnRussian).setOnClickListener { saveLanguageAndStart("ru") }
-        findViewById<Button>(R.id.btnChinese).setOnClickListener { saveLanguageAndStart("zh") }
-        findViewById<Button>(R.id.btnArabic).setOnClickListener { saveLanguageAndStart("ar") }
-        findViewById<Button>(R.id.btnHindi).setOnClickListener { saveLanguageAndStart("hi") }
-        findViewById<Button>(R.id.btnBengali).setOnClickListener { saveLanguageAndStart("bn") }
-        findViewById<Button>(R.id.btnJapanese).setOnClickListener { saveLanguageAndStart("ja") }
-        findViewById<Button>(R.id.btnDeutsch).setOnClickListener { saveLanguageAndStart("de") }
+        findViewById<Button>(R.id.btnFrancais).requestFocus()
     }
 
     private fun saveLanguageAndStart(langCode: String) {

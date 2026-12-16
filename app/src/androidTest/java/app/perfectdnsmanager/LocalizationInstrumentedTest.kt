@@ -21,6 +21,26 @@ class LocalizationInstrumentedTest {
         return base.createConfigurationContext(config)
     }
 
+    @Test fun languageMenuKeepsReadableNamesEvenWhenFlagsAreUnavailable() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent = android.content.Intent(ctx, LanguageSelectionActivity::class.java)
+            .putExtra("FORCE_SHOW", true)
+        androidx.test.core.app.ActivityScenario.launch<LanguageSelectionActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                assertEquals(languages.map { it.substringBefore('-') }.toSet(), AppLanguage.entries.map { it.code }.toSet())
+                for (language in AppLanguage.entries) {
+                    val button = activity.findViewById<android.widget.Button>(language.button)
+                    val marker = language.marker(button.paint)
+                    val label = button.text.toString()
+                    assertTrue(label, label.startsWith("$marker ") && label.removePrefix(marker).isNotBlank())
+                    if (android.os.Build.VERSION.SDK_INT < 23) {
+                        assertEquals(language.code.uppercase(Locale.ROOT), marker)
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun compiledTranslationsRetainFormattingAndVisibleQuotes() {
         val format = Regex("%(?:(\\d+)\\$)?[-#+ 0,(<]*\\d*(?:\\.\\d+)?([a-zA-Z%])")
         for (language in languages) {

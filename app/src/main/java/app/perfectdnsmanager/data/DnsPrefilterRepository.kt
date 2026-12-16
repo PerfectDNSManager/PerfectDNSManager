@@ -13,9 +13,14 @@ class DnsPrefilterRepository(private val context: Context) {
     fun save(settings: Settings) {
         val blocked = DnsPrefilter.parseDomains(settings.blocked).joinToString("\n")
         val allowed = DnsPrefilter.parseDomains(settings.allowed).joinToString("\n")
-        check(prefs.edit().putBoolean(PREFIX + "enabled", settings.enabled)
-            .putBoolean(PREFIX + "builtin", settings.builtin)
-            .putString(PREFIX + "blocked", blocked).putString(PREFIX + "allowed", allowed).commit())
+        val changes = prefs.edit().apply {
+            putBoolean(PREFIX + "enabled", settings.enabled)
+            putBoolean(PREFIX + "builtin", settings.builtin)
+            putString(PREFIX + "blocked", blocked)
+            putString(PREFIX + "allowed", allowed)
+        }
+        // Only reload the service after Android confirms that all settings were saved.
+        check(changes.commit()) { "Could not persist DNS prefilter settings" }
     }
 
     /** Call on a worker thread, before accepting VPN traffic. */

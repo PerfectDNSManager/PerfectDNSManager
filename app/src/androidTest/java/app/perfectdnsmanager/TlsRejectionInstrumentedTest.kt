@@ -12,6 +12,12 @@ import tech.kwik.agent15.engine.impl.TlsClientEngineImpl
 
 @RunWith(AndroidJUnit4::class)
 class TlsRejectionInstrumentedTest {
+    @Test fun missingServerChainIsRejectedBeforePlatformValidation() {
+        val manager = TlsTrust.forHost("resolver.example")
+        assertThrows(CertificateException::class.java) { manager.checkServerTrusted(emptyArray(), "RSA") }
+        assertThrows(CertificateException::class.java) { manager.checkServerTrusted(null, "UNKNOWN") }
+    }
+
     @Test fun untrustedChainIsRejectedWithoutCrashingQuicErrorReporting() {
         // Public self-signed fixture; no private key is included or trusted.
         val pem = """-----BEGIN CERTIFICATE-----
@@ -37,6 +43,9 @@ Gg==
 """
         val cert = CertificateFactory.getInstance("X.509")
             .generateCertificate(pem.byteInputStream()) as X509Certificate
+        assertThrows(CertificateException::class.java) {
+            app.perfectdnsmanager.util.DnsTls.trustManager.checkServerTrusted(arrayOf(cert), "RSA")
+        }
         val rejected = try {
             TlsTrust.forHost("pdm-untrusted-test.invalid").checkServerTrusted(arrayOf(cert), "UNKNOWN")
             fail("A self-signed server certificate must never be accepted")

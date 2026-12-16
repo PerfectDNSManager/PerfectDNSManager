@@ -27,10 +27,10 @@
 
     <!-- Settings -->
     <string name="settings_title">Einstellungen</string>
-    <string name="how_to_adb">🛠 ADB aktivieren</string>
-    <string name="adb_status_active">🟢 ADB-Debugging: Aktiv</string>
-    <string name="adb_status_inactive">🔴 ADB-Debugging: Inaktiv</string>
-    <string name="advanced_features_title">⚙️ Erweiterte DNS-Einstellungen</string>
+    <string name="how_to_adb">ADB aktivieren</string>
+    <string name="adb_status_active">• ADB-Debugging: Aktiv</string>
+    <string name="adb_status_inactive">• ADB-Debugging: Inaktiv</string>
+    <string name="advanced_features_title">Erweiterte DNS-Einstellungen</string>
     <string name="url_rewrite_warning">DNS-Umschreibungsregeln funktionieren mit DoH, DoQ und klassischem DNS über das lokale VPN, nicht mit DoT/ADB.</string>
     <string name="url_rewrite_button">🔀 DNS-Umschreibung</string>
     <string name="restore_dns_button">🔄 Ursprüngliche DNS wiederherstellen</string>
@@ -77,7 +77,6 @@
 
     <!-- Restore DNS -->
     <string name="restore_dns_title">DNS wiederherstellen</string>
-    <string name="restore_dns_message">Wählen Sie eine Option:</string>
     <string name="restore_defaults">Standardwerte wiederherstellen\n(Benutzerdefinierte behalten)</string>
     <string name="reset_all">Alles zurücksetzen</string>
     <string name="confirm_title">Bestätigen</string>
@@ -109,18 +108,18 @@
     <string name="rule_deleted">Regel gelöscht</string>
 <!-- Language dialog -->
     <string name="choose_language_title">🌍 Sprache / Language</string>
-    <string name="lang_francais">🇫🇷 Français</string>
-    <string name="lang_english">🇬🇧 English</string>
-    <string name="lang_espanol">🇪🇸 Español</string>
-    <string name="lang_italiano">🇮🇹 Italiano</string>
-    <string name="lang_portugues">🇧🇷 Português (Brasil)</string>
-    <string name="lang_russian">🇷🇺 Русский</string>
-    <string name="lang_chinese">🇨🇳 中文</string>
-    <string name="lang_arabic">🇸🇦 العربية</string>
-    <string name="lang_hindi">🇮🇳 हिन्दी</string>
-    <string name="lang_bengali">🇧🇩 বাংলা</string>
-    <string name="lang_japanese">🇯🇵 日本語</string>
-    <string name="lang_deutsch">🇩🇪 Deutsch</string>
+    <string name="lang_francais">Français</string>
+    <string name="lang_english">English</string>
+    <string name="lang_espanol">Español</string>
+    <string name="lang_italiano">Italiano</string>
+    <string name="lang_portugues">Português (Brasil)</string>
+    <string name="lang_russian">Русский</string>
+    <string name="lang_chinese">中文</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_hindi">हिन्दी</string>
+    <string name="lang_bengali">বাংলা</string>
+    <string name="lang_japanese">日本語</string>
+    <string name="lang_deutsch">Deutsch</string>
 
     <!-- Support -->
     <string name="support_us_title">Unterstützen Sie mich ❤️</string>
@@ -161,7 +160,7 @@
     <!-- DnsSelection -->
     <string name="choose_dns_server">DNS-Server wählen</string>
     <string name="edit_button">✏️ Bearbeiten</string>
-    <string name="delete_button">🗑️ Löschen</string>
+    <string name="delete_button">Löschen</string>
     <string name="delete_profile_title">Dieses Profil löschen?</string>
     <string name="profile_deleted">Profil gelöscht</string>
     <string name="edit_profile_title">Profil bearbeiten</string>
@@ -176,7 +175,7 @@
     <string name="nextdns_id_required">ID erforderlich</string>
 
     <!-- HowTo -->
-    <string name="howto_title">🛠 So aktivieren Sie ADB-Debugging</string>
+    <string name="howto_title">So aktivieren Sie ADB-Debugging</string>
     <string name="howto_adb_active">✅ ADB-Debugging: AKTIV — Sie sind bereit!</string>
     <string name="howto_adb_inactive">❌ ADB-Debugging: INAKTIV — Folgen Sie der Anleitung unten</string>
     <string name="howto_open_dev_options">Entwickleroptionen öffnen</string>
@@ -437,10 +436,10 @@
     <string name="dns_active_dot_fmt">Aktives DNS: DoT (%1$s)</string>
     <string name="dns_active_dot_host_fmt">Aktives DNS: DoT (%1$s)</string>
     <string name="dns_active_dot">Aktives DNS: DoT</string>
-    <string name="dt_vpn_active_fmt">🟢 VPN aktiv (%1$s)</string>
-    <string name="dt_vpn_active">🟢 VPN aktiv</string>
-    <string name="dt_dot_active">🟢 Privates DNS aktiv</string>
-    <string name="dt_no_dns">🔴 Kein aktives DNS (ISP-Auflösung)</string>
+    <string name="dt_vpn_active_fmt">• VPN aktiv (%1$s)</string>
+    <string name="dt_vpn_active">• VPN aktiv</string>
+    <string name="dt_dot_active">• Privates DNS aktiv</string>
+    <string name="dt_no_dns">• Kein aktives DNS (ISP-Auflösung)</string>
     <string name="current_version_fmt">Aktuelle Version: %1$s</string>
     <string name="cancelling">Abbrechen…</string>
     <string name="support_qr_content_description">QR-Code der Spendenadresse</string>
@@ -489,7 +488,7 @@
     <string name="protocol_label">Protokoll:</string>
     <string name="split_tunnel_search_hint_fmt">Tippen, um unter %1$d Apps zu suchen…</string>
     <string name="split_tunnel_search_min_chars">Mindestens 2 Zeichen tippen…</string>
-    <string name="split_tunnel_all_apps_label">Alle Apps</string>    <string name="primary_dns_invalid">Ungültiger primärer DNS. Format gemäß gewähltem Protokoll prüfen.</string>    <string name="update_signature_mismatch">Fehler: APK-Signatur stimmt nicht. Update abgebrochen.</string>    <string name="btn_stop">⏹ Stopp</string>
+    <string name="split_tunnel_all_apps_label">Alle Apps</string>    <string name="primary_dns_invalid">Ungültiger primärer DNS. Format gemäß gewähltem Protokoll prüfen.</string>    <string name="update_signature_mismatch">Fehler: APK-Signatur stimmt nicht. Update abgebrochen.</string>    <string name="btn_stop">Stopp</string>
     <string name="speedtest_stop">Stopp</string>
     <string name="speedtest_fast_urls_loaded_fmt">Geladene Test-URLs (%1$d)</string>
     <string name="speedtest_providers_count_fmt">Anbieter (%1$d)</string>

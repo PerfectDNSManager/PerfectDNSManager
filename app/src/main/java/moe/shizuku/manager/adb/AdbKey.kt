@@ -4,7 +4,6 @@
 
 package moe.shizuku.manager.adb
 
-import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
@@ -36,9 +35,7 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.spec.GCMParameterSpec
 import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLEngine
 import javax.net.ssl.X509ExtendedKeyManager
-import javax.net.ssl.X509ExtendedTrustManager
 
 private const val TAG = "AdbKey"
 
@@ -217,45 +214,10 @@ class AdbKey(private val adbKeyStore: AdbKeyStore, name: String) {
             }
         }
 
-
-    private val trustManager
-        get() =
-            @RequiresApi(Build.VERSION_CODES.R)
-            object : X509ExtendedTrustManager() {
-
-                @SuppressLint("TrustAllX509TrustManager")
-                override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?, socket: Socket?) {
-                }
-
-                @SuppressLint("TrustAllX509TrustManager")
-                override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?, engine: SSLEngine?) {
-                }
-
-                @SuppressLint("TrustAllX509TrustManager")
-                override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {
-                }
-
-                @SuppressLint("TrustAllX509TrustManager")
-                override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?, socket: Socket?) {
-                }
-
-                @SuppressLint("TrustAllX509TrustManager")
-                override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?, engine: SSLEngine?) {
-                }
-
-                @SuppressLint("TrustAllX509TrustManager")
-                override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
-                }
-
-                override fun getAcceptedIssuers(): Array<X509Certificate> {
-                    return emptyArray()
-                }
-            }
-
     @delegate:RequiresApi(Build.VERSION_CODES.R)
     val sslContext: SSLContext by lazy(LazyThreadSafetyMode.NONE) {
         val sslContext = SSLContext.getInstance("TLSv1.3")
-        sslContext.init(arrayOf(keyManager), arrayOf(trustManager), SecureRandom())
+        sslContext.init(arrayOf(keyManager), arrayOf(LocalAdbTrust), SecureRandom())
         sslContext
     }
 }

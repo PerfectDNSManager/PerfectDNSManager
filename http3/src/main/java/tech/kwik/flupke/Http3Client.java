@@ -49,7 +49,6 @@ public class Http3Client extends HttpClient implements Http3ConnectionSettings {
 
     private final Duration connectTimeout;
     private final Long receiveBufferSize;
-    private final boolean disableCertificateCheck;
     private final int maxAdditionalPeerInitiatedUnidirectionalStreams;
     private final int maxAdditionalPeerInitiatedBidirectionalStreams;
     private final DatagramSocketFactory datagramSocketFactory;
@@ -62,13 +61,12 @@ public class Http3Client extends HttpClient implements Http3ConnectionSettings {
     private boolean enableDatagram;
     private boolean enableReliableStreamReset;
 
-    Http3Client(Duration connectTimeout, Long receiveBufferSize, boolean disableCertificateCheck, boolean enableDatagram,
+    Http3Client(Duration connectTimeout, Long receiveBufferSize, boolean enableDatagram,
                 boolean enableReliableStreamReset,
                 int maxAdditionalPeerInitiatedUnidirectionalStreams, int maxAdditionalPeerInitiatedBidirectionalStreams,
                 InetAddress inetAddress, X509TrustManager trustManager, X509ExtendedKeyManager keyManager, Logger logger) {
         this.connectTimeout = connectTimeout;
         this.receiveBufferSize = receiveBufferSize;
-        this.disableCertificateCheck = disableCertificateCheck;
         this.enableDatagram = enableDatagram;
         this.enableReliableStreamReset = enableReliableStreamReset;
         this.maxAdditionalPeerInitiatedUnidirectionalStreams = maxAdditionalPeerInitiatedUnidirectionalStreams;
@@ -137,16 +135,6 @@ public class Http3Client extends HttpClient implements Http3ConnectionSettings {
     @Override
     public Optional<Executor> executor() {
         return Optional.empty();
-    }
-
-    @Deprecated
-    public boolean isDisableCertificateCheck() {
-        return disableCertificateCheck;
-    }
-
-    @Override
-    public boolean disableCertificateCheck() {
-        return disableCertificateCheck;
     }
 
     @Override

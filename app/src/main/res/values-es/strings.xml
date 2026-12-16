@@ -27,10 +27,10 @@
 
     <!-- Settings -->
     <string name="settings_title">Ajustes</string>
-    <string name="how_to_adb">🛠 Cómo activar ADB</string>
-    <string name="adb_status_active">🟢 Depuración ADB: Activa</string>
-    <string name="adb_status_inactive">🔴 Depuración ADB: Inactiva</string>
-    <string name="advanced_features_title">⚙️ Ajustes DNS avanzados</string>
+    <string name="how_to_adb">Cómo activar ADB</string>
+    <string name="adb_status_active">• Depuración ADB: Activa</string>
+    <string name="adb_status_inactive">• Depuración ADB: Inactiva</string>
+    <string name="advanced_features_title">Ajustes DNS avanzados</string>
     <string name="url_rewrite_warning">Las reglas de reescritura DNS funcionan con DoH, DoQ y DNS clásico mediante la VPN local, pero no con DoT/ADB.</string>
     <string name="url_rewrite_button">🔀 Reescritura DNS</string>
     <string name="restore_dns_button">🔄 Restaurar los DNS iniciales</string>
@@ -77,7 +77,6 @@
 
     <!-- Restore DNS -->
     <string name="restore_dns_title">Restaurar los DNS</string>
-    <string name="restore_dns_message">Elige una opción:</string>
     <string name="restore_defaults">Restaurar valores predeterminados\n(mantener personalizados)</string>
     <string name="reset_all">Restablecer todo</string>
     <string name="confirm_title">Confirmar</string>
@@ -109,18 +108,18 @@
     <string name="rule_deleted">Regla eliminada</string>
 <!-- Language dialog -->
     <string name="choose_language_title">🌍 Idioma / Language</string>
-    <string name="lang_francais">🇫🇷 Français</string>
-    <string name="lang_english">🇬🇧 English</string>
-    <string name="lang_espanol">🇪🇸 Español</string>
-    <string name="lang_italiano">🇮🇹 Italiano</string>
-    <string name="lang_portugues">🇧🇷 Português (Brasil)</string>
-    <string name="lang_russian">🇷🇺 Русский</string>
-    <string name="lang_chinese">🇨🇳 中文</string>
-    <string name="lang_arabic">🇸🇦 العربية</string>
-    <string name="lang_hindi">🇮🇳 हिन्दी</string>
-    <string name="lang_bengali">🇧🇩 বাংলা</string>
-    <string name="lang_japanese">🇯🇵 日本語</string>
-    <string name="lang_deutsch">🇩🇪 Deutsch</string>
+    <string name="lang_francais">Français</string>
+    <string name="lang_english">English</string>
+    <string name="lang_espanol">Español</string>
+    <string name="lang_italiano">Italiano</string>
+    <string name="lang_portugues">Português (Brasil)</string>
+    <string name="lang_russian">Русский</string>
+    <string name="lang_chinese">中文</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_hindi">हिन्दी</string>
+    <string name="lang_bengali">বাংলা</string>
+    <string name="lang_japanese">日本語</string>
+    <string name="lang_deutsch">Deutsch</string>
 
     <!-- Support -->
     <string name="support_us_title">Apóyame ❤️</string>
@@ -161,7 +160,7 @@
     <!-- DnsSelection -->
     <string name="choose_dns_server">Elegir servidor DNS</string>
     <string name="edit_button">✏️ Editar</string>
-    <string name="delete_button">🗑️ Eliminar</string>
+    <string name="delete_button">Eliminar</string>
     <string name="delete_profile_title">¿Eliminar este perfil?</string>
     <string name="profile_deleted">Perfil eliminado</string>
     <string name="edit_profile_title">Editar perfil</string>
@@ -176,7 +175,7 @@
     <string name="nextdns_id_required">Identificador requerido</string>
 
     <!-- HowTo -->
-    <string name="howto_title">🛠 Cómo activar la depuración ADB</string>
+    <string name="howto_title">Cómo activar la depuración ADB</string>
     <string name="howto_adb_active">✅ Depuración ADB: ACTIVA — ¡Estás listo!</string>
     <string name="howto_adb_inactive">❌ Depuración ADB: INACTIVA — Sigue la guía a continuación</string>
     <string name="howto_open_dev_options">Abrir Opciones de desarrollador</string>
@@ -437,10 +436,10 @@
     <string name="dns_active_dot_fmt">DNS activo: DoT (%1$s)</string>
     <string name="dns_active_dot_host_fmt">DNS activo: DoT (%1$s)</string>
     <string name="dns_active_dot">DNS activo: DoT</string>
-    <string name="dt_vpn_active_fmt">🟢 VPN activo (%1$s)</string>
-    <string name="dt_vpn_active">🟢 VPN activo</string>
-    <string name="dt_dot_active">🟢 DNS privado activo</string>
-    <string name="dt_no_dns">🔴 Sin DNS activo (resolución ISP)</string>
+    <string name="dt_vpn_active_fmt">• VPN activo (%1$s)</string>
+    <string name="dt_vpn_active">• VPN activo</string>
+    <string name="dt_dot_active">• DNS privado activo</string>
+    <string name="dt_no_dns">• Sin DNS activo (resolución ISP)</string>
     <string name="current_version_fmt">Versión actual: %1$s</string>
     <string name="cancelling">Cancelando…</string>
     <string name="support_qr_content_description">Código QR de la dirección de donación</string>
@@ -489,7 +488,7 @@
     <string name="protocol_label">Protocolo:</string>
     <string name="split_tunnel_search_hint_fmt">Escribe para buscar entre %1$d aplicaciones…</string>
     <string name="split_tunnel_search_min_chars">Escribe al menos 2 caracteres…</string>
-    <string name="split_tunnel_all_apps_label">Todas las aplicaciones</string>    <string name="primary_dns_invalid">DNS principal no válido. Comprueba el formato según el protocolo elegido.</string>    <string name="update_signature_mismatch">Error: la firma del APK no coincide. Actualización cancelada.</string>    <string name="btn_stop">⏹ Detener</string>
+    <string name="split_tunnel_all_apps_label">Todas las aplicaciones</string>    <string name="primary_dns_invalid">DNS principal no válido. Comprueba el formato según el protocolo elegido.</string>    <string name="update_signature_mismatch">Error: la firma del APK no coincide. Actualización cancelada.</string>    <string name="btn_stop">Detener</string>
     <string name="speedtest_stop">Detener</string>
     <string name="speedtest_fast_urls_loaded_fmt">URL de prueba cargadas (%1$d)</string>
     <string name="speedtest_providers_count_fmt">Proveedores (%1$d)</string>

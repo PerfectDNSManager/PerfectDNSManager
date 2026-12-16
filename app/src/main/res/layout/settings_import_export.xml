@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layoutImportExportContent"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:visibility="gone">
+    <Button
+        android:id="@+id/btnExportConfig"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:text="@string/export_config_button"
+        android:background="@drawable/pdm_btn_info"
+        android:textColor="@color/pdm_text_primary"
+        android:textSize="14sp"
+        android:layout_marginBottom="4dp"
+        android:focusable="true" />
+    <Button
+        android:id="@+id/btnImportConfig"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:text="@string/import_config_button"
+        android:background="@drawable/pdm_btn_primary"
+        android:textColor="@color/pdm_text_primary"
+        android:textSize="14sp"
+        android:layout_marginBottom="4dp"
+        android:focusable="true" />
+    <Button
+        android:id="@+id/btnRestoreDns"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:text="@string/restore_dns_button"
+        android:background="@drawable/pdm_btn_info"
+        android:textColor="@color/pdm_text_primary"
+        android:textSize="14sp"
+        android:focusable="true" />
+    <Button
+        android:id="@+id/btnResetApp"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:text="@string/reset_app_button"
+        android:background="@drawable/pdm_btn_danger"
+        android:textColor="@color/pdm_text_primary"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:layout_marginTop="12dp"
+        android:focusable="true" />
+</LinearLayout>

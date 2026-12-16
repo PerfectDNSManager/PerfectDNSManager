@@ -42,8 +42,7 @@ class DoqConcurrencyInstrumentedTest {
                 while ((!DnsVpnService.isVpnRunning || !vpnActive()) && SystemClock.elapsedRealtime()<end) SystemClock.sleep(50)
                 assertTrue(DnsVpnService.isVpnRunning && vpnActive())
                 val vpn = cm.allNetworks.first { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true }
-                // NetworkAgent publication can precede per-UID route installation.
-                SystemClock.sleep(500)
+                vpn.awaitUdpBinding()
                 val latch=CountDownLatch(1)
                 val jobs=(0..7).map { index -> pool.submit(Callable {
                     latch.await()

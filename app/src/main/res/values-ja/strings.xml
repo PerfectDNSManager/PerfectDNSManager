@@ -27,10 +27,10 @@
 
     <!-- Settings -->
     <string name="settings_title">設定</string>
-    <string name="how_to_adb">🛠 ADB の有効化方法</string>
-    <string name="adb_status_active">🟢 ADB デバッグ：有効</string>
-    <string name="adb_status_inactive">🔴 ADB デバッグ：無効</string>
-    <string name="advanced_features_title">⚙️ 詳細DNS設定</string>
+    <string name="how_to_adb">ADB の有効化方法</string>
+    <string name="adb_status_active">• ADB デバッグ：有効</string>
+    <string name="adb_status_inactive">• ADB デバッグ：無効</string>
+    <string name="advanced_features_title">詳細DNS設定</string>
     <string name="url_rewrite_warning">DNS 書き換えルールはローカル VPN 経由の DoH、DoQ、通常の DNS に対応しています。DoT/ADB には対応していません。</string>
     <string name="url_rewrite_button">🔀 DNS 書き換え</string>
     <string name="restore_dns_button">🔄 初期 DNS を復元</string>
@@ -77,7 +77,6 @@
 
     <!-- Restore DNS -->
     <string name="restore_dns_title">DNS を復元</string>
-    <string name="restore_dns_message">オプションを選択してください：</string>
     <string name="restore_defaults">デフォルトを復元\n（カスタムは保持）</string>
     <string name="reset_all">すべてリセット</string>
     <string name="confirm_title">確認</string>
@@ -109,18 +108,18 @@
     <string name="rule_deleted">ルールを削除しました</string>
 <!-- Language dialog -->
     <string name="choose_language_title">🌍 言語 / Language</string>
-    <string name="lang_francais">🇫🇷 Français</string>
-    <string name="lang_english">🇬🇧 English</string>
-    <string name="lang_espanol">🇪🇸 Español</string>
-    <string name="lang_italiano">🇮🇹 Italiano</string>
-    <string name="lang_portugues">🇧🇷 Português (Brasil)</string>
-    <string name="lang_russian">🇷🇺 Русский</string>
-    <string name="lang_chinese">🇨🇳 中文</string>
-    <string name="lang_arabic">🇸🇦 العربية</string>
-    <string name="lang_hindi">🇮🇳 हिन्दी</string>
-    <string name="lang_bengali">🇧🇩 বাংলা</string>
-    <string name="lang_japanese">🇯🇵 日本語</string>
-    <string name="lang_deutsch">🇩🇪 Deutsch</string>
+    <string name="lang_francais">Français</string>
+    <string name="lang_english">English</string>
+    <string name="lang_espanol">Español</string>
+    <string name="lang_italiano">Italiano</string>
+    <string name="lang_portugues">Português (Brasil)</string>
+    <string name="lang_russian">Русский</string>
+    <string name="lang_chinese">中文</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_hindi">हिन्दी</string>
+    <string name="lang_bengali">বাংলা</string>
+    <string name="lang_japanese">日本語</string>
+    <string name="lang_deutsch">Deutsch</string>
 
     <!-- Support -->
     <string name="support_us_title">開発者を支援 ❤️</string>
@@ -161,7 +160,7 @@
     <!-- DnsSelection -->
     <string name="choose_dns_server">DNSサーバー選択</string>
     <string name="edit_button">✏️ 編集</string>
-    <string name="delete_button">🗑️ 削除</string>
+    <string name="delete_button">削除</string>
     <string name="delete_profile_title">このプロファイルを削除しますか？</string>
     <string name="profile_deleted">プロファイルを削除しました</string>
     <string name="edit_profile_title">プロファイルを編集</string>
@@ -176,7 +175,7 @@
     <string name="nextdns_id_required">ID は必須です</string>
 
     <!-- HowTo -->
-    <string name="howto_title">🛠 ADB デバッグを有効にする方法</string>
+    <string name="howto_title">ADB デバッグを有効にする方法</string>
     <string name="howto_adb_active">✅ ADB デバッグ：有効 — 準備完了です！</string>
     <string name="howto_adb_inactive">❌ ADB デバッグ：無効 — 以下のガイドに従ってください</string>
     <string name="howto_open_dev_options">開発者オプションを開く</string>
@@ -437,10 +436,10 @@
     <string name="dns_active_dot_fmt">アクティブな DNS: DoT (%1$s)</string>
     <string name="dns_active_dot_host_fmt">アクティブな DNS: DoT (%1$s)</string>
     <string name="dns_active_dot">アクティブな DNS: DoT</string>
-    <string name="dt_vpn_active_fmt">🟢 VPN 有効 (%1$s)</string>
-    <string name="dt_vpn_active">🟢 VPN 有効</string>
-    <string name="dt_dot_active">🟢 プライベート DNS 有効</string>
-    <string name="dt_no_dns">🔴 アクティブな DNS なし (ISP の解決)</string>
+    <string name="dt_vpn_active_fmt">• VPN 有効 (%1$s)</string>
+    <string name="dt_vpn_active">• VPN 有効</string>
+    <string name="dt_dot_active">• プライベート DNS 有効</string>
+    <string name="dt_no_dns">• アクティブな DNS なし (ISP の解決)</string>
     <string name="current_version_fmt">現在のバージョン: %1$s</string>
     <string name="cancelling">キャンセル中…</string>
     <string name="support_qr_content_description">寄付アドレスの QR コード</string>
@@ -489,7 +488,7 @@
     <string name="protocol_label">プロトコル:</string>
     <string name="split_tunnel_search_hint_fmt">%1$d 個のアプリから検索…</string>
     <string name="split_tunnel_search_min_chars">2 文字以上を入力…</string>
-    <string name="split_tunnel_all_apps_label">すべてのアプリ</string>    <string name="primary_dns_invalid">プライマリ DNS が無効です。選択したプロトコルの形式を確認してください。</string>    <string name="update_signature_mismatch">エラー : APK の署名が一致しません。更新を中止しました。</string>    <string name="btn_stop">⏹ 停止</string>
+    <string name="split_tunnel_all_apps_label">すべてのアプリ</string>    <string name="primary_dns_invalid">プライマリ DNS が無効です。選択したプロトコルの形式を確認してください。</string>    <string name="update_signature_mismatch">エラー : APK の署名が一致しません。更新を中止しました。</string>    <string name="btn_stop">停止</string>
     <string name="speedtest_stop">停止</string>
     <string name="speedtest_fast_urls_loaded_fmt">読み込んだテスト URL (%1$d)</string>
     <string name="speedtest_providers_count_fmt">プロバイダー (%1$d)</string>

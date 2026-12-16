@@ -35,11 +35,44 @@ class UpdateChannelInstrumentedTest {
                 }
                 scenario.recreate()
                 scenario.onActivity { activity ->
+                    activity.findViewById<android.view.View>(R.id.rowAbout).performClick()
                     val toggle = activity.findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.switchBetaUpdates)
                     assertEquals(!before, toggle.isChecked)
                 }
             }
         } finally { prefs.edit().putBoolean(UpdateChannel.BETA_PREF, before).commit() }
+    }
+
+    @Test fun importAndAboutInflateOnceAndKeepResetOutOfTheFirstFocusPosition() {
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                fun view(id: Int) = activity.findViewById<android.view.View>(id)
+                val header = view(R.id.rowImportExport)
+                val support = view(R.id.btnSupportAbout)
+                assertNull(view(R.id.btnExportConfig))
+                assertNull(view(R.id.btnCheckForUpdate))
+                assertEquals(support.id, header.nextFocusDownId)
+                header.performClick()
+                val export = view(R.id.btnExportConfig)
+                assertTrue(export.isShown)
+                assertEquals(export.id, header.nextFocusDownId)
+                assertEquals(header.id, export.nextFocusUpId)
+                assertEquals(R.id.btnResetApp, support.nextFocusUpId)
+                header.performClick()
+                assertFalse(export.isShown)
+                assertEquals(header.id, support.nextFocusUpId)
+                header.performClick()
+                assertSame(export, view(R.id.btnExportConfig))
+                val about = view(R.id.rowAbout)
+                about.performClick()
+                val check = view(R.id.btnCheckForUpdate)
+                assertTrue(check.isShown)
+                about.performClick()
+                assertFalse(check.isShown)
+                about.performClick()
+                assertSame(check, view(R.id.btnCheckForUpdate))
+            }
+        }
     }
 
     @Test fun adbHelpUsesThisApplicationsPackage() {

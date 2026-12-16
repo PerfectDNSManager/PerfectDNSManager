@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.25-beta.1 — 16 décembre 2026
+
+- Anciennes box. Les réglages DNS et l’aide ADB utilisent des icônes intégrées. Les indications d’état, les actions Supprimer et Arrêter et le classement du test de vitesse restent lisibles sur Android 5 dans les 12 langues.
+- Langues. Si la box ne sait pas afficher un drapeau, PDM affiche le code de la langue. Le menu conserve le nom de la langue et propose son nom en anglais si la police ne prend pas en charge son alphabet.
+- Android TV. Les deux options de restauration des DNS s’affichent sur des lignes séparées. La suppression des profils personnels demande toujours confirmation. Dans la section de configuration, la télécommande sélectionne d’abord l’export.
+- Connexions chiffrées. PDM contrôle plus précisément les certificats des résolveurs et conserve les certificats racines complémentaires nécessaires sur Android 5 à 7. Le client ADB intégré limite ses connexions à l’appareil local.
+- Performances. Les sections Configuration et À propos se chargent à l’ouverture. L’APK contient moins de ressources graphiques. Android 5, les quatre architectures et la prise en charge des pages mémoire de 16 Ko sont conservés.
+
 ## 2.4.24-beta.1 — 16 décembre 2026
 
 - DNS classique. Vous pouvez modifier les deux adresses IPv6. Changer ou effacer une IPv4 efface l’ancienne IPv6 associée, sauf si vous l’avez renseignée vous-même pendant la modification. Un simple changement de nom conserve vos adresses.

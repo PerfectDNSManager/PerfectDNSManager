@@ -237,8 +237,7 @@ open class MainActivity : AppCompatActivity() {
         // Premier lancement : si pas de langue choisie, définir la langue du système
         if (prefs.getString("language", null) == null) {
             val sysLang = java.util.Locale.getDefault().language
-            val supported = listOf("fr", "en", "es", "it", "pt", "ru", "zh", "ar", "hi", "bn", "ja", "de")
-            val lang = if (sysLang in supported) sysLang else "en"
+            val lang = AppLanguage.forCode(sysLang).code
             prefs.edit { putString("language", lang) }
         }
 
@@ -1191,23 +1190,10 @@ open class MainActivity : AppCompatActivity() {
 
     private fun updateLanguageButton() {
         val lang = prefs.getString("language", "fr") ?: "fr"
-        val flag = when (lang) {
-            "fr" -> "\uD83C\uDDEB\uD83C\uDDF7"
-            "en" -> "\uD83C\uDDEC\uD83C\uDDE7"
-            "es" -> "\uD83C\uDDEA\uD83C\uDDF8"
-            "it" -> "\uD83C\uDDEE\uD83C\uDDF9"
-            "pt" -> "\uD83C\uDDE7\uD83C\uDDF7"
-            "ru" -> "\uD83C\uDDF7\uD83C\uDDFA"
-            "zh" -> "\uD83C\uDDE8\uD83C\uDDF3"
-            "ar" -> "\uD83C\uDDF8\uD83C\uDDE6"
-            "hi" -> "\uD83C\uDDEE\uD83C\uDDF3"
-            "bn" -> "\uD83C\uDDE7\uD83C\uDDE9"
-            "ja" -> "\uD83C\uDDEF\uD83C\uDDF5"
-            "de" -> "\uD83C\uDDE9\uD83C\uDDEA"
-            else -> "\uD83C\uDDEC\uD83C\uDDE7"
-        }
-        // Chevron ▾ signale que c'est un dropdown de langue (sinon le flag seul est ambigu)
-        btnLanguage.text = getString(R.string.language_menu, flag)
+        val language = AppLanguage.forCode(lang)
+        val marker = language.marker(btnLanguage.paint)
+        btnLanguage.textSize = if (marker == language.code.uppercase(java.util.Locale.ROOT)) 18f else 28f
+        btnLanguage.text = getString(R.string.language_menu, marker)
     }
 
     private fun checkVersionMigration() {

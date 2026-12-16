@@ -165,6 +165,10 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/advanced_features_title"
+                app:drawableStartCompat="@drawable/ic_settings"
+                app:drawableTint="@color/pdm_accent_support"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
                 android:textColor="@color/pdm_accent_support"
                 android:textSize="16sp"
                 android:textStyle="bold"/>
@@ -431,6 +435,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="40dp"
                         android:text="@string/how_to_adb"
+                        app:drawableStartCompat="@drawable/ic_tools"
+                        app:drawableTint="@color/pdm_item_text"
+                        android:drawablePadding="6dp"
+                        android:gravity="center_vertical"
                         android:background="@drawable/focusable_item_background"
                         android:textColor="@color/pdm_item_text"
                         android:textSize="13sp"
@@ -615,54 +623,12 @@
                 android:textSize="16sp"/>
         </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/layoutImportExportContent"
+        <ViewStub
+            android:id="@+id/stubImportExport"
+            android:layout="@layout/settings_import_export"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone"
-            android:layout_marginTop="8dp">
-            <Button
-                android:id="@+id/btnExportConfig"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:text="@string/export_config_button"
-                android:background="@drawable/pdm_btn_info"
-                android:textColor="@color/pdm_text_primary"
-                android:textSize="14sp"
-                android:layout_marginBottom="4dp"
-                android:focusable="true" />
-            <Button
-                android:id="@+id/btnImportConfig"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:text="@string/import_config_button"
-                android:background="@drawable/pdm_btn_primary"
-                android:textColor="@color/pdm_text_primary"
-                android:textSize="14sp"
-                android:layout_marginBottom="4dp"
-                android:focusable="true" />
-            <Button
-                android:id="@+id/btnRestoreDns"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:text="@string/restore_dns_button"
-                android:background="@drawable/pdm_btn_info"
-                android:textColor="@color/pdm_text_primary"
-                android:textSize="14sp"
-                android:focusable="true" />
-            <Button
-                android:id="@+id/btnResetApp"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:text="@string/reset_app_button"
-                android:background="@drawable/pdm_btn_danger"
-                android:textColor="@color/pdm_text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:layout_marginTop="12dp"
-                android:focusable="true" />
-        </LinearLayout>
+            android:layout_marginTop="8dp" />
     </LinearLayout>
 
     <!-- "Me soutenir" — card dédiée, juste au-dessus de "À propos" pour rester
@@ -728,76 +694,12 @@
                 android:textSize="16sp"/>
         </FrameLayout>
 
-        <LinearLayout
-            android:id="@+id/layoutAboutContent"
+        <ViewStub
+            android:id="@+id/stubAbout"
+            android:layout="@layout/settings_about"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone"
-            android:layout_marginTop="10dp">
-
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switchBetaUpdates"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="52dp"
-                android:background="@drawable/pdm_btn_info"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:focusable="true"
-                android:text="@string/beta_updates_title"
-                android:textColor="@color/pdm_text_primary"
-                android:textSize="16sp" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/beta_updates_help" android:textColor="@color/pdm_text_secondary"
-                android:textSize="13sp" android:layout_marginTop="6dp" />
-
-            <!-- Bouton "Vérifier les mises à jour" plein-largeur. Le numéro de
-                 version courant est concaténé au runtime dans SettingsActivity. -->
-            <Button
-                android:id="@+id/btnCheckForUpdate"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="64dp"
-                android:text="@string/check_for_updates"
-                android:background="@drawable/pdm_btn_info"
-                android:textColor="@color/pdm_accent_alt"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:lineSpacingExtra="2dp"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:layout_marginTop="10dp"
-                android:layout_marginBottom="10dp"
-                android:focusable="true"/>
-
-            <!-- Encart "Aucune pub etc." sous le bloc maj — accent communautaire
-                 placé après l'action plutôt qu'en tête. -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/about_community_text"
-                android:textColor="@color/pdm_text_secondary"
-                android:textSize="13sp"
-                android:gravity="center"
-                android:lineSpacingExtra="2dp"
-                android:background="@color/pdm_tint_neutral"
-                android:padding="10dp"
-                android:layout_marginBottom="10dp"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/gpl_license_text"
-                android:textColor="@color/pdm_accent"
-                android:textSize="11sp"
-                android:gravity="center"
-                android:lineSpacingExtra="2dp"
-                android:background="@color/pdm_tint_accent"
-                android:padding="8dp"
-                android:autoLink="web"
-                android:linksClickable="true"/>
-        </LinearLayout>
+            android:layout_marginTop="10dp" />
     </LinearLayout>
 </LinearLayout>
 </ScrollView>

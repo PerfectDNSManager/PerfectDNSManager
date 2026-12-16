@@ -47,7 +47,6 @@ public class Http3ClientBuilder implements HttpClient.Builder {
 
     private Duration connectTimeout;
     private Long receiveBufferSize;
-    private boolean disableCertificateCheck;
     private boolean datagramEnabled;
     private boolean reliableStreamResetEnabled;
     private Logger logger;
@@ -137,11 +136,6 @@ public class Http3ClientBuilder implements HttpClient.Builder {
         return this;
     }
 
-    public Http3ClientBuilder disableCertificateCheck() {
-        disableCertificateCheck = true;
-        return this;
-    }
-
     public Http3ClientBuilder maxAdditionalOpenPeerInitiatedUnidirectionalStreams(int max) {
         if (max < 0) {
             throw new IllegalArgumentException("max must be >= 0");
@@ -193,6 +187,6 @@ public class Http3ClientBuilder implements HttpClient.Builder {
 
     @Override
     public HttpClient build() {
-        return new Http3Client(connectTimeout, receiveBufferSize, disableCertificateCheck, datagramEnabled, reliableStreamResetEnabled, additionalUnidirectionalStreams, additionalBidirectionalStreams, address, trustManager, keyManager, logger);
+        return new Http3Client(connectTimeout, receiveBufferSize, datagramEnabled, reliableStreamResetEnabled, additionalUnidirectionalStreams, additionalBidirectionalStreams, address, trustManager, keyManager, logger);
     }
 }

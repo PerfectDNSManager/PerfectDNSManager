@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layoutAboutContent"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/switchBetaUpdates"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="52dp"
+        android:background="@drawable/pdm_btn_info"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:focusable="true"
+        android:text="@string/beta_updates_title"
+        android:textColor="@color/pdm_text_primary"
+        android:textSize="16sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/beta_updates_help" android:textColor="@color/pdm_text_secondary"
+        android:textSize="13sp" android:layout_marginTop="6dp" />
+
+    <!-- Bouton "Vérifier les mises à jour" plein-largeur. Le numéro de
+         version courant est concaténé au runtime dans SettingsActivity. -->
+    <Button
+        android:id="@+id/btnCheckForUpdate"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="64dp"
+        android:text="@string/check_for_updates"
+        android:background="@drawable/pdm_btn_info"
+        android:textColor="@color/pdm_accent_alt"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:lineSpacingExtra="2dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="10dp"
+        android:focusable="true"/>
+
+    <!-- Encart "Aucune pub etc." sous le bloc maj — accent communautaire
+         placé après l'action plutôt qu'en tête. -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/about_community_text"
+        android:textColor="@color/pdm_text_secondary"
+        android:textSize="13sp"
+        android:gravity="center"
+        android:lineSpacingExtra="2dp"
+        android:background="@color/pdm_tint_neutral"
+        android:padding="10dp"
+        android:layout_marginBottom="10dp"/>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/gpl_license_text"
+        android:textColor="@color/pdm_accent"
+        android:textSize="11sp"
+        android:gravity="center"
+        android:lineSpacingExtra="2dp"
+        android:background="@color/pdm_tint_accent"
+        android:padding="8dp"
+        android:autoLink="web"
+        android:linksClickable="true"/>
+</LinearLayout>

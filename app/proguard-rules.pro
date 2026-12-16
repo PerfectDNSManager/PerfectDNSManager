@@ -19,3 +19,14 @@
 # Keep the small interface enumerator out of caller try/catch register merges.
 # The API 21 ART verifier rejects that merged shape after dex compilation.
 -keep class app.perfectdnsmanager.util.LocalNetworkInfo { *; }
+
+# Unused dependency implementations reported by Android Lint. Fail release
+# builds if R8 can no longer discard them. Recheck on BCPKIX/Kwik upgrades.
+# Prevent inlining or merging from moving these implementations elsewhere
+# before the discard checks. Shrinking can still remove all three classes.
+-keep,allowshrinking class org.bouncycastle.est.jcajce.JcaJceUtils$1 { *; }
+-keep,allowshrinking class org.bouncycastle.est.jcajce.JcaJceUtils$2 { *; }
+-keep,allowshrinking class tech.kwik.core.impl.QuicClientConnectionImpl$2 { *; }
+-checkdiscard class org.bouncycastle.est.jcajce.JcaJceUtils$1
+-checkdiscard class org.bouncycastle.est.jcajce.JcaJceUtils$2
+-checkdiscard class tech.kwik.core.impl.QuicClientConnectionImpl$2

@@ -7,6 +7,7 @@
     <string name="profile_transport" translatable="false">%1$s · %2$s</string>
     <string name="provider_score" translatable="false">(%1$d/%2$d) %3$s</string>
     <string name="selected_dns_summary" translatable="false">%1$s - %2$s (%3$s / %4$s)</string>
+    <string name="language_choice" translatable="false">%1$s %2$s</string>
     <string name="language_menu" translatable="false">%1$s ▾</string>
     <string name="section_collapsed" translatable="false">▶ %1$s</string>
     <string name="section_expanded" translatable="false">▼ %1$s</string>
