@@ -38,7 +38,9 @@ object ConfigValidation {
                 '}', ']' -> depth--
             }
         }
-        val root = JsonParser.parseString(json).asJsonObject
+        val document = JsonParser.parseString(json)
+        require(document.isJsonObject) { "Expected a configuration object" }
+        val root = document.asJsonObject
         root.remove(REJECTED_PROFILES_KEY)
         // V2 can recover lists already larger than the editor limits in earlier builds.
         // Keep legacy limits and allow bounded headroom for migration in format 2.

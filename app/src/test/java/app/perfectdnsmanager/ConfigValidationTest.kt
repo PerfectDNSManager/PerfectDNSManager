@@ -60,6 +60,16 @@ class ConfigValidationTest {
         reject("[".repeat(17) + "0" + "]".repeat(17))
         reject(" ".repeat(1024 * 1024 + 1))
     }
+    @Test fun onlyVersionedBackupsGetBoundedRecoverySpace() {
+        val padding = " ".repeat(1024 * 1024)
+        reject("{}" + padding)
+        val current = """{"backupFormat":2,"profiles":[]}"""
+        assertTrue(ConfigValidation.parse(current + padding).has("profiles"))
+        reject(current + padding.repeat(4))
+        reject("null")
+        reject("[]")
+    }
+
     @Test fun validatesFullUrls() {
         assertFalse(ProfileValidation.isValidPrimary(DnsType.DOH, "https://good.example:443@evil.example/x"))
         assertFalse(ProfileValidation.isValidPrimary(DnsType.DOH, "https://dns.example:99999/x"))
