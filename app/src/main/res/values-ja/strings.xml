@@ -616,4 +616,9 @@
     <string name="nextdns_single_export">選択した NextDNS アドレスのみを含め、他のプロトコル設定は含めません。</string>
     <string name="report_network_changed">ネットワークまたは DNS が変更されました。共有前にもう一度診断してください。</string>
     <string name="speedtest_personal_scope">DNS 選択画面で非表示のプロトコルも、個人プロファイルではテスト対象です。</string>
+    <string name="import_keep_lists">互換性のある項目がないリストは、この端末では変更されません。</string>
+    <string name="import_selection_rejected">バックアップで選択されている DNS は互換性がないため無視されます。</string>
+    <string name="import_rule_notice">インポート後に詳細設定がオフの場合、ルールは一時停止されます。</string>
+    <string name="nextdns_keep_separate">個別に保存したアドレスは保持されます。</string>
+    <string name="nextdns_account_fallback">プロファイルを削除しても、このアドレスはアカウントから引き続き利用できます。</string>
 </resources>

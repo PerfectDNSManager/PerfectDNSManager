@@ -2,6 +2,11 @@ package app.perfectdnsmanager.service
 
 import app.perfectdnsmanager.util.DnsWire
 import java.net.InetAddress
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import org.xbill.DNS.DClass
 import org.xbill.DNS.Flags
 import org.xbill.DNS.Message
@@ -41,7 +46,23 @@ internal object UnboundTransport {
                 }
             } catch (_: Exception) { false }
         }
-        // If both paths are inconclusive (e.g. network starting up), keep dual stack.
-        return ipv6Roots.any(::reachable) || !ipv4Roots.any(::reachable)
+        // Race the two roots within a family. A silent IPv6 path costs one
+        // timeout, not two. Only consult IPv4 if neither IPv6 probe succeeded.
+        val probes = Executors.newFixedThreadPool(2)
+        fun responds(roots: List<String>): Boolean = try {
+            probes.invokeAny(roots.map { ip -> Callable {
+                if (!reachable(ip)) throw java.io.IOException("No root reply")
+                true
+            } }, 750, TimeUnit.MILLISECONDS)
+        } catch (_: ExecutionException) { false }
+          catch (_: TimeoutException) { false }
+        return try {
+            responds(ipv6Roots) || !responds(ipv4Roots)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            true
+        } finally {
+            probes.shutdownNow()
+        }
     }
 }

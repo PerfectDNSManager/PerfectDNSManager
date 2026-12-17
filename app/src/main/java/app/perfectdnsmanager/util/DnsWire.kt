@@ -82,17 +82,6 @@ object DnsWire {
         return null
     }
 
-    /** Longueur en octets du nom encodé démarrant à [offset] (0x00 terminal inclus). */
-    fun qNameLength(data: ByteArray, offset: Int): Int {
-        var pos = offset
-        while (pos < data.size && data[pos].toInt() != 0) {
-            val len = data[pos].toInt() and 0xFF
-            if (len and 0xC0 == 0xC0) return pos - offset + 2 // pointeur de compression
-            pos += len + 1
-        }
-        return pos - offset + 1
-    }
-
     /** Requête DNS de type A/IN pour [host], avec l'ID de transaction donné. */
     fun buildQuery(host: String, txnId: Int): ByteArray {
         val qname = encodeQName(host)

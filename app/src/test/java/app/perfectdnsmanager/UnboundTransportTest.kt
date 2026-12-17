@@ -24,21 +24,21 @@ class UnboundTransportTest {
     }
 
     @Test fun unreachableIpv6WithWorkingIpv4UsesOnlyIpv4Transport() {
-        val tried = mutableSetOf<String>()
+        val tried = java.util.Collections.synchronizedSet(mutableSetOf<String>())
         assertFalse(UnboundTransport.allowIpv6(true, false) { address, query ->
             tried.add(address.hostAddress!!)
             if (address is Inet4Address) answer(query) else null
         })
-        assertEquals(3, tried.size)
+        assertTrue(tried.size in 3..4)
     }
 
     @Test fun secondIpv6RootCanConfirmConnectivityWithoutIpv4() {
-        var count = 0
+        val count = java.util.concurrent.atomic.AtomicInteger()
         assertTrue(UnboundTransport.allowIpv6(true, false) { address, query ->
             assertTrue(address is Inet6Address)
-            if (++count == 1) null else answer(query)
+            if (count.incrementAndGet() == 1) null else answer(query)
         })
-        assertEquals(2, count)
+        assertEquals(2, count.get())
     }
 
     @Test fun unansweredProbesDoNotDisableIpv6OnAnUnknownNetwork() {

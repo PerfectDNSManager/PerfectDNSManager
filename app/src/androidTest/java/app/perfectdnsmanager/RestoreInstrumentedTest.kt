@@ -116,6 +116,7 @@ class RestoreInstrumentedTest {
     }
 
     @Test fun importedDuplicateIdsAndMissingRuleIdsRemainIndependent() {
+        prefs.edit().putBoolean("advanced_features_enabled", true).commit()
         val first = DnsProfile(400000, "Demo", "one", DnsType.DOH, "https://one.example/q", isCustom = true)
         val second = first.copy(name = "two", primary = "https://two.example/q")
         val rules = listOf("one", "two").map {
@@ -188,5 +189,108 @@ class RestoreInstrumentedTest {
             """{"dnsPrefilter":{"builtin":false,"enabled":$enabled,"blocked":"$blocked","allowed":""}}""")
         assertNotEquals(summary(false, ""), summary(true, ""))
         assertNotEquals(summary(true, ""), summary(true, "one.example"))
+    }
+
+    private fun personal() = DnsProfile(911100, "Personal", "Home", DnsType.DOH,
+        "https://home.example/dns-query", isCustom = true)
+
+    @Test fun refusedListsAreNotEmptyLists() {
+        val local = requireNotNull(profiles.addProfile(personal()))
+        assertTrue(profiles.addAccount("demo123"))
+        val bad = """{"profiles":[{"type":"FUTURE"}],"nextDnsProfiles":["-bad"]}"""
+        val empty = """{"profiles":[],"nextDnsProfiles":[]}"""
+        assertNotEquals(manager.getConfigSummary(empty), manager.getConfigSummary(bad))
+        assertEquals(2, manager.importConfig(bad).rejectedProfileCount)
+        assertTrue(local in profiles.loadProfiles())
+        assertEquals(5, profiles.loadProfiles().count(profiles::isGenerated))
+        manager.importConfig(empty)
+        assertFalse(profiles.loadProfiles().any { it.isCustom })
+    }
+
+    @Test fun localArchiveSurvivesFullRestoreUntilReset() {
+        val store = context.getSharedPreferences("dns_profiles_v2", 0)
+        val raw = """{"isCustom":true,"id":911100,"providerName":"Demo","type":"FUTURE","extra":[1,2]}"""
+        store.edit().putString("profiles", "[$raw]").commit()
+        val saved = requireNotNull(profiles.addProfile(personal()))
+        assertNotEquals(911100L, saved.id)
+        val full = manager.exportConfigSelective()
+        assertFalse(full.contains("FUTURE"))
+        manager.importConfig(full)
+        val archived = JsonParser.parseString(store.getString("profiles", null)!!).asJsonArray
+        assertTrue(archived.any { it == JsonParser.parseString(raw) })
+        assertEquals(saved, profiles.loadProfiles().single { it.isCustom })
+        profiles.resetAll()
+        assertFalse(store.getString("profiles", "")!!.contains("FUTURE"))
+    }
+
+    @Test fun explicitNoSelectionDiffersFromPartialBackup() {
+        val full = manager.exportConfigSelective()
+        val partial = manager.exportConfigSelective(includeSelectedProfile = false)
+        assertTrue(JsonParser.parseString(full).asJsonObject["selectedProfile"].isJsonNull)
+        assertFalse(JsonParser.parseString(partial).asJsonObject.has("selectedProfile"))
+        profiles.replaceSelection(profiles.loadProfiles().first { it.type == DnsType.DOH })
+        manager.importConfig(partial)
+        assertTrue(prefs.contains("selected_profile_json"))
+        manager.importConfig(full)
+        assertFalse(prefs.contains("selected_profile_json"))
+    }
+
+    @Test fun rejectedSelectionIsReportedAndDoesNotClearValidChoice() {
+        profiles.replaceSelection(profiles.loadProfiles().first { it.type == DnsType.DOH })
+        val before = prefs.getString("selected_profile_json", null)
+        val raw = """{"selectedProfile":{"type":"FUTURE"}}"""
+        assertTrue(manager.getConfigSummary(raw).contains(context.getString(R.string.import_selection_rejected)))
+        val result = manager.importConfig(raw)
+        assertTrue(result.selectionRejected)
+        assertEquals(1, result.rejectedProfileCount)
+        assertEquals(before, prefs.getString("selected_profile_json", null))
+    }
+
+    @Test fun multilineLabelsDoNotBreakExistingBackups() {
+        val old = personal().copy(name = "Home\nOffice")
+        assertNull(profiles.addProfile(old))
+        context.getSharedPreferences("dns_profiles_v2", 0).edit().putString("profiles", Gson().toJson(listOf(old))).commit()
+        prefs.edit().putString("selected_profile_json", Gson().toJson(old)).commit()
+        val full = manager.exportConfigSelective()
+        assertEquals(0, manager.importConfig(full).rejectedProfileCount)
+        val restored = profiles.loadProfiles().single { it.isCustom }
+        assertEquals("Home Office", restored.name)
+        assertEquals(restored, Gson().fromJson(prefs.getString("selected_profile_json", null), DnsProfile::class.java))
+    }
+
+    @Test fun ruleStateFollowsEffectiveAdvancedSetting() {
+        val repo = DnsRewriteRepository(context)
+        val raw = """{"settings":{"advanced_features_enabled":true},"rewriteRules":[
+            {"fromDomain":"a.example","toDomain":"b.example","isEnabled":true}]}"""
+        try {
+            assertTrue(manager.importConfig(raw, false).rulesPaused)
+            assertFalse(repo.getAllRules().single().isEnabled)
+            assertFalse(manager.importConfig(raw, true).rulesPaused)
+            assertTrue(repo.getAllRules().single().isEnabled)
+            manager.importConfig("""{"settings":{"advanced_features_enabled":false}}""")
+            assertFalse(repo.getAllRules().single().isEnabled)
+        } finally { repo.replaceRules(emptyList()) }
+    }
+
+    @Test fun independentAddressAndAccountShareExactlyOneRowPerProtocol() {
+        profiles.addAccount("demo123")
+        profiles.replaceSelection(profiles.loadProfiles().single { it.isCustom && it.type == DnsType.DOH })
+        val single = manager.exportConfigSelective(includeNextDnsProfiles = false)
+        profiles.resetAll()
+        manager.importConfig(single)
+        val address = profiles.loadProfiles().single { it.isCustom }
+        profiles.addAccount("demo123")
+        val rows = profiles.loadProfiles()
+        assertSame(rows, profiles.loadProfiles())
+        val generated = rows.first(profiles::isGenerated)
+        assertEquals(4, profiles.generatedCount(generated))
+        assertTrue(profiles.accountProvides(address))
+        profiles.deleteGenerated(generated)
+        assertEquals(listOf(address), profiles.loadProfiles().filter { it.isCustom })
+        profiles.addAccount("demo123")
+        profiles.deleteProfile(address.id)
+        val selected = Gson().fromJson(prefs.getString("selected_profile_json", null), DnsProfile::class.java)
+        assertTrue(profiles.isGenerated(selected))
+        assertEquals(5, profiles.generatedCount(selected))
     }
 }

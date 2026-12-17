@@ -626,4 +626,9 @@
     <string name="nextdns_single_export">سيتم تضمين عنوان NextDNS المحدد فقط دون الخيارات الأخرى.</string>
     <string name="report_network_changed">تغيّرت الشبكة أو إعدادات DNS. أعد التشخيص قبل المشاركة.</string>
     <string name="speedtest_personal_scope">يشمل الاختبار الملفات الشخصية حتى للبروتوكولات المخفية في قائمة اختيار DNS.</string>
+    <string name="import_keep_lists">ستبقى القوائم التي لا تحتوي على أي عناصر متوافقة دون تغيير على هذا الجهاز.</string>
+    <string name="import_selection_rejected">خادم DNS المحدد في النسخة الاحتياطية غير متوافق وسيتم تجاهله.</string>
+    <string name="import_rule_notice">ستتوقف القواعد مؤقتًا إذا كانت الإعدادات المتقدمة معطلة بعد الاستيراد.</string>
+    <string name="nextdns_keep_separate">سيتم الاحتفاظ بالعناوين المحفوظة بشكل منفصل.</string>
+    <string name="nextdns_account_fallback">سيظل هذا العنوان متاحًا عبر الحساب بعد حذف الملف الشخصي.</string>
 </resources>

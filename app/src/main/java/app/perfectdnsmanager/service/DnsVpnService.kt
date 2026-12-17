@@ -160,10 +160,15 @@ class DnsVpnService : VpnService() {
     }
 
     // Local prefilter: immutable snapshots swapped by the control executor.
-    private data class TunnelSettings(val blockIpv6: Boolean, val antiDpi: Boolean, val excluded: String?)
+    private data class TunnelSettings(val blockIpv6: Boolean, val antiDpi: Boolean, val excluded: Set<String>)
     private fun tunnelSettings() = getSharedPreferences("prefs", MODE_PRIVATE).run {
         TunnelSettings(getBoolean("disable_ipv6", false), getBoolean("antidpi_enabled", false),
-            getString("excluded_apps_json", null))
+            getString("excluded_apps_json", null)?.let { json ->
+                runCatching {
+                    val entries = org.json.JSONArray(json)
+                    buildSet { for (i in 0 until entries.length()) add(entries.getString(i)) }
+                }.getOrNull()
+            }.orEmpty())
     }
     private lateinit var appliedTunnel: TunnelSettings
     private lateinit var appliedFilter: DnsPrefilterRepository.Settings
@@ -388,22 +393,9 @@ class DnsVpnService : VpnService() {
             if (!disableIpv6) builder.allowFamily(OsConstants.AF_INET6)
 
             // Split tunneling : exclure certaines apps du VPN
-            val excludedAppsJson = appliedTunnel.excluded
-            if (!excludedAppsJson.isNullOrEmpty()) {
-                try {
-                    val arr = org.json.JSONArray(excludedAppsJson)
-                    for (i in 0 until arr.length()) {
-                        val pkg = arr.getString(i)
-                        try {
-                            builder.addDisallowedApplication(pkg)
-                            Log.i(T, "Split tunnel: excluded $pkg")
-                        } catch (e: Exception) {
-                            Log.w(T, "Split tunnel: cannot exclude $pkg: ${e.message}")
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.w(T, "Split tunnel parse error: ${e.message}")
-                }
+            for (pkg in appliedTunnel.excluded) {
+                try { builder.addDisallowedApplication(pkg) }
+                catch (e: Exception) { Log.w(T, "Split tunnel: cannot exclude $pkg: ${e.message}") }
             }
 
             // IPv6 disable : capturer tout le trafic IPv6 dans le VPN (qui ne le transmet pas)
@@ -478,6 +470,11 @@ class DnsVpnService : VpnService() {
                 java.util.concurrent.LinkedBlockingQueue(512),
                 java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy()
             ).apply { allowCoreThreadTimeOut(true) }
+            // The context belongs to this tunnel. Never delay establishing it
+            // on a cold recursive lookup or prime a forwarding provider.
+            unboundBackends.forEach { (endpoint, backend) ->
+                if (app.perfectdnsmanager.data.UnboundMode.isRecursive(endpoint)) submitQuery { backend.primeRoot() }
+            }
             val localGeneration = sessionGeneration
             val localFd = vpnInterface!!.fileDescriptor
             tunnelToken = Any()
@@ -485,12 +482,13 @@ class DnsVpnService : VpnService() {
 
             tunReaderThread = Thread({
                 val poll = StructPollfd().apply { fd = localFd; events = OsConstants.POLLIN.toShort() }
+                val descriptors = arrayOf(poll)
                 val buf = ByteArray(32767)
                 while (isRunning && localGeneration == generation.get()) {
                     try {
                         // A blocking read can keep the TUN alive after close on old kernels.
                         // Poll a nonblocking descriptor so stop always retires this reader.
-                        if (Os.poll(arrayOf(poll), 250) == 0) continue
+                        if (Os.poll(descriptors, 250) == 0) continue
                         if (!isRunning || localGeneration != generation.get()) break
                         if (poll.revents.toInt() and (OsConstants.POLLERR or OsConstants.POLLHUP or OsConstants.POLLNVAL) != 0) break
                         val n = Os.read(localFd, buf, 0, buf.size)
@@ -576,8 +574,8 @@ class DnsVpnService : VpnService() {
                         return
                     }
                 }
-                if (modifiedQuery != null) originalQnameEncoded =
-                    query.copyOf()
+                // query is already detached from the reusable TUN read buffer.
+                if (modifiedQuery != null) originalQnameEncoded = query
             }
 
             // The upstream selection is untouched. Rejected names never enter its query pool.

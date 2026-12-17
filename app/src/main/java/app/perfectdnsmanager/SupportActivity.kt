@@ -55,17 +55,20 @@ class SupportActivity : PdmActivity() {
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(browser, false)
         browser.webViewClient = object : WebViewClient() {
-            @Suppress("DEPRECATION")
+            private fun sameOrigin(uri: Uri) = uri.scheme == "https" && uri.host == base.host &&
+                uri.port == base.port && uri.userInfo == null
+
+            @Deprecated("Required for WebView on API 21–23")
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
                 val uri = url.toUri()
-                if (uri.scheme == "https" && uri.host == base.host && uri.port == base.port && uri.userInfo == null) return false
+                if (sameOrigin(uri)) return false
+                // The old overload provides no indication of user interaction.
                 if (url == "https://sideshift.ai/legal") openBrowser(uri)
                 return true
             }
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
-                val trusted = uri.scheme == "https" && uri.host == base.host && uri.port == base.port && uri.userInfo == null
-                if (trusted) return false
+                if (sameOrigin(uri)) return false
                 if (request.isForMainFrame && request.hasGesture()) openBrowser(uri)
                 return true
             }

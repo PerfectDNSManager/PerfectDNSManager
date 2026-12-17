@@ -30,6 +30,8 @@ class ConfigManager(private val context: Context) {
         val rewriteRuleCount: Int,
         val nextDnsProfileCount: Int,
         val hasSelectedProfile: Boolean,
+        val selectionRejected: Boolean,
+        val rulesPaused: Boolean,
         val settingsRestored: Boolean
     )
 
@@ -58,8 +60,16 @@ class ConfigManager(private val context: Context) {
 
         if (includeSelectedProfile) {
             val selectedProfileJson = prefs.getString("selected_profile_json", null)
-            if (selectedProfileJson != null) {
-                root.add("selectedProfile", JsonParser.parseString(selectedProfileJson))
+            if (selectedProfileJson == null) {
+                root.add("selectedProfile", com.google.gson.JsonNull.INSTANCE)
+            } else {
+                val selected = JsonParser.parseString(selectedProfileJson).asJsonObject
+                for (key in listOf("name", "providerName")) {
+                    selected[key]?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.let {
+                        selected.addProperty(key, ProfileValidation.cleanLabel(it.asString))
+                    }
+                }
+                root.add("selectedProfile", selected)
             }
         }
 
@@ -91,7 +101,7 @@ class ConfigManager(private val context: Context) {
         }
 
         // Avoid producing a backup that the same build cannot read.
-        val encoded = gson.toJson(root)
+        val encoded = root.toString() // Preserve an explicit JSON null, even with Gson defaults.
         val checked = ConfigValidation.parse(encoded)
         require((checked[ConfigValidation.REJECTED_PROFILES_KEY]?.asInt ?: 0) == 0) { "Invalid profiles" }
         return encoded
@@ -162,13 +172,20 @@ class ConfigManager(private val context: Context) {
         }
 
         // ── Rewrite rules ──
+        val settings = root.getAsJsonObject("settings")
+        val advanced = settings?.get("advanced_features_enabled")?.takeIf { importSettings }?.asBoolean
+        val allowRules = advanced ?: prefs.getBoolean("advanced_features_enabled", false)
+        var rulesPaused = false
         var rewriteRuleCount = 0
         if (root.has("rewriteRules") && !root.get("rewriteRules").isJsonNull) {
             val ruleType = object : TypeToken<List<DnsRewriteRule>>() {}.type
             val rules: List<DnsRewriteRule> = gson.fromJson(root.get("rewriteRules"), ruleType)
             rewriteRuleCount = rules.size
 
-            DnsRewriteRepository(context).replaceRules(rules)
+            rulesPaused = !allowRules && rules.any { it.isEnabled }
+            DnsRewriteRepository(context).replaceRules(if (rulesPaused) rules.map { it.copy(isEnabled = false) } else rules)
+        } else if (advanced == false) {
+            rulesPaused = DnsRewriteRepository(context).disableAll()
         }
 
         if (!root.has("selectedProfile") && (root.has("profiles") || root.has("nextDnsProfiles"))) {
@@ -176,7 +193,6 @@ class ConfigManager(private val context: Context) {
         }
 
         // Only accept portable settings validated by ConfigValidation. Keep channel and permissions local.
-        val settings = root.getAsJsonObject("settings")
         var settingsRestored = false
         if (importSettings) {
             prefs.edit {
@@ -204,6 +220,8 @@ class ConfigManager(private val context: Context) {
             rewriteRuleCount = rewriteRuleCount,
             nextDnsProfileCount = nextDnsProfileCount,
             hasSelectedProfile = hasSelectedProfile,
+            selectionRejected = root.has(ConfigValidation.SELECTION_REJECTED),
+            rulesPaused = rulesPaused,
             settingsRestored = settingsRestored
         )
     }
@@ -225,6 +243,11 @@ class ConfigManager(private val context: Context) {
             if (root.has("exportDate") && !root.get("exportDate").isJsonNull) {
                 sb.appendLine(context.getString(R.string.label_value_fmt, context.getString(R.string.md_date), root.get("exportDate").asString))
             }
+
+            val refused = root[ConfigValidation.REJECTED_PROFILES_KEY]?.asInt ?: 0
+            if (refused > 0) sb.appendLine(context.getString(R.string.import_profiles_rejected, refused))
+            if (root.has(ConfigValidation.PROFILES_RETAINED) || root.has(ConfigValidation.ACCOUNTS_RETAINED))
+                sb.appendLine(context.getString(R.string.import_keep_lists))
 
             // Profiles
             if (root.has("profiles") && !root.get("profiles").isJsonNull) {
@@ -266,7 +289,9 @@ class ConfigManager(private val context: Context) {
                 } catch (_: Exception) {
                     sb.appendLine(context.getString(R.string.label_value_fmt, context.getString(R.string.export_toggle_selected_dns), context.getString(R.string.enabled)))
                 }
-            } else {
+            } else if (root.has(ConfigValidation.SELECTION_REJECTED)) {
+                sb.appendLine(context.getString(R.string.import_selection_rejected))
+            } else if (root.has("selectedProfile")) {
                 sb.appendLine(context.getString(R.string.label_value_fmt, context.getString(R.string.export_toggle_selected_dns), context.getString(R.string.report_label_none)))
             }
 
@@ -281,6 +306,7 @@ class ConfigManager(private val context: Context) {
                     }
                 }
                 sb.appendLine(context.getString(R.string.config_rules_summary, rulesArray.size(), enabledCount))
+                if (enabledCount > 0) sb.appendLine(context.getString(R.string.import_rule_notice))
                 rulesArray.take(16).forEach { rule ->
                     val o = rule.asJsonObject
                     sb.appendLine("  · ${o.get("fromDomain").asString} → ${o.get("toDomain").asString}")

@@ -51,13 +51,18 @@ class UnboundInstrumentedTest {
         else prefs.edit().remove("disable_ipv6").commit()
         try {
             UnboundBackend.open(context, "unbound://recursive").use { backend ->
-                for (type in listOf(Type.A, Type.AAAA)) {
+                val warmup = java.util.concurrent.FutureTask<Unit> { backend.primeRoot() }
+                Thread(warmup, "test-root-prime").start()
+                for (type in listOf(Type.A, Type.A, Type.A, Type.AAAA)) {
                     val request = query("cloudflare.com.", type)
+                    val start = android.os.SystemClock.elapsedRealtime()
                     val answer = Message(requireNotNull(backend.query(request)))
+                    android.util.Log.i("PdmRecursive", "blockV6=$blockIpv6 type=$type ms=${android.os.SystemClock.elapsedRealtime()-start}")
                     assertEquals(Rcode.NOERROR, answer.rcode)
                     assertTrue(answer.getSection(Section.ANSWER).any { it.type == type })
                     assertTrue(answer.header.getFlag(Flags.AD.toInt()))
                 }
+                warmup.get(22, TimeUnit.SECONDS)
                 val bogus = backend.query(query("dnssec-failed.org.", Type.A))
                 assertTrue(bogus == null || Message(bogus).rcode == Rcode.SERVFAIL)
             }

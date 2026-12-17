@@ -616,4 +616,9 @@
     <string name="nextdns_single_export">仅包含所选的 NextDNS 地址，不包含其他协议配置。</string>
     <string name="report_network_changed">网络或 DNS 已更改。请重新运行诊断后再分享。</string>
     <string name="speedtest_personal_scope">个人配置使用的协议即使在 DNS 选择中隐藏，也会参与测试。</string>
+    <string name="import_keep_lists">如果列表中没有兼容的条目，本设备上的相应列表将保持不变。</string>
+    <string name="import_selection_rejected">备份中选定的 DNS 不兼容，将被忽略。</string>
+    <string name="import_rule_notice">如果导入后高级设置处于关闭状态，规则将暂停。</string>
+    <string name="nextdns_keep_separate">将保留单独保存的地址。</string>
+    <string name="nextdns_account_fallback">删除配置后，该账号仍会提供此地址。</string>
 </resources>

@@ -49,6 +49,7 @@ class PdmApp : Application() {
         // material du handshake TLS).
         try { Security.insertProviderAt(Conscrypt.newProvider(), 1) } catch (_: Throwable) {}
         app.perfectdnsmanager.util.DnsTls.initialize(this)
+        app.perfectdnsmanager.util.PhysicalNetworks.initialize(this)
         try {
             // Première installation : forcer dark. Les utilisateurs existants (avec
             // la clé déjà présente, même valeur "system") gardent leur préférence.

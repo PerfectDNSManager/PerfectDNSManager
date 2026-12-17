@@ -20,6 +20,7 @@ class ProfileManager(private val context: Context) {
         val hidden: List<JsonObject>
     ) {
         val visible = DnsProfile.getDefaultPresets() + personal
+        var variants: Variants? = null
     }
 
     // One lock for every instance, including imports and edits from separate activities.
@@ -65,17 +66,25 @@ class ProfileManager(private val context: Context) {
 
     private fun accountIds() = accounts.getStringSet("profile_ids", emptySet()).orEmpty()
 
-    fun loadProfiles(): List<DnsProfile> {
-        val stored = storedProfiles()
+    private data class Variants(val accounts: Set<String>, val format: String, val rows: List<DnsProfile>)
+
+    fun loadProfiles(): List<DnsProfile> = synchronized(storeLock) {
+        val snapshot = snapshot()
+        val stored = snapshot.visible
         val ids = accountIds()
         if (ids.isEmpty()) return stored
+        // Cache at most one localized view of the current immutable profile snapshot.
+        val format = context.getString(R.string.nextdns_profile_name_fmt)
+        snapshot.variants?.takeIf { it.accounts == ids && it.format == format }?.let { return it.rows }
         val endpoints = stored.filter { it.isCustom }.mapTo(mutableSetOf()) { it.type to it.primary }
         val variants = ids.sorted().filter(NextDnsProfiles::validId).flatMap { id ->
             val name = context.getString(R.string.nextdns_profile_name_fmt, id)
             // Plain DNS has no account identifier and is already listed as a preset.
             DnsType.entries.filter { it != DnsType.DEFAULT }.map { NextDnsProfiles.profile(id, it, name) }
         }
-        return stored + variants.filter { endpoints.add(it.type to it.primary) }
+        val rows = stored + variants.filter { endpoints.add(it.type to it.primary) }
+        snapshot.variants = Variants(ids.toSet(), format, rows)
+        rows
     }
 
     internal fun storedProfiles(): List<DnsProfile> = snapshot().visible
@@ -86,7 +95,12 @@ class ProfileManager(private val context: Context) {
         }
     }
 
-    internal fun importProfiles(profiles: List<DnsProfile>) = saveProfiles(profiles)
+    internal fun importProfiles(profiles: List<DnsProfile>): Unit = synchronized(storeLock) {
+        // An import replaces editable profiles only. Archived rows stay local until resetAll.
+        val hidden = snapshot().hidden
+        write(profiles.filter { it.isCustom }.repairProfileIds(reservedIds(hidden)), hidden)
+        Unit
+    }
 
     fun addAccount(id: String): Boolean = synchronized(storeLock) {
         val current = accountIds()
@@ -143,6 +157,19 @@ class ProfileManager(private val context: Context) {
             storedProfiles().none { it.id == profile.id } &&
             NextDnsProfiles.resolverId(profile.primary) in accountIds()
 
+    fun accountProvides(profile: DnsProfile): Boolean {
+        if (profile.providerName != "NextDNS" || !profile.isCustom || profile.type == DnsType.DEFAULT) return false
+        val id = NextDnsProfiles.resolverId(profile.primary) ?: return false
+        return id in accountIds() && NextDnsProfiles.profile(id, profile.type, profile.name).primary == profile.primary
+    }
+
+    fun generatedCount(profile: DnsProfile): Int {
+        val id = NextDnsProfiles.resolverId(profile.primary) ?: return 0
+        return loadProfiles().count {
+            it.id < 0 && it.providerName == "NextDNS" && it.isCustom && NextDnsProfiles.resolverId(it.primary) == id
+        }
+    }
+
     fun deleteGenerated(profile: DnsProfile): Unit = synchronized(storeLock) {
         if (!isGenerated(profile)) return
         val id = NextDnsProfiles.resolverId(profile.primary) ?: return
@@ -171,8 +198,14 @@ class ProfileManager(private val context: Context) {
     fun deleteProfile(profileId: Long): Unit = synchronized(storeLock) {
         val old = snapshot()
         val item = old.personal.singleOrNull { it.id == profileId } ?: return
-        if (selection()?.let { it.id == profileId && it.isCustom } == true) replaceSelection(null)
+        val wasSelected = selection()?.let { it.id == profileId && it.isCustom } == true
         write(old.personal - item, old.hidden)
+        if (wasSelected) {
+            val fallback = if (item.providerName == "NextDNS") loadProfiles().firstOrNull {
+                it.id < 0 && it.type == item.type && it.primary == item.primary
+            } else null
+            replaceSelection(fallback)
+        }
     }
 
     fun updateProfile(updated: DnsProfile): Unit = synchronized(storeLock) {

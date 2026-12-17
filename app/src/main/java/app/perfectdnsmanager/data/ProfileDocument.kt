@@ -22,7 +22,8 @@ internal object ProfileDocument {
                 // old or corrupted input). copy() checks them before validation.
                 @Suppress("SENSELESS_COMPARISON")
                 if (p == null || p.primary == null || p.type == null || p.name == null || p.providerName == null) p
-                else p.copy(primary = ProfileValidation.normalizeEndpoint(p.primary))
+                else p.copy(primary = ProfileValidation.normalizeEndpoint(p.primary),
+                    name = ProfileValidation.cleanLabel(p.name), providerName = ProfileValidation.cleanLabel(p.providerName))
             }.getOrNull()
             Entry(raw, profile)
         }

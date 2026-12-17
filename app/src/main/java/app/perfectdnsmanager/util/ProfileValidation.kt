@@ -58,6 +58,11 @@ object ProfileValidation {
         DnsType.DOT -> isHostname(raw)
         DnsType.DEFAULT -> isIpv4(raw)
     }
+    // A name stored by an older multiline editor must remain exportable.
+    internal fun cleanLabel(value: String) = if (value.any { it.isISOControl() })
+        value.map { if (it.isISOControl()) ' ' else it }.joinToString("").trim()
+    else value
+
     fun isUsable(profile: DnsProfile?): Boolean {
         if (profile == null) return false
         if (ProfileCatalog.isRetiredPreset(profile)) return false
@@ -68,8 +73,8 @@ object ProfileValidation {
             if (app.perfectdnsmanager.data.UnboundMode.isRecursive(profile.primary) && !profile.secondary.isNullOrBlank()) return false
             if (profile.secondary?.let(app.perfectdnsmanager.data.UnboundMode::isRecursive) == true) return false
         }
-        return profile.name.isNotBlank() && profile.name.length <= 128 &&
-            profile.providerName.isNotBlank() && profile.providerName.length <= 128 &&
+        return profile.name.isNotBlank() && profile.name.length <= 128 && profile.name.none { it.isISOControl() } &&
+            profile.providerName.isNotBlank() && profile.providerName.length <= 128 && profile.providerName.none { it.isISOControl() } &&
             listOfNotNull(profile.primaryV6, profile.secondaryV6).all { it.isBlank() || isIpv6(it) } &&
             isValidPrimary(profile.type, profile.primary) &&
             (profile.secondary.isNullOrBlank() || isValidPrimary(profile.type, profile.secondary))

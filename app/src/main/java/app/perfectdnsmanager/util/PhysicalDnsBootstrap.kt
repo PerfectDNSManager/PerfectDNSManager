@@ -11,7 +11,7 @@ object PhysicalDnsBootstrap {
     fun lookup(context: Context, host: String): List<InetAddress> {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val networks = try {
-            cm.allNetworks.filter { network ->
+            PhysicalNetworks.candidates(cm).filter { network ->
                 val caps = cm.getNetworkCapabilities(network)
                 caps != null && !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
                     caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)

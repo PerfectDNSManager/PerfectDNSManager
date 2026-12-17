@@ -622,4 +622,9 @@
     <string name="nextdns_single_export">Будет включён только выбранный адрес NextDNS без других вариантов.</string>
     <string name="report_network_changed">Сеть или DNS изменились. Повторите диагностику перед отправкой.</string>
     <string name="speedtest_personal_scope">Личные профили тестируются и для протоколов, скрытых в списке DNS.</string>
+    <string name="import_keep_lists">Списки без совместимых записей на этом устройстве останутся без изменений.</string>
+    <string name="import_selection_rejected">Выбранный в резервной копии DNS несовместим и будет пропущен.</string>
+    <string name="import_rule_notice">Если после импорта расширенные настройки отключены, правила будут приостановлены.</string>
+    <string name="nextdns_keep_separate">Отдельно сохранённые адреса останутся.</string>
+    <string name="nextdns_account_fallback">После удаления профиля этот адрес останется доступен через учётную запись.</string>
 </resources>

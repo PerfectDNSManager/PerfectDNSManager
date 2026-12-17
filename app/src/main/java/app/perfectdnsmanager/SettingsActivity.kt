@@ -1380,6 +1380,8 @@ class SettingsActivity : PdmActivity() {
         msg.appendLine(getString(R.string.import_profiles_count, result.profileCount))
         msg.appendLine(getString(R.string.import_rewrite_count, result.rewriteRuleCount))
         msg.appendLine(getString(R.string.import_nextdns_count, result.nextDnsProfileCount))
+        if (result.selectionRejected) msg.appendLine(getString(R.string.import_selection_rejected))
+        if (result.rulesPaused) msg.appendLine(getString(R.string.import_rule_notice))
         if (result.rejectedProfileCount > 0) {
             // Le silence sur des profils écartés serait pire que le rejet lui-même.
             msg.appendLine(getString(R.string.import_profiles_rejected, result.rejectedProfileCount))

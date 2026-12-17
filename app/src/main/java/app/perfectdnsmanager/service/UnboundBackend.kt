@@ -43,9 +43,18 @@ internal class UnboundStartup(recursive: Boolean) {
     }
 }
 
-class UnboundBackend private constructor(handle: Long, recursive: Boolean) : Closeable {
+class UnboundBackend private constructor(handle: Long, private val recursive: Boolean) : Closeable {
     private val nativeHandle = AtomicLong(handle)
     private val startup = UnboundStartup(recursive)
+    // Route probes do not populate libunbound's cache. Prime only the selected
+    // recursive context, without spending the first user query's retry budget.
+    // The usual destroy path cancels an outstanding native request.
+    internal fun primeRoot() {
+        if (!recursive) return
+        val handle = nativeHandle.get()
+        if (handle != 0L) UnboundNative.resolve(handle, ".", Type.NS)
+    }
+
     fun query(query: ByteArray): ByteArray? = try {
         require(query.size in 12..DnsMessages.MAX_BYTES)
         val request = Message(query)

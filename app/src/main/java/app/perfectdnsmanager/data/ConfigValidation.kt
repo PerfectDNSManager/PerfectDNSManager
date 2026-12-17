@@ -13,6 +13,9 @@ object ConfigValidation {
     internal const val RECOVERY_FACTOR = 2
     /** Clé interne ajoutée au document validé : nombre de profils écartés. */
     const val REJECTED_PROFILES_KEY = "__rejectedProfiles"
+    internal const val SELECTION_REJECTED = "__selectionRejected"
+    internal const val PROFILES_RETAINED = "__profilesRetained"
+    internal const val ACCOUNTS_RETAINED = "__accountsRetained"
     private val gson = Gson()
     const val MAX_PERSONAL_PROFILES = 512
     const val MAX_ACCOUNTS = 128
@@ -41,7 +44,11 @@ object ConfigValidation {
         val document = JsonParser.parseString(json)
         require(document.isJsonObject) { "Expected a configuration object" }
         val root = document.asJsonObject
-        root.remove(REJECTED_PROFILES_KEY)
+        listOf(REJECTED_PROFILES_KEY, SELECTION_REJECTED, PROFILES_RETAINED, ACCOUNTS_RETAINED)
+            .forEach { root.remove(it) }
+        fun rejected(count: Int = 1) {
+            root.addProperty(REJECTED_PROFILES_KEY, (root[REJECTED_PROFILES_KEY]?.asInt ?: 0) + count)
+        }
         // V2 can recover lists already larger than the editor limits in earlier builds.
         // Keep legacy limits and allow bounded headroom for migration in format 2.
         val recovery = if (root["backupFormat"]?.toString() == "2") RECOVERY_FACTOR else 1
@@ -90,11 +97,20 @@ object ConfigValidation {
                 item.asJsonObject.takeUnless { it["isCustom"].asBoolean }?.get("id")?.asLong
             }.toSet()
             require(kept.size() - builtinIds.size <= MAX_PERSONAL_PROFILES * recovery) { "Invalid profiles" }
-            root.addProperty(REJECTED_PROFILES_KEY, value.asJsonArray.size() - kept.size())
-            root.add("profiles", kept)
+            val refused = value.asJsonArray.size() - kept.size()
+            rejected(refused)
+            // Empty by choice clears the list. An incompatible list must not clear it.
+            if (refused > 0 && kept.size() == builtinIds.size) {
+                root.remove("profiles")
+                root.addProperty(PROFILES_RETAINED, true)
+            } else root.add("profiles", kept)
         }
         root.get("selectedProfile")?.let {
-            if (!it.isJsonNull && runCatching { profile(it) }.isFailure) root.remove("selectedProfile")
+            if (!it.isJsonNull && runCatching { profile(it) }.isFailure) {
+                rejected()
+                root.remove("selectedProfile")
+                root.addProperty(SELECTION_REJECTED, true)
+            }
         }
         array("rewriteRules", MAX_RULES * recovery) { e ->
             require(e.isJsonObject) { "Invalid rewrite rule" }
@@ -107,11 +123,15 @@ object ConfigValidation {
         }
         val accounts = linkedSetOf<String>()
         array("nextDnsProfiles", MAX_ACCOUNTS * recovery) { element ->
-            val id = text(element, 64)
-            if (NextDnsProfiles.validId(id)) accounts.add(id)
-            else root.addProperty(REJECTED_PROFILES_KEY, (root[REJECTED_PROFILES_KEY]?.asInt ?: 0) + 1)
+            val id = element.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+            if (id != null && NextDnsProfiles.validId(id)) accounts.add(id) else rejected()
         }
-        if (root.has("nextDnsProfiles")) root.add("nextDnsProfiles", gson.toJsonTree(accounts))
+        root.getAsJsonArray("nextDnsProfiles")?.let {
+            if (it.size() > 0 && accounts.isEmpty()) {
+                root.remove("nextDnsProfiles")
+                root.addProperty(ACCOUNTS_RETAINED, true)
+            } else root.add("nextDnsProfiles", gson.toJsonTree(accounts))
+        }
         array("excludedApps", MAX_EXCLUSIONS * recovery) { require(appId.matches(text(it))) { "Invalid application ID" } }
         array("testDomains", MAX_DOMAINS * recovery) { e ->
             require(e.isJsonObject) { "Invalid test domain" }

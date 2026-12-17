@@ -622,4 +622,9 @@
     <string name="nextdns_single_export">Verrà incluso solo l’indirizzo NextDNS selezionato, senza le altre varianti.</string>
     <string name="report_network_changed">La rete o il DNS sono cambiati. Ripeti la diagnostica prima di condividere.</string>
     <string name="speedtest_personal_scope">Il test include i profili personali anche per i protocolli nascosti nella selezione DNS.</string>
+    <string name="import_keep_lists">Gli elenchi senza voci compatibili resteranno invariati su questo dispositivo.</string>
+    <string name="import_selection_rejected">Il DNS selezionato nel backup non è compatibile e verrà ignorato.</string>
+    <string name="import_rule_notice">Se le impostazioni avanzate risultano disattivate dopo l’importazione, le regole verranno sospese.</string>
+    <string name="nextdns_keep_separate">Gli indirizzi salvati separatamente verranno conservati.</string>
+    <string name="nextdns_account_fallback">Dopo la rimozione del profilo, questo indirizzo resterà disponibile tramite l’account.</string>
 </resources>

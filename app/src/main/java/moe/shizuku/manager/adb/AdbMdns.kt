@@ -12,6 +12,7 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.Observer
 import java.io.IOException
+import kotlinx.coroutines.asExecutor
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
@@ -22,11 +23,14 @@ class AdbMdns(
     private val observer: Observer<Int>
 ) {
 
-    private var registered = false
-    private var running = false
+    @Volatile private var registered = false
+    @Volatile private var running = false
     private var serviceName: String? = null
     private val listener = DiscoveryListener(this)
     private val nsdManager: NsdManager = context.getSystemService(NsdManager::class.java)
+
+    // Keep references to API 34 callback types out of the legacy class.
+    private val pending = mutableMapOf<String, () -> Unit>()
 
     fun start() {
         if (running) return
@@ -39,6 +43,8 @@ class AdbMdns(
     fun stop() {
         if (!running) return
         running = false
+        val cancel = synchronized(pending) { pending.values.toList().also { pending.clear() } }
+        cancel.forEach { it() }
         if (registered) {
             nsdManager.stopServiceDiscovery(listener)
         }
@@ -46,6 +52,7 @@ class AdbMdns(
 
     private fun onDiscoveryStart() {
         registered = true
+        if (!running) runCatching { nsdManager.stopServiceDiscovery(listener) }
     }
 
     private fun onDiscoveryStop() {
@@ -53,23 +60,52 @@ class AdbMdns(
     }
 
     private fun onServiceFound(info: NsdServiceInfo) {
-        nsdManager.resolveService(info, ResolveListener(this))
+        if (!running) return
+        if (Build.VERSION.SDK_INT >= 34) watchService(info)
+        else {
+            // Android 11–13 have only the one-shot resolution API.
+            @Suppress("DEPRECATION")
+            nsdManager.resolveService(info, ResolveListener(this))
+        }
+    }
+
+    @RequiresApi(34)
+    private fun watchService(info: NsdServiceInfo) {
+        val name = info.serviceName
+        synchronized(pending) {
+            if (!running || name in pending) return
+            val callback = object : NsdManager.ServiceInfoCallback {
+                override fun onServiceUpdated(serviceInfo: NsdServiceInfo) {
+                    if (running) onServiceResolved(serviceInfo, serviceInfo.hostAddresses)
+                }
+                override fun onServiceLost() { this@AdbMdns.onServiceLost(info) }
+                override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
+                    synchronized(pending) { pending.remove(name) }
+                }
+                override fun onServiceInfoCallbackUnregistered() = Unit
+            }
+            pending[name] = { runCatching { nsdManager.unregisterServiceInfoCallback(callback) }; Unit }
+            try {
+                nsdManager.registerServiceInfoCallback(info, kotlinx.coroutines.Dispatchers.IO.asExecutor(), callback)
+            } catch (_: RuntimeException) {
+                pending.remove(name)
+            }
+        }
     }
 
     private fun onServiceLost(info: NsdServiceInfo) {
-        if (info.serviceName == serviceName) observer.onChanged(-1)
+        synchronized(pending) { pending.remove(info.serviceName) }?.invoke()
+        if (running && info.serviceName == serviceName) observer.onChanged(-1)
     }
 
-    private fun onServiceResolved(resolvedService: NsdServiceInfo) {
-        if (running && NetworkInterface.getNetworkInterfaces()
-                .asSequence()
-                .any { networkInterface ->
-                    networkInterface.inetAddresses
-                        .asSequence()
-                        .any { resolvedService.host.hostAddress == it.hostAddress }
-                }
-            && isPortAvailable(resolvedService.port)
-        ) {
+    private fun onServiceResolved(resolvedService: NsdServiceInfo, addresses: List<java.net.InetAddress>) {
+        if (!running || addresses.isEmpty() || resolvedService.port !in 1..65535) return
+        val local = runCatching {
+            NetworkInterface.getNetworkInterfaces()?.asSequence()?.any { iface ->
+                iface.inetAddresses.asSequence().any { it in addresses }
+            } == true
+        }.getOrDefault(false)
+        if (local && isPortAvailable(resolvedService.port) && running) {
             serviceName = resolvedService.serviceName
             observer.onChanged(resolvedService.port)
         }
@@ -122,7 +158,9 @@ class AdbMdns(
         override fun onResolveFailed(nsdServiceInfo: NsdServiceInfo, i: Int) {}
 
         override fun onServiceResolved(nsdServiceInfo: NsdServiceInfo) {
-            adbMdns.onServiceResolved(nsdServiceInfo)
+            // Only registered on API 30–33.
+            @Suppress("DEPRECATION")
+            adbMdns.onServiceResolved(nsdServiceInfo, listOfNotNull(nsdServiceInfo.host))
         }
 
     }

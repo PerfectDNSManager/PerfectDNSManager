@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.4.32-beta.1 — 17 décembre 2026
+
+- Sauvegardes. Une liste de profils ou de comptes NextDNS entièrement incompatible laisse vos données locales intactes. L’aperçu signale les refus avant confirmation. Les profils archivés sur la box survivent à la restauration.
+- Sélection DNS. Une sauvegarde complète sans DNS sélectionné efface le choix dans PDM. Si la sélection a été exclue de la sauvegarde, le choix actuel est conservé tant qu’il reste disponible. Une sélection incompatible est signalée.
+- Profils personnels. Les anciens noms sur plusieurs lignes sont remis sur une ligne pour permettre l’export. Les nouvelles saisies refusent les caractères de contrôle.
+- Réécritures. Les règles importées restent en pause si les paramètres DNS avancés sont désactivés.
+- NextDNS. La confirmation indique combien de variantes seront supprimées et prévient si une adresse restera disponible. La liste des variantes est réutilisée tant que les profils, les comptes et la langue restent identiques.
+- Unbound autonome. Les deux serveurs racine testés pour chaque famille réseau sont interrogés en parallèle. Le cache du résolveur actif est amorcé en arrière-plan. DNSSEC reste activé et le mode autonome reste indépendant des fournisseurs.
+- VPN. Réordonner la liste des applications exclues ne relance plus le tunnel. Moins de copies en mémoire lors de la réécriture des requêtes DNS.
+- Compatibilité. Suivi des réseaux physiques et découverte locale ADB adaptés aux versions récentes d’Android. Les anciens chemins restent disponibles à partir d’Android 5 pour le DNS et d’Android 11 pour l’appairage sans fil. Les quatre architectures sont conservées.
+
 ## 2.4.31-beta.1 — 17 décembre 2026
 
 - Profils et réécritures. PDM corrige les identifiants absents ou en double à la restauration. Supprimer une entrée conserve les autres et leur sélection. Les règles reconnaissent aussi les noms avec un point final, quelle que soit la casse.

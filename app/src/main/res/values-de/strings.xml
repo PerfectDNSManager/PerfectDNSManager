@@ -618,4 +618,9 @@
     <string name="nextdns_single_export">Nur die ausgewählte NextDNS-Adresse wird übernommen, ohne die anderen Varianten.</string>
     <string name="report_network_changed">Netzwerk oder DNS hat sich geändert. Vor dem Teilen die Diagnose erneut ausführen.</string>
     <string name="speedtest_personal_scope">Persönliche Profile werden auch für Protokolle getestet, die in der DNS-Auswahl ausgeblendet sind.</string>
+    <string name="import_keep_lists">Listen ohne kompatible Einträge bleiben auf diesem Gerät unverändert.</string>
+    <string name="import_selection_rejected">Das ausgewählte DNS-Profil der Sicherung ist inkompatibel und wird ignoriert.</string>
+    <string name="import_rule_notice">Sind die erweiterten Einstellungen nach dem Import deaktiviert, werden die Regeln pausiert.</string>
+    <string name="nextdns_keep_separate">Separat gespeicherte Adressen bleiben erhalten.</string>
+    <string name="nextdns_account_fallback">Nach dem Löschen des Profils stellt das Konto diese Adresse weiterhin bereit.</string>
 </resources>

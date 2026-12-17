@@ -221,9 +221,16 @@ class DnsProviderDetailActivity : PdmActivity() {
 
     private fun confirmDeleteProfile(profile: DnsProfile, profileManager: app.perfectdnsmanager.data.ProfileManager) {
         val generated = profileManager.isGenerated(profile)
-        val message = if (generated) getString(R.string.delete_nextdns_account,
-            NextDnsProfiles.resolverId(profile.primary), DnsType.entries.count { it != DnsType.DEFAULT })
-            else "${profile.providerName} — ${profile.name}\n${profile.primary}"
+        val message = if (generated) {
+            val count = profileManager.generatedCount(profile)
+            val prompt = getString(R.string.delete_nextdns_account, NextDnsProfiles.resolverId(profile.primary), count)
+            if (count < DnsType.entries.count { it != DnsType.DEFAULT })
+                prompt + "\n" + getString(R.string.nextdns_keep_separate) else prompt
+        } else {
+            val prompt = "${profile.providerName} — ${profile.name}\n${profile.primary}"
+            if (profileManager.accountProvides(profile))
+                prompt + "\n" + getString(R.string.nextdns_account_fallback) else prompt
+        }
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.delete_profile_title))
             .setMessage(message)

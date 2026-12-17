@@ -618,4 +618,9 @@
     <string name="nextdns_single_export">केवल चुना गया NextDNS पता शामिल होगा, बाकी विकल्प नहीं।</string>
     <string name="report_network_changed">नेटवर्क या DNS बदल गया है। साझा करने से पहले दोबारा जाँच करें।</string>
     <string name="speedtest_personal_scope">DNS चयन में छिपे प्रोटोकॉल के लिए भी निजी प्रोफ़ाइल की जाँच होती है।</string>
+    <string name="import_keep_lists">जिस सूची की कोई भी प्रविष्टि संगत नहीं है, वह इस डिवाइस पर नहीं बदलेगी।</string>
+    <string name="import_selection_rejected">बैकअप में चुना गया DNS संगत नहीं है और उसे छोड़ दिया जाएगा।</string>
+    <string name="import_rule_notice">आयात के बाद उन्नत सेटिंग बंद होने पर नियम रोक दिए जाएँगे।</string>
+    <string name="nextdns_keep_separate">अलग से सहेजे गए पते रखे जाएँगे।</string>
+    <string name="nextdns_account_fallback">प्रोफ़ाइल हटाने के बाद भी यह पता खाते से उपलब्ध रहेगा।</string>
 </resources>
