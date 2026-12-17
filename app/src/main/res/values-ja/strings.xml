@@ -611,4 +611,9 @@
     <string name="update_verification_failed">APK を検証できないため、インストールを中止しました。</string>
     <string name="update_check_incomplete">更新の確認が完了しませんでした。後でもう一度お試しください。</string>
     <string name="speedtest_query_pair">初回 / 次の問い合わせ（ミリ秒）</string>
+    <string name="list_limit">リストの上限（%1$d 件）に達しました。</string>
+    <string name="delete_nextdns_account">NextDNS アカウント %1$s と全 %2$d 種類のプロトコル設定を PDM から削除しますか？</string>
+    <string name="nextdns_single_export">選択した NextDNS アドレスのみを含め、他のプロトコル設定は含めません。</string>
+    <string name="report_network_changed">ネットワークまたは DNS が変更されました。共有前にもう一度診断してください。</string>
+    <string name="speedtest_personal_scope">DNS 選択画面で非表示のプロトコルも、個人プロファイルではテスト対象です。</string>
 </resources>

@@ -36,6 +36,10 @@ import app.perfectdnsmanager.util.DnsLeakTester
 import app.perfectdnsmanager.util.LocaleHelper
 import app.perfectdnsmanager.util.PrivateDnsGuard
 import app.perfectdnsmanager.util.SpeedTester
+import app.perfectdnsmanager.util.DiagnosticNetwork
+import app.perfectdnsmanager.util.WanProbe
+import app.perfectdnsmanager.util.SecureReportBuilder
+import app.perfectdnsmanager.data.TestDomains
 import app.perfectdnsmanager.util.UrlBlockingTester
 import com.google.gson.Gson
 import androidx.lifecycle.lifecycleScope
@@ -99,16 +103,12 @@ open class MainActivity : PdmActivity() {
     private var lastManualDisableMs = 0L
     private var isGenerating = false
     private var generatingThread: Thread? = null
-    private var lastSpeedResult: SpeedTester.SpeedResult? = null
-    private var lastLeakResult: DnsLeakTester.LeakResult? = null
-    private var lastLeakIspResult: DnsLeakTester.LeakResult? = null
-    // @Volatile : écrit par generatingThread, lu par le thread UI (visibilité
-    // sinon non garantie → case « blocage » désactivée alors que le résultat existe).
-    @Volatile private var lastBlockingResult: UrlBlockingTester.BlockingResult? = null
+    private var savedReport: SecureReportBuilder.Snapshot? = null
+    private var reportNetwork: DiagnosticNetwork? = null
+    private var displayedNetwork: DiagnosticNetwork? = null
     private var lastIpv4: String? = null
     private var lastIpv6: String? = null
     private var lastCarrierName: String? = null
-    private var reportGenerated = false
 
     /** Détermine la méthode d'application depuis le type de profil. DoT → ADB, sinon → VPN */
     private fun methodForProfile(profile: DnsProfile?): String {
@@ -286,144 +286,78 @@ open class MainActivity : PdmActivity() {
     /** Rafraîchissement réseau en cours : évite les rafales redondantes. */
     private var ipRefreshJob: kotlinx.coroutines.Job? = null
 
-    private fun refreshIpDisplay() {
-        // ── Phase 1 : données synchrones (rendu instantané, pas d'IO) ──
-        val localIp = app.perfectdnsmanager.util.LocalNetworkInfo.ipv4Address()
+    private fun diagnosticNetwork() = DiagnosticNetwork.capture(this, selectedProfile,
+        prefs.getBoolean("disable_ipv6", false))
 
-        val connType = try {
-            val cm = getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                val nc = cm.getNetworkCapabilities(cm.activeNetwork)
-                when {
-                    nc?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) == true -> "Ethernet"
-                    nc?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true -> "WiFi"
-                    nc?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) == true -> "4G/5G"
-                    else -> getString(R.string.report_conn_unknown)
-                }
-            } else {
-                @Suppress("DEPRECATION")
-                when (cm.activeNetworkInfo?.type) {
-                    android.net.ConnectivityManager.TYPE_ETHERNET -> "Ethernet"
-                    android.net.ConnectivityManager.TYPE_WIFI -> "WiFi"
-                    android.net.ConnectivityManager.TYPE_MOBILE -> "4G/5G"
-                    else -> getString(R.string.report_conn_unknown)
-                }
-            }
-        } catch (_: Exception) { getString(R.string.report_conn_unknown) }
-
-        val telephonyManager = getSystemService(Context.TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
-        val carrierName = telephonyManager?.networkOperatorName?.takeIf { it.isNotBlank() }
-            ?: telephonyManager?.simOperatorName?.takeIf { it.isNotBlank() }
-            ?: ""
-
-        val (dnsStatusText, dnsActive) = computeDnsStatus()
-
-        val devType = if (packageManager.hasSystemFeature("android.software.leanback")) {
-            getString(R.string.device_type_tv)
-        } else if (resources.configuration.smallestScreenWidthDp >= 600) {
-            getString(R.string.device_type_tablet)
-        } else getString(R.string.device_type_phone)
-
-        // Rendu immédiat avec placeholders "…" pour ipv4/ipv6/ispInfo.
-        // runOnUiThread défensif : si refreshIpDisplay() est appelé depuis un
-        // worker (cf generateReport), l'accès direct à tvStatusInfo.text crash
-        // en CalledFromWrongThreadException. runOnUiThread est instantané quand
-        // le caller est déjà UI thread.
-        // On réaffiche les DERNIÈRES valeurs connues au lieu de « … » : l'ancien
-        // code vidait l'IP à chaque passage, et comme le rafraîchissement est
-        // déclenché plusieurs fois d'affilée après une activation, l'IP
-        // clignotait — plusieurs secondes sur un lien lent (box TV).
-        runOnUiThread {
-            renderStatus(
-                dnsStatusText, dnsActive, connType, carrierName,
-                ispInfo = lastIspInfo ?: "…", localIp = localIp,
-                ipv4Display = lastIpv4 ?: "…", ipv6Display = lastIpv6 ?: "…",
-                devType = devType
-            )
+    private val networkMonitor = object : android.net.ConnectivityManager.NetworkCallback() {
+        private fun refresh() = runOnUiThread {
+            if (!isDestroyed && !isFinishing && displayedNetwork != diagnosticNetwork()) refreshIpDisplay()
         }
+        override fun onAvailable(network: android.net.Network) = refresh()
+        override fun onLost(network: android.net.Network) = refresh()
+    }
 
-        // Un seul appel réseau à la fois : les rafales (activation + 1 s + 3 s +
-        // 6 s) se contentent du rendu synchrone ci-dessus.
+    override fun onStart() {
+        super.onStart()
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        runCatching {
+            cm.registerNetworkCallback(android.net.NetworkRequest.Builder()
+                .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), networkMonitor)
+        }
+    }
+
+    override fun onStop() {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        runCatching { cm.unregisterNetworkCallback(networkMonitor) }
+        super.onStop()
+    }
+
+    /** All state changes run on main. A superseded response cannot overwrite a new route. */
+    private fun refreshIpDisplay() {
+        val network = diagnosticNetwork()
+        if (network != displayedNetwork) {
+            ipRefreshJob?.cancel()
+            displayedNetwork = network
+            lastIpv4 = null
+            lastIpv6 = null
+            lastIspInfo = null
+        }
+        val telephony = getSystemService(TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
+        lastCarrierName = telephony?.networkOperatorName?.takeIf { it.isNotBlank() }
+            ?: telephony?.simOperatorName?.takeIf { it.isNotBlank() }
+        val devType = when {
+            packageManager.hasSystemFeature("android.software.leanback") -> getString(R.string.device_type_tv)
+            resources.configuration.smallestScreenWidthDp >= 600 -> getString(R.string.device_type_tablet)
+            else -> getString(R.string.device_type_phone)
+        }
+        fun render(v4Pending: Boolean, v6Pending: Boolean) {
+            val (status, active) = computeDnsStatus()
+            val unknown = getString(R.string.wan_ip_error)
+            renderStatus(status, active, network.connection, lastCarrierName.orEmpty(),
+                lastIspInfo ?: if (v4Pending) "…" else unknown, network.localIp,
+                lastIpv4 ?: if (v4Pending) "…" else unknown,
+                lastIpv6 ?: if (v6Pending) "…" else unknown, devType)
+        }
+        render(true, true)
         if (ipRefreshJob?.isActive == true) return
-
-        // ── Phase 2 : IO réseau (parallèle) puis update final ──
-        ipRefreshJob = lifecycleScope.launch(Dispatchers.IO) {
-            // Une seule API : pdm-worker /api/whoami. Renvoie ip + isp + asn +
-            // country + colo en 1 round-trip via request.cf de Cloudflare. On
-            // force la résolution IPv4-only puis IPv6-only en parallèle, ce qui
-            // permet de capturer les deux familles. Plus rapide et plus fiable
-            // qu'ipify+ipinfo (qui chaînait + ajoutait 5s pour le FAI).
-            fun whoamiOn(ipv4Only: Boolean): org.json.JSONObject? = try {
-                val client = app.perfectdnsmanager.util.WhoamiClients.forFamily(ipv4Only)
-                val req = okhttp3.Request.Builder()
-                    .url("${BuildConfig.PDM_BASE_URL}/api/whoami")
-                    .build()
-                client.newCall(req).execute().use { resp ->
-                    if (resp.isSuccessful) {
-                        val body = app.perfectdnsmanager.util.Http.readText(resp.body, 16 * 1024)
-                        org.json.JSONObject(body)
-                    } else null
-                }
-            } catch (e: Exception) {
-                // Échec silencieux auparavant : impossible de diagnostiquer une IP
-                // qui disparaît. On ne journalise que le type d'erreur.
-                android.util.Log.w("PdmWhoami",
-                    "whoami ${if (ipv4Only) "v4" else "v6"} échec: ${e.javaClass.simpleName}")
-                null
+        ipRefreshJob = lifecycleScope.launch {
+            val v4 = async(Dispatchers.IO) { WanProbe.lookup(true) }
+            val v6 = async(Dispatchers.IO) { WanProbe.lookup(false) }
+            val first = v4.await()
+            if (displayedNetwork != network) return@launch
+            lastIpv4 = first?.ip
+            lastIspInfo = first?.isp
+            lastIpv6 = null
+            render(false, true)
+            val second = v6.await()
+            if (displayedNetwork != network) return@launch
+            if (network != diagnosticNetwork()) {
+                refreshIpDisplay()
+                return@launch
             }
-
-            val v4Job = async(Dispatchers.IO) { whoamiOn(ipv4Only = true) }
-            val v6Job = async(Dispatchers.IO) { whoamiOn(ipv4Only = false) }
-
-            // Phase 2a : dès que v4 arrive (typiquement 1-2s), on rend ISP +
-            // IPv4 réels. IPv6 reste en "…" tant que la résolution n'est pas
-            // finie. Évite d'attendre 3s de timeout v6 sur les box v4-only
-            // alors que tout le reste est déjà connu.
-            val v4Info = v4Job.await()
-            val ipv4 = v4Info?.optString("ip")?.takeIf { it.isNotBlank() }
-            val ispInfoV4 = v4Info?.optString("isp", "")?.takeIf { it.isNotBlank() } ?: ""
-
-            // En cas d'échec on CONSERVE la dernière valeur connue : l'ancien code
-            // la remplaçait par « indisponible », puis un rafraîchissement suivant
-            // la restaurait — l'IP semblait disparaître puis revenir.
-            if (ipv4 != null) lastIpv4 = ipv4
-            if (ispInfoV4.isNotEmpty()) lastIspInfo = ispInfoV4
-            val (dnsText2, dnsActive2) = computeDnsStatus()
-            runOnUiThread {
-                renderStatus(
-                    dnsText2, dnsActive2, connType, carrierName,
-                    ispInfo = lastIspInfo ?: getString(R.string.wan_ip_error),
-                    localIp = localIp,
-                    ipv4Display = lastIpv4 ?: getString(R.string.wan_ip_error),
-                    ipv6Display = lastIpv6 ?: "…",
-                    devType = devType
-                )
-            }
-
-            // Phase 2b : v6 finit (succès ou timeout 3s), on remet à jour
-            // uniquement l'IPv6 dans le bloc — le reste est déjà bon.
-            val v6Info = v6Job.await()
-            val ipv6 = v6Info?.optString("ip")?.takeIf { it.isNotBlank() && it.contains(":") }
-            val ispInfo = ispInfoV4.ifEmpty {
-                v6Info?.optString("isp", "")?.takeIf { it.isNotBlank() } ?: ""
-            }
-
-            if (ipv4 != null) lastIpv4 = ipv4
-            if (ipv6 != null) lastIpv6 = ipv6
-            if (ispInfo.isNotEmpty()) lastIspInfo = ispInfo
-            lastCarrierName = carrierName.ifEmpty { null }
-
-            runOnUiThread {
-                renderStatus(
-                    dnsText2, dnsActive2, connType, carrierName,
-                    ispInfo = lastIspInfo ?: getString(R.string.wan_ip_error),
-                    localIp = localIp,
-                    ipv4Display = lastIpv4 ?: getString(R.string.wan_ip_error),
-                    // A failed IPv6 probe does not prove that PDM blocks IPv6.
-                    ipv6Display = ipv6Status(lastIpv6),
-                    devType = devType
-                )
-            }
+            lastIpv6 = second?.ip
+            lastIspInfo = first?.isp ?: second?.isp
+            render(false, false)
         }
     }
 
@@ -646,25 +580,8 @@ open class MainActivity : PdmActivity() {
     }
 
     /** Charge la liste des domaines de test activés depuis les prefs */
-    private fun loadTestDomains(): List<String> {
-        val json = prefs.getString("test_domains_json", null)
-        if (json != null) {
-            try {
-                val arr = org.json.JSONArray(json)
-                val result = mutableListOf<String>()
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    if (obj.optBoolean("enabled", true)) {
-                        result.add(obj.getString("domain"))
-                    }
-                }
-                if (result.isNotEmpty()) return result
-            } catch (_: Exception) {}
-        }
-        // Fallback : ancien format mono-domaine ou défaut
-        val single = prefs.getString("test_dns_domain", "ygg.re") ?: "ygg.re"
-        return listOf(single)
-    }
+    private fun loadTestDomains(): List<String> =
+        TestDomains.read(prefs).filter { it.enabled }.map { it.domain }
 
     /**
      * Icône d'un verdict de blocage. Le troisième cas (⚠) est le point : un
@@ -689,8 +606,8 @@ open class MainActivity : PdmActivity() {
         btnGenerateReport.text = getString(R.string.generate_report_button)
         btnGenerateReport.setBackgroundResource(R.drawable.pdm_btn_primary)
         tvReportContent.text = getString(R.string.no_report_yet)
-        btnShareReport.isEnabled = reportGenerated
-        btnShareReport.setBackgroundResource(if (reportGenerated) R.drawable.pdm_btn_primary else R.drawable.pdm_btn_danger)
+        btnShareReport.isEnabled = savedReport != null
+        btnShareReport.setBackgroundResource(if (savedReport != null) R.drawable.pdm_btn_primary else R.drawable.pdm_btn_danger)
     }
 
     private fun generateReport() {
@@ -709,17 +626,19 @@ open class MainActivity : PdmActivity() {
             return
         }
         isGenerating = true
-        reportGenerated = false
+        savedReport = null
+        reportNetwork = null
+        val network = diagnosticNetwork()
+        val measuredAt = System.currentTimeMillis()
         btnGenerateReport.text = getString(R.string.btn_stop)
         btnGenerateReport.setBackgroundResource(R.drawable.pdm_btn_danger)
         btnShareReport.isEnabled = false
         btnShareReport.setBackgroundResource(R.drawable.pdm_btn_danger)
-        lastSpeedResult = null
-        lastLeakResult = null
-        lastLeakIspResult = null
-        lastBlockingResult = null
         lastIpv4 = null
         lastIpv6 = null
+        ipRefreshJob?.cancel()
+        refreshIpDisplay()
+        val testDomains = loadTestDomains()
 
         // Capture les titres ici (UI thread, getString safe) pour les passer au worker
         // qui les marquera bold via renderReport().
@@ -728,23 +647,29 @@ open class MainActivity : PdmActivity() {
         val titleSpeedtest = getString(R.string.share_toggle_speedtest)
 
         tvReportContent.setTextColor(pdmTextSecondary())
-        tvReportContent.text = renderReport("$titleBlocking\n⏳ ${getString(R.string.report_progress_blocking)}", titleBlocking, titleLeak, titleSpeedtest)
+        val firstProgress = if (testDomains.isEmpty()) "$titleLeak\n${getString(R.string.report_progress_leak)}"
+            else "$titleBlocking\n${getString(R.string.report_progress_blocking)}"
+        tvReportContent.text = renderReport(firstProgress, titleBlocking, titleLeak, titleSpeedtest)
 
         generatingThread = Thread {
             val t = Thread.currentThread()
 
-            // Refresh status panel — peuple lastIpv4/etc. utilisés par uploadReport()
-            refreshIpDisplay()
+            var lastSpeedResult: SpeedTester.SpeedResult? = null
+            var lastLeakResult: DnsLeakTester.LeakResult? = null
+            var lastLeakIspResult: DnsLeakTester.LeakResult? = null
+            fun show(progress: String) = runOnUiThread {
+                if (generatingThread === t)
+                    tvReportContent.text = renderReport(progress, titleBlocking, titleLeak, titleSpeedtest)
+            }
 
             // display: StringBuilder est purement thread-local (créé ici dans le worker).
             // Pour les updates UI on snapshot via .toString() et on applique le bold via
             // renderReport() exécuté sur le UI thread → aucun partage de mutable state.
             val display = StringBuilder()
-            display.append(titleBlocking)
+            if (testDomains.isNotEmpty()) display.append(titleBlocking)
 
             // ── Section 1 : URL Blocking test ──
             if (t.isInterrupted) return@Thread
-            val testDomains = loadTestDomains()
             val allBlockingResults = mutableListOf<UrlBlockingTester.BlockingResult>()
             for (domain in testDomains) {
                 if (t.isInterrupted) break
@@ -767,16 +692,16 @@ open class MainActivity : PdmActivity() {
                     display.append("\n$domain : ❌ ${e.message}")
                 }
                 val snapshot = display.toString() + "\n⏳ ${getString(R.string.report_testing_blocking)}"
-                runOnUiThread { tvReportContent.text = renderReport(snapshot, titleBlocking, titleLeak, titleSpeedtest) }
+                show(snapshot)
             }
-            lastBlockingResult = allBlockingResults.firstOrNull()
 
             // ── Section 2 : DNS Leak test ──
             if (t.isInterrupted) return@Thread
-            display.append("\n\n").append(titleLeak)
+            if (display.isNotEmpty()) display.append("\n\n")
+            display.append(titleLeak)
             run {
-                val snap = display.toString() + "\n⏳ ${getString(R.string.report_progress_leak)}"
-                runOnUiThread { tvReportContent.text = renderReport(snap, titleBlocking, titleLeak, titleSpeedtest) }
+                val snap = display.toString() + "\n${getString(R.string.report_progress_leak)}"
+                show(snap)
             }
             try {
                 val leakComparison = DnsLeakTester.runLeakTestComparison(this@MainActivity)
@@ -817,13 +742,13 @@ open class MainActivity : PdmActivity() {
             if (t.isInterrupted) return@Thread
             display.append("\n\n").append(titleSpeedtest)
             run {
-                val snap = display.toString() + "\n⏳ ${getString(R.string.report_progress_speedtest)}"
-                runOnUiThread { tvReportContent.text = renderReport(snap, titleBlocking, titleLeak, titleSpeedtest) }
+                val snap = display.toString() + "\n${getString(R.string.report_progress_speedtest)}"
+                show(snap)
             }
             try {
                 val speed = SpeedTester.runFullTest { progress ->
                     val snap = display.toString() + "\n⏳ ${getString(progress)}…"
-                    runOnUiThread { tvReportContent.text = renderReport(snap, titleBlocking, titleLeak, titleSpeedtest) }
+                    show(snap)
                 }
                 lastSpeedResult = speed
                 if (speed.pingMs >= 0) display.append("\n${getString(R.string.speed_ping_label)} : ${speed.pingMs} ms")
@@ -834,10 +759,22 @@ open class MainActivity : PdmActivity() {
             }
 
             if (t.isInterrupted) return@Thread
-            reportGenerated = true
 
             val finalSnap = display.toString()
             runOnUiThread {
+                if (generatingThread !== t) return@runOnUiThread
+                if (network != diagnosticNetwork()) {
+                    cancelGeneration()
+                    Toast.makeText(this, R.string.report_network_changed, Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
+                reportNetwork = network
+                savedReport = SecureReportBuilder.Snapshot(
+                    lastCarrierName, lastIpv4, ipv6Status(lastIpv6), computeDnsStatus().first,
+                    selectedProfile?.let { "${it.providerName} - ${it.displayName(this)}" }
+                        ?: getString(R.string.report_label_none),
+                    kernelVersion(), allBlockingResults.toList(), lastLeakResult, lastLeakIspResult,
+                    lastSpeedResult, network.localIp, network.connection, measuredAt)
                 isGenerating = false
                 generatingThread = null
                 btnGenerateReport.text = getString(R.string.generate_report_button)
@@ -859,6 +796,7 @@ open class MainActivity : PdmActivity() {
     private fun renderReport(raw: String, vararg titles: String): CharSequence {
         val sb = android.text.SpannableStringBuilder(raw)
         for (title in titles) {
+            if (title.isEmpty()) continue
             var idx = raw.indexOf(title)
             while (idx >= 0) {
                 sb.setSpan(
@@ -872,11 +810,16 @@ open class MainActivity : PdmActivity() {
     }
 
 
+    private fun currentReport(): SecureReportBuilder.Snapshot? {
+        val report = savedReport
+        if (report != null && reportNetwork == diagnosticNetwork()) return report
+        Toast.makeText(this, if (report == null) R.string.no_report_to_share else R.string.report_network_changed,
+            Toast.LENGTH_LONG).show()
+        return null
+    }
+
     private fun shareReport() {
-        if (!reportGenerated) {
-            Toast.makeText(this, getString(R.string.no_report_to_share), Toast.LENGTH_SHORT).show()
-            return
-        }
+        val report = currentReport() ?: return
 
         // Dialog avec toggles pour choisir les sections à partager
         val layout = LinearLayout(this).apply {
@@ -888,18 +831,18 @@ open class MainActivity : PdmActivity() {
             setTextColor(pdmTextSecondary()); textSize = 14f
         }
         val cbSpeedtest = android.widget.CheckBox(this).apply {
-            text = getString(R.string.share_toggle_speedtest); isChecked = lastSpeedResult != null
-            isEnabled = lastSpeedResult != null
+            text = getString(R.string.share_toggle_speedtest); isChecked = report.lastSpeedResult != null
+            isEnabled = report.lastSpeedResult != null
             setTextColor(pdmTextSecondary()); textSize = 14f
         }
         val cbLeak = android.widget.CheckBox(this).apply {
-            text = getString(R.string.share_toggle_leak); isChecked = lastLeakResult != null
-            isEnabled = lastLeakResult != null
+            text = getString(R.string.share_toggle_leak); isChecked = report.lastLeakResult != null
+            isEnabled = report.lastLeakResult != null
             setTextColor(pdmTextSecondary()); textSize = 14f
         }
         val cbBlocking = android.widget.CheckBox(this).apply {
-            text = getString(R.string.share_toggle_blocking); isChecked = lastBlockingResult != null
-            isEnabled = lastBlockingResult != null
+            text = getString(R.string.share_toggle_blocking); isChecked = report.blockingResults.isNotEmpty()
+            isEnabled = report.blockingResults.isNotEmpty()
             setTextColor(pdmTextSecondary()); textSize = 14f
         }
         val cbDevice = android.widget.CheckBox(this).apply {
@@ -980,18 +923,11 @@ open class MainActivity : PdmActivity() {
     }.getOrNull() ?: getString(R.string.wan_ip_error)
 
     private fun uploadReport(includeNetwork: Boolean, includeSpeed: Boolean, includeLeak: Boolean, includeBlocking: Boolean, includeDevice: Boolean = true, expiresIn: String = "24h") {
+        val snapshot = currentReport() ?: return
         Toast.makeText(this, getString(R.string.report_generating), Toast.LENGTH_SHORT).show()
         btnShareReport.isEnabled = false
         btnShareReport.setBackgroundResource(R.drawable.pdm_btn_danger)
-        // Capture tvStatusInfo.text sur UI thread AVANT le launch IO — read direct
-        // sur worker thread peut crasher selon la version Android.
-        val statusFirstLineSnapshot = (tvStatusInfo.text?.toString() ?: getString(R.string.no_active_dns))
-            .lineSequence().firstOrNull() ?: getString(R.string.no_active_dns)
-        val reportBuilder = app.perfectdnsmanager.util.SecureReportBuilder(this,
-            app.perfectdnsmanager.util.SecureReportBuilder.Snapshot(
-                lastCarrierName, lastIpv4, ipv6Status(lastIpv6), statusFirstLineSnapshot,
-                selectedProfile?.let { "${it.providerName} - ${it.displayName(this)}" } ?: getString(R.string.report_label_none),
-                kernelVersion(), lastBlockingResult, lastLeakResult, lastLeakIspResult, lastSpeedResult))
+        val reportBuilder = SecureReportBuilder(this, snapshot)
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val content = reportBuilder.build(includeNetwork, includeSpeed, includeLeak, includeBlocking, includeDevice)
@@ -1047,7 +983,9 @@ open class MainActivity : PdmActivity() {
         val detected = app.perfectdnsmanager.data.SystemDotProfile.resolve(
             mode, adbManager.getCurrentPrivateDnsHost(), candidates
         ) ?: return false
-        if (profiles.none { it.id == detected.id }) manager.addProfile(detected)
+        if (profiles.none { it.id == detected.id }) {
+            lifecycleScope.launch(Dispatchers.IO) { manager.rememberSystemDot(detected) }
+        }
         selectedProfile = detected
         prefs.edit { putString("selected_profile_json", Gson().toJson(detected)) }
         updateSelectButtonText()

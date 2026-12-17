@@ -58,7 +58,13 @@ class DonationScreenInstrumentedTest {
             assertTrue(rendered.await(10,TimeUnit.SECONDS))
             inst.waitForIdleSync()
             android.os.SystemClock.sleep(1000)
-            val screenshot=inst.uiAutomation.takeScreenshot()
+            val screenshot = inst.uiAutomation.takeScreenshot() ?: run {
+                // Some Android TV images cannot capture the virtual display via UiAutomation.
+                val fd = inst.uiAutomation.executeShellCommand("screencap -p")
+                android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).use {
+                    checkNotNull(android.graphics.BitmapFactory.decodeStream(it))
+                }
+            }
             java.io.File(inst.targetContext.cacheDir,"donation-screen.png").outputStream().use { screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it) }
             screenshot.recycle()
             scenario.onActivity { assertTrue(web.url?.startsWith(BuildConfig.PDM_BASE_URL+"/support.html?")==true) }

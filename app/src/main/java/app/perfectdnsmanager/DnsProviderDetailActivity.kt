@@ -35,6 +35,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.gson.Gson
+import app.perfectdnsmanager.data.ConfigValidation
 import app.perfectdnsmanager.data.NextDnsProfiles
 import androidx.core.widget.doAfterTextChanged
 import app.perfectdnsmanager.data.DnsProfile
@@ -201,34 +202,39 @@ class DnsProviderDetailActivity : PdmActivity() {
                     return@setPositiveButton
                 }
                 val normalized = app.perfectdnsmanager.util.ProfileValidation.normalizeEndpoint(updated.primary)
-                if (profile.isCustom) {
-                    profileManager.updateProfile(updated.copy(primary = normalized))
-                } else {
-                    // Éditer un preset crée une COPIE perso avec un nouvel id. Garder
-                    // l'id du preset produisait deux profils identiques après
-                    // restoreDefaults() (suppression des deux, mise à jour d'un seul),
-                    // et la copie héritait de la description et du drapeau adblock
-                    // du preset d'origine.
-                    profileManager.addProfile(updated.copy(
-                        id = System.currentTimeMillis(), primary = normalized, isCustom = true,
-                        descResId = 0, descResIdArg = null, isAdblock = false))
+                editProfile({
+                    if (profile.isCustom) {
+                        updated.copy(primary = normalized).also { profileManager.updateProfile(it) }
+                    } else {
+                        profileManager.addProfile(updated.copy(
+                            id = System.currentTimeMillis(), primary = normalized, isCustom = true,
+                            descResId = 0, descResIdArg = null, isAdblock = false))
+                    }
+                }) {
+                    Toast.makeText(this, getString(R.string.profile_updated), Toast.LENGTH_SHORT).show()
+                    recreate()
                 }
-                Toast.makeText(this, getString(R.string.profile_updated), Toast.LENGTH_SHORT).show()
-                recreate()
             }
             .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 
     private fun confirmDeleteProfile(profile: DnsProfile, profileManager: app.perfectdnsmanager.data.ProfileManager) {
+        val generated = profileManager.isGenerated(profile)
+        val message = if (generated) getString(R.string.delete_nextdns_account,
+            NextDnsProfiles.resolverId(profile.primary), DnsType.entries.count { it != DnsType.DEFAULT })
+            else "${profile.providerName} — ${profile.name}\n${profile.primary}"
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.delete_profile_title))
-            .setMessage("${profile.providerName} \u2014 ${profile.name}\n${profile.primary}")
+            .setMessage(message)
             .setPositiveButton(getString(R.string.delete)) { _, _ ->
-                if (profileManager.isGenerated(profile)) profileManager.deleteGenerated(profile)
-                else profileManager.deleteProfile(profile.id)
-                Toast.makeText(this, getString(R.string.profile_deleted), Toast.LENGTH_SHORT).show()
-                recreate()
+                editProfile({
+                    if (generated) profileManager.deleteGenerated(profile)
+                    else profileManager.deleteProfile(profile.id)
+                }) {
+                    Toast.makeText(this, getString(R.string.profile_deleted), Toast.LENGTH_SHORT).show()
+                    recreate()
+                }
             }
             .setNegativeButton(getString(R.string.cancel), null)
             .show()
@@ -339,10 +345,10 @@ class DnsProviderDetailActivity : PdmActivity() {
                     return@setPositiveButton
                 }
                 val type = protoCodes[selectedProto]
-                val customPrefs = getSharedPreferences("nextdns_profiles", MODE_PRIVATE)
-                val savedIds = (customPrefs.getStringSet("profile_ids", emptySet()) ?: emptySet()).toMutableSet()
-                savedIds.add(profileId)
-                customPrefs.edit { putStringSet("profile_ids", savedIds) }
+                if (!app.perfectdnsmanager.data.ProfileManager(this).addAccount(profileId)) {
+                    showListLimit(ConfigValidation.MAX_ACCOUNTS)
+                    return@setPositiveButton
+                }
 
                 val newProfile = NextDnsProfiles.profile(profileId, type, getString(R.string.nextdns_profile_name_fmt, profileId))
                 setResult(Activity.RESULT_OK, Intent().apply {
@@ -406,12 +412,15 @@ class DnsProviderDetailActivity : PdmActivity() {
                 val primary = app.perfectdnsmanager.data.ControlDProfiles.primary(id, type)
                 val manager = app.perfectdnsmanager.data.ProfileManager(this)
                 val existing = manager.loadProfiles().find { it.providerName == "ControlD" && it.isCustom && it.primary == primary }
-                val profile = existing ?: DnsProfile(
+                val profile = DnsProfile(
                     providerName = "ControlD", name = name.text.toString().trim().ifBlank { "Control D $id" },
                     type = type, primary = primary, isCustom = true
-                ).also { manager.addProfile(it) }
-                setResult(Activity.RESULT_OK, Intent().putExtra("SELECTED_PROFILE_JSON", Gson().toJson(profile)))
-                dialog.dismiss(); finish()
+                )
+                dialog.dismiss()
+                editProfile({ existing ?: manager.addProfile(profile) }) { saved ->
+                    setResult(Activity.RESULT_OK, Intent().putExtra("SELECTED_PROFILE_JSON", Gson().toJson(saved)))
+                    finish()
+                }
             }
         }
         dialog.show()

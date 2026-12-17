@@ -119,8 +119,7 @@ class DnsSelectionActivity : PdmActivity() {
 
     private fun showAddProfileDialog() {
         AddProfileDialog(this) { newProfile ->
-            profileManager.addProfile(newProfile)
-            loadProfiles()
+            editProfile({ profileManager.addProfile(newProfile) }) { loadProfiles() }
         }.show()
     }
 }

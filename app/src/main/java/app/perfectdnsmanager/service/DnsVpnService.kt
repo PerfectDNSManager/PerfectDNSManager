@@ -76,6 +76,8 @@ class DnsVpnService : VpnService() {
 
     private val control = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val generation = java.util.concurrent.atomic.AtomicLong()
+    @Volatile internal var tunnelToken: Any = Any()
+        private set
     @Volatile private var sessionGeneration = 0L
     @Volatile private var destroyed = false
 
@@ -89,7 +91,7 @@ class DnsVpnService : VpnService() {
     private val localDnsMap = ConcurrentHashMap<String, LocalDns>()
 
     /** Entrée split-horizon : IP pré-résolue + date, pour ne pas l'épingler à vie. */
-    private data class LocalDns(val ipv4: ByteArray, val at: Long)
+    private data class LocalDns(val address: InetAddress, val at: Long)
 
     /**
      * Durée de vie d'une entrée split-horizon. Sans elle, l'IP d'un serveur DoQ
@@ -99,9 +101,16 @@ class DnsVpnService : VpnService() {
      */
     private val localDnsTtlMs = 60_000L
 
-    /** Enregistre une résolution locale (appelé par DoQClient avant de connecter). */
-    fun registerLocalDns(hostname: String, ipv4: ByteArray) {
-        if (ipv4.size == 4) localDnsMap[hostname.lowercase()] = LocalDns(ipv4, System.currentTimeMillis())
+    internal fun prepareQuicHost(hostname: String): InetAddress? {
+        val address = app.perfectdnsmanager.util.BootstrapAddresses.quic(
+            resolveForEncryptedDns(hostname), appliedTunnel.blockIpv6
+        ) ?: return null
+        registerLocalDns(hostname, address)
+        return address
+    }
+
+    internal fun registerLocalDns(hostname: String, address: InetAddress) {
+        localDnsMap[hostname.lowercase().trimEnd('.')] = LocalDns(address, android.os.SystemClock.elapsedRealtime())
     }
 
     /** OkHttpClient with protected sockets (bypass VPN) and custom DNS resolver */
@@ -450,6 +459,7 @@ class DnsVpnService : VpnService() {
             ).apply { allowCoreThreadTimeOut(true) }
             val localGeneration = sessionGeneration
             val localFd = vpnInterface!!.fileDescriptor
+            tunnelToken = Any()
             isRunning = true; isVpnRunning = true; instance = this
 
             tunReaderThread = Thread({
@@ -528,19 +538,19 @@ class DnsVpnService : VpnService() {
                 // Split-horizon : requête vers le hostname d'un serveur DoQ pré-résolu
                 // → on répond localement (kwik obtient l'IP sans récursion + valide le cert).
                 if (localDnsMap.isNotEmpty()) {
-                    val key = qname.lowercase()
+                    val key = qname.lowercase().trimEnd('.')
                     val entry = localDnsMap[key]
                     // Entrée périmée : on la retire et on laisse la requête suivre
                     // le chemin normal (DoQClient re-résoudra et ré-enregistrera).
                     val ip = if (entry != null &&
-                        System.currentTimeMillis() - entry.at <= localDnsTtlMs) {
-                        entry.ipv4
+                        android.os.SystemClock.elapsedRealtime() - entry.at <= localDnsTtlMs) {
+                        entry.address
                     } else {
                         if (entry != null) localDnsMap.remove(key, entry)
                         null
                     }
                     if (ip != null) {
-                        val resp = synthesizeDnsResponse(query, ip)
+                        val resp = DnsMessages.providerAnswer(query, ip) ?: return
                         writeTun(Pending(srcIp, dstIp, srcPort, false, null, localGeneration, query), resp)
                         return
                     }
@@ -665,37 +675,6 @@ class DnsVpnService : VpnService() {
      */
     private fun buildNewQuery(originalQuery: ByteArray, newDomain: String): ByteArray? =
         DnsMessages.rewriteQuery(originalQuery, newDomain)
-
-    /** Construit une réponse DNS locale : A→IP pour un type A, NODATA sinon. */
-    private fun synthesizeDnsResponse(query: ByteArray, ipv4: ByteArray): ByteArray {
-        val qnameLen = DnsWire.qNameLength(query, 12)
-        val qEnd = 12 + qnameLen + 4 // fin de la section question
-        val qtype = if (qEnd <= query.size)
-            ((query[12 + qnameLen].toInt() and 0xFF) shl 8) or (query[12 + qnameLen + 1].toInt() and 0xFF)
-        else 0
-        val isA = qtype == 1 && ipv4.size == 4
-        val out = java.io.ByteArrayOutputStream()
-        // Header
-        out.write(query[0].toInt() and 0xFF); out.write(query[1].toInt() and 0xFF) // ID
-        out.write(0x81); out.write(0x80)                        // QR=1, RD=1, RA=1
-        out.write(0x00); out.write(0x01)                        // QDCOUNT=1
-        out.write(0x00); out.write(if (isA) 0x01 else 0x00)    // ANCOUNT
-        out.write(0x00); out.write(0x00)                        // NSCOUNT
-        out.write(0x00); out.write(0x00)                        // ARCOUNT
-        // Question recopiée
-        val qLen = (qEnd - 12).coerceAtMost(query.size - 12)
-        if (qLen > 0) out.write(query, 12, qLen)
-        // Réponse (type A uniquement ; sinon NODATA = pas de section answer)
-        if (isA) {
-            out.write(0xC0); out.write(0x0C)                    // pointeur vers qname (offset 12)
-            out.write(0x00); out.write(0x01)                    // TYPE A
-            out.write(0x00); out.write(0x01)                    // CLASS IN
-            out.write(0x00); out.write(0x00); out.write(0x00); out.write(0x3C) // TTL 60s
-            out.write(0x00); out.write(0x04)                    // RDLENGTH 4
-            out.write(ipv4, 0, 4)                               // RDATA
-        }
-        return out.toByteArray()
-    }
 
     // ── DoH via OkHttp (HTTP/2) ─────────────────────────────────────────
 

@@ -41,12 +41,8 @@ class BootReceiver : BroadcastReceiver() {
             return
         }
 
-        // ADB / Shizuku / Settings : le DNS privé persiste au reboot, pas besoin de reconnecter
-        val lastMethod = prefs.getString("last_method", "VPN") ?: "VPN"
-        if (lastMethod == "ADB" || lastMethod == "Shizuku" || lastMethod == "Settings") {
-            Log.i(TAG, "Last method = $lastMethod, DNS persists across reboot. Nothing to do.")
-            return
-        }
+        // A remembered ADB method can outlive a restored or newly selected VPN profile.
+        if (PrivateDnsGuard.isStrictActive(context)) return
 
         // Reconnecter le VPN avec le dernier DNS sélectionné
         val profileJson = prefs.getString("selected_profile_json", null)
@@ -73,7 +69,6 @@ class BootReceiver : BroadcastReceiver() {
                 // Settings and the active profile can change while Android finishes booting.
                 if (!prefs.getBoolean("auto_reconnect_dns", false) ||
                     prefs.getString("selected_profile_json", null) != profileJson ||
-                    prefs.getString("last_method", "VPN") != lastMethod ||
                     DnsVpnService.isVpnRunning) return@Thread
 
                 // Preserve an externally configured DoT even if last_method still says VPN.

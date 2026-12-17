@@ -58,15 +58,14 @@ class DoH3Client(private val vpn: DnsVpnService? = null) : AutoCloseable {
             var active = entry?.takeIf { it.origin == origin && it.quic.isConnected }
             if (active == null) {
                 entry?.quic?.close(); entry = null
-                if (vpn != null) {
-                    val address = vpn.resolveForEncryptedDns(url.host).firstOrNull { it.address.size == 4 } ?: return null
-                    vpn.registerLocalDns(url.host, address.address)
-                } else InetAddress.getByName(url.host)
+                val address = if (vpn != null) vpn.prepareQuicHost(url.host) ?: return null
+                    else InetAddress.getByName(url.host)
                 val quic = QuicClientConnection.newBuilder()
                     // P-256 is available on API 21; advertising X25519 can crash agent15 on a TLS retry.
                     .supportedGroups(listOf(tech.kwik.agent15.TlsConstants.NamedGroup.secp256r1))
                     .preferredGroups(listOf(tech.kwik.agent15.TlsConstants.NamedGroup.secp256r1))
                     .uri(URI("https://$origin"))
+                    .apply { if (address is java.net.Inet6Address) preferIPv6() else preferIPv4() }
                     .applicationProtocol("h3")
                     .defaultStreamReceiveBufferSize(16384L)
                     .connectTimeout(Duration.ofSeconds(5)).maxIdleTimeout(Duration.ofSeconds(20))

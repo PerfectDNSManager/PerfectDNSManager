@@ -46,6 +46,7 @@ class ConfigManager(private val context: Context) {
     ): String {
         val root = JsonObject()
 
+        root.addProperty("backupFormat", 2)
         root.addProperty("version", getAppVersion())
         root.addProperty("exportDate", iso8601Now())
 
@@ -77,22 +78,16 @@ class ConfigManager(private val context: Context) {
         if (includeSettings) {
             val settings = JsonObject()
             for (key in ConfigValidation.settingsKeys) {
-                settings.addProperty(key, prefs.getBoolean(key, false))
+                settings.addProperty(key, prefs.getBoolean(key, key == "auto_reconnect_dns"))
             }
             root.add("settings", settings)
             root.add("dnsPrefilter", DnsPrefilterRepository(context).export())
         }
 
-        // Test domains
-        val testDomainsJson = prefs.getString("test_domains_json", null)
-        if (includeSettings && testDomainsJson != null) {
-            root.add("testDomains", JsonParser.parseString(testDomainsJson))
-        }
-
-        // Excluded apps (split tunneling)
-        val excludedAppsJson = prefs.getString("excluded_apps_json", null)
-        if (includeSettings && excludedAppsJson != null) {
-            root.add("excludedApps", JsonParser.parseString(excludedAppsJson))
+        // A missing section in an old or partial backup means "leave unchanged".
+        if (includeSettings) {
+            root.add("testDomains", JsonParser.parseString(TestDomains.encode(TestDomains.read(prefs))))
+            root.add("excludedApps", JsonParser.parseString(prefs.getString("excluded_apps_json", "[]") ?: "[]"))
         }
 
         // Avoid producing a backup that the same build cannot read.
@@ -128,6 +123,17 @@ class ConfigManager(private val context: Context) {
             profileManager.importProfiles(profiles)
         }
 
+        // ── NextDNS profile IDs ──
+        var nextDnsProfileCount = 0
+        if (root.has("nextDnsProfiles") && !root.get("nextDnsProfiles").isJsonNull) {
+            val idsType = object : TypeToken<List<String>>() {}.type
+            val ids: List<String> = gson.fromJson(root.get("nextDnsProfiles"), idsType)
+            nextDnsProfileCount = ids.size
+
+            val nextDnsPrefs = context.getSharedPreferences("nextdns_profiles", Context.MODE_PRIVATE)
+            nextDnsPrefs.edit { putStringSet("profile_ids", ids.toSet()) }
+        }
+
         // ── Selected profile ──
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val hasSelectedProfile: Boolean
@@ -137,9 +143,19 @@ class ConfigManager(private val context: Context) {
         if (importedSelected != null && ProfileValidation.isUsable(importedSelected)) {
             // Ce profil devient le résolveur actif : il doit passer la validation
             // avant d'être écrit, pas après.
-            profileManager.replaceSelection(if (importedSelected.isCustom) importedSelected
-                else DnsProfile.getDefaultPresets().firstOrNull { it.id == importedSelected.id } ?: importedSelected)
-            hasSelectedProfile = true
+            val selected = if (importedSelected.isCustom) {
+                val match = importedSelected.savedCopyIn(profileManager.loadProfiles())
+                // A selected NextDNS address is portable without restoring the account
+                // or generating its other protocols. Keep the one address as a normal row.
+                if (match == null && importedSelected.providerName == "NextDNS" &&
+                    NextDnsProfiles.resolverId(importedSelected.primary) != null) {
+                    val saved = profileManager.importSelectedAddress(importedSelected)
+                    if (saved != null) profileCount++ else rejectedProfileCount++
+                    saved
+                } else match ?: importedSelected
+            } else DnsProfile.getDefaultPresets().firstOrNull { it.id == importedSelected.id } ?: importedSelected
+            profileManager.replaceSelection(selected)
+            hasSelectedProfile = selected != null
         } else {
             if (root.has("selectedProfile")) profileManager.replaceSelection(null)
             hasSelectedProfile = false
@@ -152,21 +168,9 @@ class ConfigManager(private val context: Context) {
             val rules: List<DnsRewriteRule> = gson.fromJson(root.get("rewriteRules"), ruleType)
             rewriteRuleCount = rules.size
 
-            // Save directly to SharedPrefs "dns_rewrite_rules", key "rules"
-            val rewritePrefs = context.getSharedPreferences(DnsRewriteRepository.STORE, Context.MODE_PRIVATE)
-            rewritePrefs.edit { putString("rules", gson.toJson(rules)) }
+            DnsRewriteRepository(context).replaceRules(rules)
         }
 
-        // ── NextDNS profile IDs ──
-        var nextDnsProfileCount = 0
-        if (root.has("nextDnsProfiles") && !root.get("nextDnsProfiles").isJsonNull) {
-            val idsType = object : TypeToken<List<String>>() {}.type
-            val ids: List<String> = gson.fromJson(root.get("nextDnsProfiles"), idsType)
-            nextDnsProfileCount = ids.size
-
-            val nextDnsPrefs = context.getSharedPreferences("nextdns_profiles", Context.MODE_PRIVATE)
-            nextDnsPrefs.edit { putStringSet("profile_ids", ids.toSet()) }
-        }
         if (!root.has("selectedProfile") && (root.has("profiles") || root.has("nextDnsProfiles"))) {
             profileManager.reconcileSelection(root.has("profiles"), root.has("nextDnsProfiles"))
         }
@@ -312,10 +316,19 @@ class ConfigManager(private val context: Context) {
             // Excluded apps (split tunneling)
             if (root.has("excludedApps") && !root.get("excludedApps").isJsonNull) {
                 val appsArray = root.getAsJsonArray("excludedApps")
+                sb.appendLine(context.getString(R.string.label_value_fmt, context.getString(R.string.split_tunnel_title), appsArray.size().toString()))
                 if (appsArray.size() > 0) {
-                    sb.appendLine(context.getString(R.string.label_value_fmt, context.getString(R.string.split_tunnel_title), appsArray.size().toString()))
                     appsArray.take(32).forEach { sb.appendLine("  · ${it.asString}") }
                 }
+            }
+
+            root.getAsJsonObject("dnsPrefilter")?.let { filter ->
+                fun state(key: String) = context.getString(if (filter[key].asBoolean) R.string.enabled else R.string.disabled)
+                fun line(label: Int, value: String) = context.getString(R.string.label_value_fmt, context.getString(label), value)
+                sb.appendLine(line(R.string.prefilter_title, state("enabled")))
+                sb.appendLine(line(R.string.prefilter_builtin, state("builtin")))
+                sb.appendLine(line(R.string.prefilter_blocked, DnsPrefilter.parseDomains(filter["blocked"].asString).size.toString()))
+                sb.appendLine(line(R.string.prefilter_allowed, DnsPrefilter.parseDomains(filter["allowed"].asString).size.toString()))
             }
 
             // Settings

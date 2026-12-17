@@ -86,7 +86,7 @@ class LocalizationInstrumentedTest {
     @Test fun reportsAndImportPreviewUseRequestedLanguage() {
         for (language in languages) {
             val ctx = context(language)
-            val snapshot = SecureReportBuilder.Snapshot(null, null, "", "", "", "", null, null, null, SpeedTester.SpeedResult(1.0, 2.0, 3))
+            val snapshot = SecureReportBuilder.Snapshot(null, null, "", "", "", "", emptyList(), null, null, SpeedTester.SpeedResult(1.0, 2.0, 3), "", "", 0L)
             val report = SecureReportBuilder(ctx, snapshot).build(false, true, false, false, false)
             assertTrue(report.contains(ctx.getString(R.string.version_label)))
             assertTrue(report.contains(ctx.getString(R.string.speed_download_label)))

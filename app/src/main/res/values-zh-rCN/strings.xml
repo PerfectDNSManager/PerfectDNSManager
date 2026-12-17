@@ -611,4 +611,9 @@
     <string name="update_verification_failed">无法验证 APK，已取消安装。</string>
     <string name="update_check_incomplete">未能完成更新检查，请稍后重试。</string>
     <string name="speedtest_query_pair">首次查询 / 后续查询（毫秒）</string>
+    <string name="list_limit">已达到列表上限（%1$d 项）。</string>
+    <string name="delete_nextdns_account">从 PDM 移除 NextDNS 账户 %1$s 及其全部 %2$d 种协议配置？</string>
+    <string name="nextdns_single_export">仅包含所选的 NextDNS 地址，不包含其他协议配置。</string>
+    <string name="report_network_changed">网络或 DNS 已更改。请重新运行诊断后再分享。</string>
+    <string name="speedtest_personal_scope">个人配置使用的协议即使在 DNS 选择中隐藏，也会参与测试。</string>
 </resources>

@@ -613,4 +613,9 @@
     <string name="update_verification_failed">Die APK konnte nicht überprüft werden. Installation abgebrochen.</string>
     <string name="update_check_incomplete">Updateprüfung unvollständig. Bitte später erneut versuchen.</string>
     <string name="speedtest_query_pair">Erste / nächste Anfrage (ms)</string>
+    <string name="list_limit">Listenlimit erreicht (%1$d Einträge).</string>
+    <string name="delete_nextdns_account">NextDNS-Konto %1$s und alle %2$d Protokollvarianten aus PDM entfernen?</string>
+    <string name="nextdns_single_export">Nur die ausgewählte NextDNS-Adresse wird übernommen, ohne die anderen Varianten.</string>
+    <string name="report_network_changed">Netzwerk oder DNS hat sich geändert. Vor dem Teilen die Diagnose erneut ausführen.</string>
+    <string name="speedtest_personal_scope">Persönliche Profile werden auch für Protokolle getestet, die in der DNS-Auswahl ausgeblendet sind.</string>
 </resources>

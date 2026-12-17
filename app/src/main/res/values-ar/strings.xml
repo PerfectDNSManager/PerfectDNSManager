@@ -621,4 +621,9 @@
     <string name="update_verification_failed">تعذر التحقق من ملف APK. تم إلغاء التثبيت.</string>
     <string name="update_check_incomplete">لم يكتمل التحقق من التحديثات. حاول مجددًا لاحقًا.</string>
     <string name="speedtest_query_pair">الاستعلام الأول / التالي (مللي ثانية)</string>
+    <string name="list_limit">تم بلوغ الحد الأقصى للقائمة (%1$d).</string>
+    <string name="delete_nextdns_account">هل تريد إزالة حساب NextDNS ‏%1$s وكل خيارات البروتوكول البالغ عددها %2$d من PDM؟</string>
+    <string name="nextdns_single_export">سيتم تضمين عنوان NextDNS المحدد فقط دون الخيارات الأخرى.</string>
+    <string name="report_network_changed">تغيّرت الشبكة أو إعدادات DNS. أعد التشخيص قبل المشاركة.</string>
+    <string name="speedtest_personal_scope">يشمل الاختبار الملفات الشخصية حتى للبروتوكولات المخفية في قائمة اختيار DNS.</string>
 </resources>

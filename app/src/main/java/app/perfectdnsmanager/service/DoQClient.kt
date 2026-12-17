@@ -3,14 +3,12 @@ package app.perfectdnsmanager.service
 import android.net.VpnService
 import android.util.Log
 import app.perfectdnsmanager.util.DnsMessages
-import app.perfectdnsmanager.util.DnsWire
 import app.perfectdnsmanager.util.DoqRequest
 import app.perfectdnsmanager.util.TlsTrust
 import tech.kwik.core.QuicClientConnection
 import tech.kwik.core.QuicStream
 import tech.kwik.core.StreamClosedException
 import java.net.DatagramSocket
-import java.net.InetAddress
 import java.net.URI
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
@@ -32,7 +30,6 @@ class DoQClient(private val vpnService: VpnService) {
         private const val CONNECT_TIMEOUT_MS = 5000L
         private const val MAX_IDLE_MS = 15_000L      // ferme une connexion QUIC oisive
         private const val QUERY_TIMEOUT_MS = 5000L   // deadline par requête (watchdog)
-        private val IPV4_RE = Regex("^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$")
     }
 
     private val connections = ConcurrentHashMap<String, QuicClientConnection>()
@@ -133,17 +130,9 @@ class DoQClient(private val vpnService: VpnService) {
                 if (connections.remove(key, c)) try { c.close() } catch (_: Exception) {}
             }
             // Resolve once per cold endpoint. Each endpoint has its own lock.
-            val resolved = resolveHostBypass(host) ?: run { Log.w(T, "Cannot resolve ${redactHost(host)}"); return null }
-            val addr = resolved.address
-            val dnsService = vpnService as? DnsVpnService
-            if (dnsService == null || addr == null || addr.size != 4) {
-                Log.w(T, "DoQ: split-horizon unavailable; refusing connection")
-                return null
-            }
-            synchronized(lifecycleLock) {
-                if (closed) return null
-                dnsService.registerLocalDns(host, addr)
-            }
+            val dnsService = vpnService as? DnsVpnService ?: return null
+            val address = dnsService.prepareQuicHost(host) ?: return null
+            if (closed) return null
             // Unique chemin : serverName = hostname + validation cert. FAIL-CLOSED total.
             var candidate: QuicClientConnection? = null
             return try {
@@ -152,6 +141,7 @@ class DoQClient(private val vpnService: VpnService) {
                     .supportedGroups(listOf(tech.kwik.agent15.TlsConstants.NamedGroup.secp256r1))
                     .preferredGroups(listOf(tech.kwik.agent15.TlsConstants.NamedGroup.secp256r1))
                     .uri(URI("https://$host:$port")) // host = hostname (pas .host(ip))
+                    .apply { if (address is java.net.Inet6Address) preferIPv6() else preferIPv4() }
                     .applicationProtocol("doq")
                     .connectTimeout(Duration.ofMillis(CONNECT_TIMEOUT_MS))
                     .maxIdleTimeout(Duration.ofMillis(MAX_IDLE_MS))
@@ -198,30 +188,6 @@ class DoQClient(private val vpnService: VpnService) {
         }
         return false
     }
-
-    /**
-     * Résoudre un hostname en bypassant le VPN via une requête DNS UDP directe.
-     * Politique sans-Google : bootstrap sur Cloudflare (1.1.1.1) puis fallback
-     * dns.sb (185.222.222.222). Socket connecté + ID aléatoire + réponse validée : cf.
-     * [DnsWire] (l'ancienne copie locale acceptait n'importe quel datagramme
-     * avec un ID de transaction constant 0x1234).
-     */
-    private fun resolveHostBypass(host: String): InetAddress? = try {
-        if (host.matches(IPV4_RE)) {
-            InetAddress.getByName(host)
-        } else {
-            bootstrapResolve(host, byteArrayOf(1, 1, 1, 1))
-                ?: bootstrapResolve(host, byteArrayOf(185.toByte(), 222.toByte(), 222.toByte(), 222.toByte()))
-        }
-    } catch (e: Exception) {
-        Log.w(T, "resolveHostBypass: ${e.javaClass.simpleName}")
-        null
-    }
-
-    private fun bootstrapResolve(host: String, serverIp: ByteArray): InetAddress? =
-        DnsWire.resolveA(InetAddress.getByAddress(serverIp), host) { sock ->
-            vpnService.protect(sock)
-        }
 
     /** Ferme toutes les connexions QUIC */
     fun closeAll() {

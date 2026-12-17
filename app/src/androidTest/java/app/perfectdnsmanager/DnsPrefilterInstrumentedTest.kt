@@ -212,9 +212,15 @@ class DnsPrefilterInstrumentedTest {
                 start("https://127.0.0.1:9/dns-query")
                 val host = "route-$round.test"
                 val expected = InetAddress.getByName("192.0.2.${100 + round}")
-                checkNotNull(DnsVpnService.instance).registerLocalDns(host, expected.address)
+                checkNotNull(DnsVpnService.instance).registerLocalDns(host, expected)
                 val answer = request(host).getSection(Section.ANSWER).filterIsInstance<ARecord>().single()
                 assertEquals("First packet on VPN restart $round", expected, answer.address)
+                val ipv6 = InetAddress.getByName("2001:db8::1")
+                val host6 = "v6-$round.test"
+                checkNotNull(DnsVpnService.instance).registerLocalDns(host6, ipv6)
+                val reply = request(host6, Type.AAAA).getSection(Section.ANSWER)
+                assertEquals(ipv6, reply.filterIsInstance<AAAARecord>().single().address)
+                assertTrue(request(host6, Type.A).getSection(Section.ANSWER).isEmpty())
                 stop()
             }
         } finally { stop(); instrumentation.runOnMainSync { activity.finish() } }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.4.31-beta.1 — 17 décembre 2026
+
+- Profils et réécritures. PDM corrige les identifiants absents ou en double à la restauration. Supprimer une entrée conserve les autres et leur sélection. Les règles reconnaissent aussi les noms avec un point final, quelle que soit la casse.
+- Démarrage. Après le passage du DoT système au DoH, une ancienne configuration ADB ne bloque plus la reconnexion. Si un DNS privé strict est actif, Android garde la main.
+- Sauvegardes. Une liste vide efface les anciennes exclusions ou les anciens domaines. Les rubriques absentes restent inchangées. PDM signale les limites avant un nouvel ajout et accepte les anciennes listes trop longues dans les limites du nouveau format.
+- Préfiltre. Avant la restauration, le résumé indique si le filtre et la liste intégrée sont actifs, avec le nombre de domaines bloqués et autorisés.
+- NextDNS. Si vous exportez le DNS sélectionné sans le compte, son adresse réapparaît seule dans la liste. La confirmation de suppression précise quel compte et quelles variantes seront supprimés.
+- Diagnostics. Une IPv6 devenue indisponible disparaît du statut. Désactiver tous les domaines de test évite toute requête de blocage. Le rapport partagé reprend les mesures de tous les domaines actifs et demande un nouveau test si le réseau ou le DNS a changé.
+- DoQ et DoH/3. Pour joindre le fournisseur, PDM peut utiliser une adresse IPv6 en l’absence d’IPv4, si le blocage IPv6 est désactivé.
+- Performances. Les modifications de profils passent en arrière-plan et ne réécrivent plus le catalogue intégré. Le comparatif DNS signale les protocoles des profils personnels inclus dans le test.
+- Compatibilité maintenue à partir d’Android 5.0, y compris les box 32 bits. Cette mise à jour est réservée au canal bêta.
+
 ## 2.4.30-beta.1 — 17 décembre 2026
 
 - Restauration. Les interrupteurs, notamment le blocage IPv6 et la reconnexion, reflètent immédiatement les réglages importés. Les exclusions d’applications sont appliquées au VPN en cours, sans reconnexion manuelle.

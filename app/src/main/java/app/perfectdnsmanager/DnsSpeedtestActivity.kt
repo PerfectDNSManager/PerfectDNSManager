@@ -200,6 +200,7 @@ class DnsSpeedtestActivity : PdmActivity() {
 
                 appendProgress(getString(R.string.speedtest_providers_count_fmt, testProfiles.map { it.providerName }.distinct().size), COLOR_WHITE)
 
+                val includesPersonal = testProfiles.any { it.isCustom }
                 val results = mutableListOf<SpeedResult>()
 
                 val targets = app.perfectdnsmanager.data.BenchmarkProfiles.targets(
@@ -233,16 +234,16 @@ class DnsSpeedtestActivity : PdmActivity() {
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (now >= nextRefresh) {
                         nextRefresh = now + 250
-                        updatePanels(results, final = false)
+                        updatePanels(results, includesPersonal, final = false)
                     }
                 }
 
                 if (!cancelled) {
                     appendProgress(getString(R.string.speedtest_finished), COLOR_GREEN)
-                    updatePanels(results, final = true)
+                    updatePanels(results, includesPersonal, final = true)
                 } else {
                     appendProgress(getString(R.string.speedtest_partial_count_fmt, results.size, targets.size), COLOR_ORANGE)
-                    updatePanels(results, final = false)
+                    updatePanels(results, includesPersonal, final = false)
                 }
 
             } catch (e: Exception) {
@@ -253,7 +254,7 @@ class DnsSpeedtestActivity : PdmActivity() {
         }.also { it.start() }
     }
 
-    private fun updatePanels(measurements: List<SpeedResult>, final: Boolean) {
+    private fun updatePanels(measurements: List<SpeedResult>, includesPersonal: Boolean, final: Boolean) {
         // The worker keeps appending while the TV may be rendering or expanding a provider.
         val results = measurements.toList()
         val sorted = results.sortedWith(compareBy(nullsLast()) { it.latency })
@@ -304,6 +305,7 @@ class DnsSpeedtestActivity : PdmActivity() {
             // \u2500\u2500 Full ranking (sub-column droite) \u2500\u2500
             appendToBuf(fullBuf, if (final) getString(R.string.speedtest_full_ranking) else getString(R.string.speedtest_partial_ranking), COLOR_CYAN)
             appendToBuf(fullBuf, "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500", COLOR_CYAN)
+            if (includesPersonal) appendToBuf(fullBuf, getString(R.string.speedtest_personal_scope), COLOR_WHITE)
             appendToBuf(fullBuf, getString(R.string.speedtest_query_pair), COLOR_WHITE)
             for ((i, r) in sorted.withIndex()) {
                 val latencyStr = r.timings ?: if (r.latency != null) "${r.latency} ms" else getString(R.string.result_error)

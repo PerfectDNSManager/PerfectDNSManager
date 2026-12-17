@@ -613,4 +613,9 @@
     <string name="update_verification_failed">APK की पुष्टि नहीं हो सकी। इंस्टॉलेशन रद्द कर दिया गया।</string>
     <string name="update_check_incomplete">अपडेट की जाँच पूरी नहीं हुई। बाद में फिर कोशिश करें।</string>
     <string name="speedtest_query_pair">पहली / अगली क्वेरी (मिलीसेकंड)</string>
+    <string name="list_limit">सूची की सीमा पूरी हुई (%1$d प्रविष्टियाँ)।</string>
+    <string name="delete_nextdns_account">क्या PDM से NextDNS खाता %1$s और उसके सभी %2$d प्रोटोकॉल विकल्प हटाएँ?</string>
+    <string name="nextdns_single_export">केवल चुना गया NextDNS पता शामिल होगा, बाकी विकल्प नहीं।</string>
+    <string name="report_network_changed">नेटवर्क या DNS बदल गया है। साझा करने से पहले दोबारा जाँच करें।</string>
+    <string name="speedtest_personal_scope">DNS चयन में छिपे प्रोटोकॉल के लिए भी निजी प्रोफ़ाइल की जाँच होती है।</string>
 </resources>

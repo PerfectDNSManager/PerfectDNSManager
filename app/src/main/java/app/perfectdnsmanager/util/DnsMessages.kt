@@ -1,5 +1,12 @@
 package app.perfectdnsmanager.util
 
+import java.net.InetAddress
+import java.net.Inet4Address
+import java.net.Inet6Address
+import org.xbill.DNS.ARecord
+import org.xbill.DNS.AAAARecord
+import org.xbill.DNS.Type
+import org.xbill.DNS.DClass
 import org.xbill.DNS.CNAMERecord
 import org.xbill.DNS.Flags
 import org.xbill.DNS.Message
@@ -28,8 +35,7 @@ object DnsMessages {
         }
     } catch (_: Exception) { false }
 
-    /** Explicit upstream failure, never an empty success (which would suppress AAAA). */
-    fun serverFailure(query: ByteArray): ByteArray? = try {
+    private fun responseTo(query: ByteArray): Message {
         require(query.size in 12..MAX_BYTES)
         val request = Message(query)
         require(!request.header.getFlag(Flags.QR.toInt()) && request.header.getCount(Section.QUESTION) == 1)
@@ -38,8 +44,27 @@ object DnsMessages {
         response.header.setFlag(Flags.QR.toInt())
         response.header.setFlag(Flags.RA.toInt())
         if (request.header.getFlag(Flags.RD.toInt())) response.header.setFlag(Flags.RD.toInt())
-        response.header.rcode = org.xbill.DNS.Rcode.SERVFAIL
         response.addRecord(request.question, Section.QUESTION)
+        return response
+    }
+
+    /** Explicit upstream failure, never an empty success (which would suppress AAAA). */
+    fun serverFailure(query: ByteArray): ByteArray? = try {
+        responseTo(query).apply { header.rcode = org.xbill.DNS.Rcode.SERVFAIL }.toWire(MAX_BYTES)
+    } catch (_: Exception) { null }
+
+    /** Only for the QUIC resolver hostname. A different family receives NODATA. */
+    internal fun providerAnswer(query: ByteArray, address: InetAddress): ByteArray? = try {
+        val response = responseTo(query)
+        val q = response.question
+        if (q.dClass == DClass.IN) {
+            val record = when {
+                q.type == Type.A && address is Inet4Address -> ARecord(q.name, DClass.IN, 60, address)
+                q.type == Type.AAAA && address is Inet6Address -> AAAARecord(q.name, DClass.IN, 60, address)
+                else -> null
+            }
+            if (record != null) response.addRecord(record, Section.ANSWER)
+        }
         response.toWire(MAX_BYTES)
     } catch (_: Exception) { null }
 

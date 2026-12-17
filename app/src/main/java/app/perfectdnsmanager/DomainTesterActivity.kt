@@ -24,8 +24,9 @@ import app.perfectdnsmanager.service.DnsVpnService
 import app.perfectdnsmanager.util.DnsTester
 import app.perfectdnsmanager.util.LocaleHelper
 import app.perfectdnsmanager.util.UrlBlockingTester
-import org.json.JSONArray
-import org.json.JSONObject
+import app.perfectdnsmanager.data.TestDomainEntry
+import app.perfectdnsmanager.data.TestDomains
+import app.perfectdnsmanager.data.ConfigValidation
 
 class DomainTesterActivity : PdmActivity() {
 
@@ -33,7 +34,6 @@ class DomainTesterActivity : PdmActivity() {
         super.attachBaseContext(LocaleHelper.applyLocale(newBase))
     }
 
-    private data class TestDomainEntry(val domain: String, val enabled: Boolean)
 
     /** A DNS server option for the selector */
     private data class DnsOption(val label: String, val ip: String)
@@ -350,33 +350,10 @@ class DomainTesterActivity : PdmActivity() {
             .show()
     }
 
-    private fun loadEntries(): MutableList<TestDomainEntry> {
-        val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
-        val json = prefs.getString("test_domains_json", null)
-        if (json != null) {
-            try {
-                val arr = JSONArray(json)
-                val list = mutableListOf<TestDomainEntry>()
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    list.add(TestDomainEntry(obj.getString("domain"), obj.optBoolean("enabled", true)))
-                }
-                return list
-            } catch (_: Exception) {}
-        }
-        return mutableListOf(TestDomainEntry("ygg.re", true))
-    }
+    private fun loadEntries() = TestDomains.read(getSharedPreferences("prefs", MODE_PRIVATE))
 
-    private fun saveEntries(entries: List<TestDomainEntry>) {
-        val arr = JSONArray()
-        entries.forEach { e ->
-            arr.put(JSONObject().apply {
-                put("domain", e.domain)
-                put("enabled", e.enabled)
-            })
-        }
-        getSharedPreferences("prefs", MODE_PRIVATE).edit { putString("test_domains_json", arr.toString()) }
-    }
+    private fun saveEntries(entries: List<TestDomainEntry>) =
+        TestDomains.save(getSharedPreferences("prefs", MODE_PRIVATE), entries)
 
     private fun refreshList() {
         listContainer.removeAllViews()
@@ -464,6 +441,10 @@ class DomainTesterActivity : PdmActivity() {
                 val domain = et.text.toString().trim()
                 if (app.perfectdnsmanager.util.ProfileValidation.isHostname(domain)) {
                     val list = loadEntries()
+                    if (list.size >= ConfigValidation.MAX_DOMAINS) {
+                        showListLimit(ConfigValidation.MAX_DOMAINS)
+                        return@setPositiveButton
+                    }
                     list.add(TestDomainEntry(domain, true))
                     saveEntries(list)
                     refreshList()

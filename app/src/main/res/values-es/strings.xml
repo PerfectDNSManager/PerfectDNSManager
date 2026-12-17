@@ -617,4 +617,9 @@
     <string name="update_verification_failed">No se ha podido verificar el APK. Instalación cancelada.</string>
     <string name="update_check_incomplete">Comprobación de actualizaciones incompleta. Inténtalo más tarde.</string>
     <string name="speedtest_query_pair">Primera consulta / siguiente (ms)</string>
+    <string name="list_limit">Se alcanzó el límite de %1$d entradas.</string>
+    <string name="delete_nextdns_account">¿Eliminar de PDM la cuenta de NextDNS %1$s y sus %2$d variantes de protocolo?</string>
+    <string name="nextdns_single_export">Solo se incluirá la dirección de NextDNS seleccionada, sin las demás variantes.</string>
+    <string name="report_network_changed">La red o el DNS han cambiado. Repite el diagnóstico antes de compartir.</string>
+    <string name="speedtest_personal_scope">Se prueban los perfiles personales incluso si su protocolo está oculto en la selección de DNS.</string>
 </resources>

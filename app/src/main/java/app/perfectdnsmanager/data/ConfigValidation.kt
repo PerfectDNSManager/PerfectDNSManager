@@ -8,17 +8,25 @@ import com.google.gson.JsonParser
 
 /** Validate the entire external document before any preference is changed. */
 object ConfigValidation {
-    private const val MAX_BYTES = 1024 * 1024
+    private const val LEGACY_BYTES = 1024 * 1024
+    private const val MAX_BYTES = 4 * LEGACY_BYTES
+    internal const val RECOVERY_FACTOR = 2
     /** Clé interne ajoutée au document validé : nombre de profils écartés. */
     const val REJECTED_PROFILES_KEY = "__rejectedProfiles"
     private val gson = Gson()
-    private const val MAX_PERSONAL_PROFILES = 512
+    const val MAX_PERSONAL_PROFILES = 512
+    const val MAX_ACCOUNTS = 128
+    const val MAX_RULES = 256
+    const val MAX_DOMAINS = 128
+    const val MAX_EXCLUSIONS = 512
     private val appId = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$")
     internal val settingsKeys = setOf("auto_reconnect_dns", "disable_ipv6", "adb_dot_enabled",
         "operator_dns_enabled", "advanced_features_enabled", "show_doq_dns", "show_doh3_dns", "allow_adblock_profiles", "show_profile_variants", "show_standard_dns", "show_unbound_dns", "antidpi_enabled")
 
     fun parse(json: String): JsonObject {
-        require(json.length <= MAX_BYTES && json.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Configuration too large" }
+        require(json.length <= MAX_BYTES) { "Configuration too large" }
+        val bytes = json.toByteArray(Charsets.UTF_8).size
+        require(bytes <= MAX_BYTES) { "Configuration too large" }
         // Bound nesting before Gson parsing to avoid a deeply nested hostile document.
         var depth = 0; var quoted = false; var escaped = false
         for (c in json) {
@@ -32,6 +40,10 @@ object ConfigValidation {
         }
         val root = JsonParser.parseString(json).asJsonObject
         root.remove(REJECTED_PROFILES_KEY)
+        // V2 can recover lists already larger than the editor limits in earlier builds.
+        // Keep legacy limits and allow bounded headroom for migration in format 2.
+        val recovery = if (root["backupFormat"]?.toString() == "2") RECOVERY_FACTOR else 1
+        require(bytes <= LEGACY_BYTES || recovery > 1) { "Configuration too large" }
         fun array(key: String, max: Int, validate: (JsonElement) -> Unit) {
             val value = root.get(key) ?: return
             require(value.isJsonArray && value.asJsonArray.size() <= max) { "Invalid $key" }
@@ -69,20 +81,20 @@ object ConfigValidation {
         root.get("profiles")?.let { value ->
             // Older exports included the whole catalogue. Give each known preset
             // one free slot, without allowing additional personal profiles.
-            require(value.isJsonArray && value.asJsonArray.size() <= MAX_PERSONAL_PROFILES + presetsById.size) { "Invalid profiles" }
+            require(value.isJsonArray && value.asJsonArray.size() <= MAX_PERSONAL_PROFILES * recovery + presetsById.size) { "Invalid profiles" }
             val kept = com.google.gson.JsonArray()
             value.asJsonArray.forEach { e -> if (runCatching { profile(e) }.isSuccess) kept.add(e) }
             val builtinIds = kept.mapNotNull { item ->
                 item.asJsonObject.takeUnless { it["isCustom"].asBoolean }?.get("id")?.asLong
             }.toSet()
-            require(kept.size() - builtinIds.size <= MAX_PERSONAL_PROFILES) { "Invalid profiles" }
+            require(kept.size() - builtinIds.size <= MAX_PERSONAL_PROFILES * recovery) { "Invalid profiles" }
             root.addProperty(REJECTED_PROFILES_KEY, value.asJsonArray.size() - kept.size())
             root.add("profiles", kept)
         }
         root.get("selectedProfile")?.let {
             if (!it.isJsonNull && runCatching { profile(it) }.isFailure) root.remove("selectedProfile")
         }
-        array("rewriteRules", 256) { e ->
+        array("rewriteRules", MAX_RULES * recovery) { e ->
             require(e.isJsonObject) { "Invalid rewrite rule" }
             val o = e.asJsonObject
             require(ProfileValidation.isHostname(text(o.get("fromDomain"))) &&
@@ -92,14 +104,14 @@ object ConfigValidation {
             gson.fromJson(o, DnsRewriteRule::class.java)
         }
         val accounts = linkedSetOf<String>()
-        array("nextDnsProfiles", 128) { element ->
+        array("nextDnsProfiles", MAX_ACCOUNTS * recovery) { element ->
             val id = text(element, 64)
             if (NextDnsProfiles.validId(id)) accounts.add(id)
             else root.addProperty(REJECTED_PROFILES_KEY, (root[REJECTED_PROFILES_KEY]?.asInt ?: 0) + 1)
         }
         if (root.has("nextDnsProfiles")) root.add("nextDnsProfiles", gson.toJsonTree(accounts))
-        array("excludedApps", 512) { require(appId.matches(text(it))) { "Invalid application ID" } }
-        array("testDomains", 128) { e ->
+        array("excludedApps", MAX_EXCLUSIONS * recovery) { require(appId.matches(text(it))) { "Invalid application ID" } }
+        array("testDomains", MAX_DOMAINS * recovery) { e ->
             require(e.isJsonObject) { "Invalid test domain" }
             val o = e.asJsonObject
             require(ProfileValidation.isHostname(text(o.get("domain")))) { "Invalid test domain" }

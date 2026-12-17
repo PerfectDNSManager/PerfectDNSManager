@@ -114,4 +114,79 @@ class RestoreInstrumentedTest {
         assertEquals(encoded, repo.settings().blocked)
         assertFalse(repo.load().blocks(encoded.substringBefore('\n')))
     }
+
+    @Test fun importedDuplicateIdsAndMissingRuleIdsRemainIndependent() {
+        val first = DnsProfile(400000, "Demo", "one", DnsType.DOH, "https://one.example/q", isCustom = true)
+        val second = first.copy(name = "two", primary = "https://two.example/q")
+        val rules = listOf("one", "two").map {
+            mapOf("fromDomain" to "$it.example.", "toDomain" to "target.example.", "isEnabled" to true)
+        }
+        manager.importConfig(Gson().toJson(mapOf("profiles" to listOf(first, second),
+            "selectedProfile" to second, "rewriteRules" to rules)))
+        val rows = profiles.loadProfiles().filter { it.isCustom }
+        assertEquals(2, rows.map { it.id }.distinct().size)
+        profiles.deleteProfile(rows.first().id)
+        assertEquals(rows[1], profiles.loadProfiles().single { it.isCustom })
+        assertEquals(rows[1], Gson().fromJson(prefs.getString("selected_profile_json", null), DnsProfile::class.java))
+        val repository = DnsRewriteRepository(context)
+        try {
+            val stored = repository.getAllRules()
+            assertEquals(2, stored.map { it.id }.distinct().size)
+            assertEquals("target.example", DnsRewriteIndex.from(stored).target("ONE.EXAMPLE"))
+            repository.deleteRule(stored.first())
+            assertEquals(stored[1], repository.getAllRules().single())
+        } finally { repository.replaceRules(emptyList()) }
+    }
+
+    @Test fun restoredDohReplacesStaleAdbMethod() {
+        prefs.edit().putString("last_method", "ADB").putBoolean("auto_reconnect_dns", true).commit()
+        val doh = DnsProfile.getDefaultPresets().first { it.type == DnsType.DOH }
+        manager.importConfig(Gson().toJson(mapOf("selectedProfile" to doh)))
+        assertEquals("VPN", prefs.getString("last_method", null))
+        assertTrue(prefs.getBoolean("auto_reconnect_dns", false))
+    }
+
+    @Test fun fullBackupReplacesDefaultsButPartialImportKeepsLists() {
+        val full = manager.exportConfigSelective()
+        val disabled = listOf(TestDomainEntry("off.example", false))
+        TestDomains.save(prefs, disabled)
+        prefs.edit().putString("excluded_apps_json", """["org.example"]""").commit()
+        manager.importConfig("""{"settings":{"show_standard_dns":true}}""")
+        assertTrue(TestDomains.read(prefs).none { it.enabled })
+        assertEquals("""["org.example"]""", prefs.getString("excluded_apps_json", ""))
+        manager.importConfig(full)
+        assertEquals("[]", prefs.getString("excluded_apps_json", ""))
+        assertEquals(listOf(TestDomainEntry("ygg.re", true)), TestDomains.read(prefs))
+        manager.importConfig("""{"testDomains":[]}""")
+        assertTrue(TestDomains.read(prefs).isEmpty())
+    }
+
+    @Test fun selectedNextDnsRestoresOneAddressWithoutGeneratingSiblings() {
+        profiles.addAccount("demo123")
+        val doh = profiles.loadProfiles().single { it.isCustom && it.type == DnsType.DOH }
+        profiles.replaceSelection(doh)
+        val backup = manager.exportConfigSelective(includeNextDnsProfiles = false)
+        profiles.resetAll()
+        manager.importConfig(backup)
+        val restored = profiles.loadProfiles().single { it.isCustom }
+        assertEquals(doh.primary, restored.primary)
+        assertFalse(profiles.isGenerated(restored))
+        assertEquals(restored, Gson().fromJson(prefs.getString("selected_profile_json", null), DnsProfile::class.java))
+    }
+
+    @Test fun oversizedLegacyAccountsAreRecoverableButNewEntriesAreBounded() {
+        val old = (0..ConfigValidation.MAX_ACCOUNTS).map { "id$it" }.toSet()
+        context.getSharedPreferences("nextdns_profiles", 0).edit().putStringSet("profile_ids", old).commit()
+        assertFalse(profiles.addAccount("extra"))
+        val backup = manager.exportConfigSelective()
+        profiles.resetAll()
+        assertEquals(old.size, manager.importConfig(backup).nextDnsProfileCount)
+    }
+
+    @Test fun prefilterPreviewReflectsStateAndCounts() {
+        fun summary(enabled: Boolean, blocked: String) = manager.getConfigSummary(
+            """{"dnsPrefilter":{"builtin":false,"enabled":$enabled,"blocked":"$blocked","allowed":""}}""")
+        assertNotEquals(summary(false, ""), summary(true, ""))
+        assertNotEquals(summary(true, ""), summary(true, "one.example"))
+    }
 }

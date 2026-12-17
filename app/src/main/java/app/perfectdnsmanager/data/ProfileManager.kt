@@ -14,19 +14,50 @@ class ProfileManager(private val context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("dns_profiles_v2", Context.MODE_PRIVATE)
 
-    // Cache mémoire de la liste parsée (voir companion `cache`). Process-wide :
-    // toutes les instances lisent/écrivent le MÊME fichier prefs, donc une
-    // écriture via n'importe quelle instance invalide le cache partagé — sinon
-    // une instance long-vécue (ex. DnsSelectionActivity) servirait des profils
-    // périmés après une modif faite ailleurs.
+    private data class Snapshot(
+        val json: String?,
+        val personal: List<DnsProfile>,
+        val hidden: List<JsonObject>
+    ) {
+        val visible = DnsProfile.getDefaultPresets() + personal
+    }
 
+    // One lock for every instance, including imports and edits from separate activities.
+    private fun snapshot(): Snapshot = synchronized(storeLock) {
+        val json = prefs.getString("profiles", null)
+        cache?.takeIf { it.json == json }?.let { return it }
+        val entries = json?.let(ProfileDocument::parse).orEmpty()
+        val hidden = entries.filter { it.hidden }.map { it.raw }
+        val original = entries.mapNotNull { it.profile }.filter {
+            it.isCustom && app.perfectdnsmanager.util.ProfileValidation.isUsable(it)
+        }
+        val personal = original.repairProfileIds(reservedIds(hidden))
+        // Legacy releases stored the full catalogue. Do not rewrite an unreadable document.
+        if (entries.size != personal.size + hidden.size || original != personal) {
+            val migrated = write(personal, hidden)
+            if (original != personal) {
+                selection()?.takeIf { it.isCustom && app.perfectdnsmanager.util.ProfileValidation.isUsable(it) }
+                    ?.savedCopyIn(personal)?.let { replaceSelection(it) }
+            }
+            migrated
+        } else Snapshot(json, personal, hidden).also { cache = it }
+    }
 
-    fun saveProfiles(profiles: List<DnsProfile>) {
-        val json = GSON.toJson(profiles)
+    private fun reservedIds(hidden: List<JsonObject>): Set<Long> =
+        if (hidden.isEmpty()) presetIds else presetIds + hidden.mapNotNull(ProfileDocument::id)
+
+    private fun write(personal: List<DnsProfile>, hidden: List<JsonObject>): Snapshot {
+        val json = if (hidden.isEmpty()) GSON.toJson(personal) else ProfileDocument.encode(personal, hidden)
         prefs.edit { putString("profiles", json) }
-        // Keep invalid personal profiles on disk for recovery, never in the
-        // selectable cache. Otherwise a later edit resurrects hidden entries.
-        cache = profiles.filter(app.perfectdnsmanager.util.ProfileValidation::isUsable)
+        return Snapshot(json, personal, hidden).also { cache = it }
+    }
+
+    fun saveProfiles(profiles: List<DnsProfile>) = synchronized(storeLock) {
+        val (valid, invalid) = profiles.filter { it.isCustom }
+            .partition(app.perfectdnsmanager.util.ProfileValidation::isUsable)
+        val hidden = invalid.map { GSON.toJsonTree(it).asJsonObject }
+        write(valid.repairProfileIds(reservedIds(hidden)), hidden)
+        Unit
     }
 
     private val accounts = context.getSharedPreferences("nextdns_profiles", Context.MODE_PRIVATE)
@@ -47,58 +78,22 @@ class ProfileManager(private val context: Context) {
         return stored + variants.filter { endpoints.add(it.type to it.primary) }
     }
 
-    internal fun storedProfiles(): List<DnsProfile> {
-        cache?.let { return it }
-        val merged = computeProfiles()
-        cache = merged
-        return merged
+    internal fun storedProfiles(): List<DnsProfile> = snapshot().visible
+
+    internal fun rememberSystemDot(profile: DnsProfile) = synchronized(storeLock) {
+        if (snapshot().visible.none { it.type == DnsType.DOT && it.primary.equals(profile.primary, true) }) {
+            addProfile(profile)
+        }
     }
 
-    private fun computeProfiles(): List<DnsProfile> {
-        val json = prefs.getString("profiles", null)
-        if (json == null) {
-            // Première utilisation : charger les presets
-            val defaults = DnsProfile.getDefaultPresets()
-            saveProfiles(defaults)
-            return defaults
-        }
-        // Normaliser AVANT de valider : une URL historique (quic://…/p0 en 2.3.2)
-        // doit être migrée, pas écartée.
-        val entries = ProfileDocument.parse(json)
-        val raw = entries.mapNotNull { it.profile }
-        val saved = raw.filter(app.perfectdnsmanager.util.ProfileValidation::isUsable)
-        val unusable = entries.filter { it.hidden }.map { it.raw }
+    internal fun importProfiles(profiles: List<DnsProfile>) = saveProfiles(profiles)
 
-        val merged = mergeDefaults(saved)
-        // Réécrire si la fusion a changé quelque chose, ou si des presets obsolètes
-        // ont été écartés (les profils perso masqués sont conservés tels quels).
-        if (merged != saved || entries.size - saved.size != unusable.size) {
-            saveWithHidden(merged, unusable)
-        }
-        return merged
-    }
-
-    private fun mergeDefaults(saved: List<DnsProfile>): List<DnsProfile> {
-        // Auto-sync presets : mettre à jour les existants + injecter les manquants
-        val defaults = DnsProfile.getDefaultPresets()
-        val defaultsById = defaults.associateBy { it.id }
-        val savedIds = saved.filterNot { it.isCustom }.mapTo(mutableSetOf()) { it.id }
-
-        // Mettre à jour les presets non-custom existants avec les valeurs actuelles
-        val updated = saved.map { profile ->
-            if (!profile.isCustom && profile.id in defaultsById) {
-                defaultsById[profile.id]!!
-            } else {
-                profile
-            }
-        }
-        // Ajouter les presets manquants
-        val missing = defaults.filter { it.id !in savedIds }
-        return updated + missing
-    }
-
-    internal fun importProfiles(profiles: List<DnsProfile>) {
-        saveProfiles(mergeDefaults(profiles))
+    fun addAccount(id: String): Boolean = synchronized(storeLock) {
+        val current = accountIds()
+        if (id in current) return true
+        if (!NextDnsProfiles.validId(id) || current.size >= ConfigValidation.MAX_ACCOUNTS) return false
+        accounts.edit { putStringSet("profile_ids", current + id) }
+        true
     }
 
     private fun selection(): DnsProfile? = runCatching {
@@ -113,7 +108,10 @@ class ProfileManager(private val context: Context) {
             previous.primaryV6 != new.primaryV6 || previous.secondaryV6 != new.secondaryV6
         settings.edit {
             if (new == null) remove("selected_profile_json")
-            else putString("selected_profile_json", GSON.toJson(new))
+            else {
+                putString("selected_profile_json", GSON.toJson(new))
+                if (new.type != DnsType.DOT) putString("last_method", "VPN")
+            }
             if (changed) {
                 putBoolean("vpn_active", false)
                 remove("vpn_label")
@@ -145,66 +143,63 @@ class ProfileManager(private val context: Context) {
             storedProfiles().none { it.id == profile.id } &&
             NextDnsProfiles.resolverId(profile.primary) in accountIds()
 
-    fun deleteGenerated(profile: DnsProfile) {
+    fun deleteGenerated(profile: DnsProfile): Unit = synchronized(storeLock) {
         if (!isGenerated(profile)) return
         val id = NextDnsProfiles.resolverId(profile.primary) ?: return
         accounts.edit { putStringSet("profile_ids", accountIds() - id) }
         reconcileSelection(profilesReplaced = false, accountsReplaced = true)
     }
 
-    /** Profils perso présents sur disque mais masqués car non valides (cf. loadProfiles). */
-    private fun hiddenCustom(): List<JsonObject> = ProfileDocument.parse(prefs.getString("profiles", "[]") ?: "[]")
-        .filter { it.hidden }.map { it.raw }
+    /** Returns the actual stored profile, including a repaired ID, or null at the limit. */
+    fun addProfile(profile: DnsProfile): DnsProfile? = insert(profile, ConfigValidation.MAX_PERSONAL_PROFILES)
 
-    private fun saveWithHidden(profiles: List<DnsProfile>, hidden: List<JsonObject>) {
-        prefs.edit { putString("profiles", ProfileDocument.encode(profiles, hidden)) }
-        cache = profiles.filter(app.perfectdnsmanager.util.ProfileValidation::isUsable)
+    // The independently selected address occupies its own slot in a full backup.
+    internal fun importSelectedAddress(profile: DnsProfile): DnsProfile? =
+        insert(profile, ConfigValidation.MAX_PERSONAL_PROFILES * ConfigValidation.RECOVERY_FACTOR)
+
+    private fun insert(profile: DnsProfile, limit: Int): DnsProfile? = synchronized(storeLock) {
+        val old = snapshot()
+        if (old.personal.size >= limit || !profile.isCustom ||
+            !app.perfectdnsmanager.util.ProfileValidation.isUsable(profile)) return null
+        val id = LocalIds(emptyList(), reservedIds(old.hidden) + old.personal.map { it.id })
+            .claim(profile.id)
+        val stored = if (id == profile.id) profile else profile.copy(id = id)
+        write(old.personal + stored, old.hidden)
+        stored
     }
 
-    fun addProfile(profile: DnsProfile) {
-        val hidden = hiddenCustom()
-        val all = storedProfiles().toMutableList()
-        all.add(profile)
-        saveWithHidden(all, hidden)
-    }
-
-    fun deleteProfile(profileId: Long) {
-        val hidden = hiddenCustom().filter { ProfileDocument.id(it) != profileId }
-        val all = storedProfiles().toMutableList()
-        if (!all.removeAll { it.id == profileId && it.isCustom } && all.any { it.id == profileId }) return
+    fun deleteProfile(profileId: Long): Unit = synchronized(storeLock) {
+        val old = snapshot()
+        val item = old.personal.singleOrNull { it.id == profileId } ?: return
         if (selection()?.let { it.id == profileId && it.isCustom } == true) replaceSelection(null)
-        saveWithHidden(all, hidden)
+        write(old.personal - item, old.hidden)
     }
 
-    fun updateProfile(updated: DnsProfile) {
-        val hidden = hiddenCustom()
-        val all = storedProfiles().toMutableList()
-        val index = all.indexOfFirst { it.id == updated.id && it.isCustom }
-        if (index >= 0) {
-            if (selection()?.let { it.id == updated.id && it.isCustom } == true) replaceSelection(updated)
-            all[index] = updated
-            saveWithHidden(all, hidden)
-        }
+    fun updateProfile(updated: DnsProfile): Unit = synchronized(storeLock) {
+        val old = snapshot()
+        val index = old.personal.indexOfFirst { it.id == updated.id }
+        if (index < 0 || !updated.isCustom || !app.perfectdnsmanager.util.ProfileValidation.isUsable(updated)) return
+        if (selection()?.let { it.id == updated.id && it.isCustom } == true) replaceSelection(updated)
+        write(old.personal.toMutableList().apply { set(index, updated) }, old.hidden)
     }
 
-    fun restoreDefaults() {
-        val hidden = hiddenCustom()
-        val currentCustom = storedProfiles().filter { it.isCustom }
-        val defaults = DnsProfile.getDefaultPresets()
-        saveWithHidden(defaults + currentCustom, hidden)
+    fun restoreDefaults(): Unit = synchronized(storeLock) {
+        // Presets are always taken from the installed build, never from preferences.
+        snapshot()
+        Unit
     }
 
-    fun resetAll() {
+    fun resetAll(): Unit = synchronized(storeLock) {
         accounts.edit { clear() }
         replaceSelection(null)
-        val defaults = DnsProfile.getDefaultPresets()
-        saveProfiles(defaults)
+        write(emptyList(), emptyList())
+        Unit
     }
 
     companion object {
-        // Instance Gson partagée : évite d'en allouer une par ProfileManager.
         private val GSON = Gson()
-        // Cache partagé process-wide, invalidé à chaque écriture (saveProfiles).
-        @Volatile private var cache: List<DnsProfile>? = null
+        private val storeLock = Any()
+        private val presetIds by lazy { DnsProfile.getDefaultPresets().mapTo(mutableSetOf()) { it.id } }
+        private var cache: Snapshot? = null
     }
 }

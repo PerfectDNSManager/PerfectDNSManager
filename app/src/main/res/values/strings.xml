@@ -629,4 +629,9 @@
     <string name="update_verification_failed">Impossible de vérifier l’APK. Installation annulée.</string>
     <string name="update_check_incomplete">Vérification incomplète. Réessayez plus tard.</string>
     <string name="speedtest_query_pair">Première requête / suivante (ms)</string>
+    <string name="list_limit">Limite atteinte (%1$d entrées).</string>
+    <string name="delete_nextdns_account">Supprimer le compte NextDNS %1$s de PDM et ses %2$d variantes de protocole ?</string>
+    <string name="nextdns_single_export">Seule l’adresse NextDNS sélectionnée sera incluse, sans les autres variantes.</string>
+    <string name="report_network_changed">Le réseau ou le DNS a changé. Relancez le diagnostic avant de partager.</string>
+    <string name="speedtest_personal_scope">Le test inclut les protocoles des profils personnels, même ceux masqués dans la sélection DNS.</string>
 </resources>

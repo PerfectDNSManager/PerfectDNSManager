@@ -63,7 +63,7 @@ class ProfileConsistencyInstrumentedTest {
             onView(withText(old.secondary!!)).inRoot(isDialog()).perform(scrollTo(), replaceText(""))
             onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
             inst.waitForIdleSync()
-            val updated = manager.loadProfiles().single { it.primary == "192.0.2.55" }
+            val updated = awaitSaved("192.0.2.55")
             assertNull(updated.primaryV6)
             assertNull(updated.secondaryV6)
             assertNull(updated.secondary)
@@ -85,7 +85,7 @@ class ProfileConsistencyInstrumentedTest {
             onView(withText(old.primaryV6!!)).inRoot(isDialog()).perform(scrollTo(), replaceText("2001:db8::55"))
             onView(withText(old.primary)).inRoot(isDialog()).perform(scrollTo(), replaceText("192.0.2.55"))
             onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
-            val updated = manager.loadProfiles().single { it.primary == "192.0.2.55" }
+            val updated = awaitSaved("192.0.2.55")
             assertEquals("2001:db8::55", updated.primaryV6)
             assertEquals(old.secondaryV6, updated.secondaryV6)
         }
@@ -178,5 +178,14 @@ class ProfileConsistencyInstrumentedTest {
                 assertEquals(2, details.childCount)
             }
         }
+    }
+
+    private fun awaitSaved(primary: String): DnsProfile {
+        val deadline = android.os.SystemClock.elapsedRealtime() + 5000
+        while (android.os.SystemClock.elapsedRealtime() < deadline) {
+            manager.loadProfiles().singleOrNull { it.primary == primary }?.let { return it }
+            android.os.SystemClock.sleep(30)
+        }
+        error("Profile edit did not complete")
     }
 }

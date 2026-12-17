@@ -905,6 +905,10 @@ class SettingsActivity : PdmActivity() {
                 for ((pkg, isChk) in extraPopularChecked) {
                     if (isChk) selected.add(pkg)
                 }
+                if (selected.size > app.perfectdnsmanager.data.ConfigValidation.MAX_EXCLUSIONS) {
+                    showListLimit(app.perfectdnsmanager.data.ConfigValidation.MAX_EXCLUSIONS)
+                    return@setPositiveButton
+                }
                 saveExcludedApps(selected)
                 Toast.makeText(this, getString(R.string.split_tunnel_saved), Toast.LENGTH_SHORT).show()
 
@@ -1019,7 +1023,10 @@ class SettingsActivity : PdmActivity() {
                         toDomain = target,
                         isEnabled = true
                     )
-                    repo.addRule(rule)
+                    if (!repo.addRule(rule)) {
+                        showListLimit(app.perfectdnsmanager.data.ConfigValidation.MAX_RULES)
+                        return@setPositiveButton
+                    }
                     Toast.makeText(this, getString(R.string.rewrite_added, domain, target), Toast.LENGTH_SHORT).show()
                 }
             }
@@ -1085,6 +1092,17 @@ class SettingsActivity : PdmActivity() {
         layout.addView(cbNextDns)
         layout.addView(cbRewrite)
         layout.addView(cbSettings)
+        val current = runCatching {
+            com.google.gson.Gson().fromJson(prefs.getString("selected_profile_json", null), app.perfectdnsmanager.data.DnsProfile::class.java)
+        }.getOrNull()
+        if (current != null && current.isCustom && current.providerName == "NextDNS") {
+            val note = TextView(this).apply { setText(R.string.nextdns_single_export); setTextColor(pdmTextSecondary()) }
+            fun updateNote() { note.isVisible = cbSelected.isChecked && !cbNextDns.isChecked }
+            cbSelected.setOnCheckedChangeListener { _, _ -> updateNote() }
+            cbNextDns.setOnCheckedChangeListener { _, _ -> updateNote() }
+            layout.addView(note)
+            updateNote()
+        }
 
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.export_select_title))

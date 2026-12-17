@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.perfectdnsmanager.data.DnsRewriteRule
 import app.perfectdnsmanager.data.DnsRewriteRepository
 import app.perfectdnsmanager.util.SecureReportBuilder
+import app.perfectdnsmanager.util.UrlBlockingTester
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,7 +21,7 @@ class MaintenanceInstrumentedTest {
         val hidden = valid.copy(id = 900001, isCustom = true, primary = "invalid endpoint")
         try {
             manager.saveProfiles(listOf(valid, hidden))
-            assertEquals(listOf(valid), manager.loadProfiles())
+            assertEquals(app.perfectdnsmanager.data.DnsProfile.getDefaultPresets(), manager.loadProfiles())
             manager.addProfile(valid.copy(id = 900002, isCustom = true))
             assertFalse(manager.loadProfiles().any { it.id == hidden.id })
             val stored = com.google.gson.JsonParser.parseString(prefs.getString("profiles", "[]")).asJsonArray
@@ -39,7 +40,9 @@ class MaintenanceInstrumentedTest {
             val rules = List(256) { DnsRewriteRule(0, "host$it.example", "target.example", it % 2 == 0) }
             prefs.edit().putString("rules", com.google.gson.Gson().toJson(rules)).commit()
             assertTrue(repo.disableAll())
-            assertEquals(rules.map { it.copy(isEnabled = false) }, repo.getAllRules())
+            val repaired = repo.getAllRules()
+            assertEquals(256, repaired.map { it.id }.distinct().size)
+            assertEquals(rules.map { it.copy(isEnabled = false) }, repaired.map { it.copy(id = 0L) })
             assertFalse(repo.disableAll())
         } finally { prefs.edit().putString("rules", before).commit() }
     }
@@ -59,10 +62,17 @@ class MaintenanceInstrumentedTest {
 
     @Test fun reportRespectsOptionalSectionsAndSnapshot() {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
-        val snapshot=SecureReportBuilder.Snapshot("PRIVATE_CARRIER","192.0.2.1","2001:db8::1","PRIVATE_DNS","PRIVATE_PROFILE","TEST_KERNEL",null,null,null,null)
+        val answer = UrlBlockingTester.ResolutionResult(null, UrlBlockingTester.Status.UNKNOWN, null)
+        val results = listOf("one.example", "two.example").map { UrlBlockingTester.BlockingResult(it, answer, answer) }
+        val snapshot=SecureReportBuilder.Snapshot("PRIVATE_CARRIER","192.0.2.1","2001:db8::1","PRIVATE_DNS","PRIVATE_PROFILE","TEST_KERNEL",results,null,null,null,"192.0.2.2","TEST_WIFI",0L)
         val builder=SecureReportBuilder(context,snapshot)
         val minimal=builder.build(false,false,false,false,false)
         for(secret in listOf("PRIVATE_CARRIER","192.0.2.1","2001:db8::1","PRIVATE_DNS","PRIVATE_PROFILE","TEST_KERNEL"))assertFalse(minimal.contains(secret))
+        val blocking = builder.build(false, false, false, true, false)
+        for (result in results) {
+            assertFalse(minimal.contains(result.domain))
+            assertTrue(blocking.contains(result.domain))
+        }
         val device=builder.build(false,false,false,false,true)
         assertTrue(device.contains("TEST_KERNEL"));assertFalse(device.contains("PRIVATE_CARRIER"))
         val network=builder.build(true,false,false,false,false)

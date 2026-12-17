@@ -6,14 +6,15 @@ import java.util.Locale
 class DnsRewriteIndex private constructor(private val targets: Map<String, String>) {
     val size: Int get() = targets.size
     fun isNotEmpty(): Boolean = targets.isNotEmpty()
-    fun target(domain: String): String? = targets[domain.lowercase(Locale.ROOT)]
+    fun target(domain: String): String? = targets[keyOf(domain)]
     companion object {
+        private fun keyOf(domain: String) = domain.trimEnd('.').lowercase(Locale.ROOT)
         fun empty() = DnsRewriteIndex(emptyMap())
         fun from(rules: List<DnsRewriteRule>): DnsRewriteIndex {
             val targets = HashMap<String, String>()
             for (rule in rules) if (rule.isEnabled) {
-                val key = rule.fromDomain.lowercase(Locale.ROOT)
-                if (!targets.containsKey(key)) targets[key] = rule.toDomain
+                val key = keyOf(rule.fromDomain)
+                if (!targets.containsKey(key)) targets[key] = rule.toDomain.trimEnd('.')
             }
             return DnsRewriteIndex(targets)
         }

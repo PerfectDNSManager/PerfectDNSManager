@@ -9,9 +9,10 @@ class SecureReportBuilder(context: Context, private val snapshot: Snapshot) : Co
     data class Snapshot(
         val lastCarrierName: String?, val lastIpv4: String?, val ipv6Status: String,
         val statusFirstLineSnapshot: String, val profileLabel: String, val kernelVersion: String,
-        val lastBlockingResult: UrlBlockingTester.BlockingResult?,
+        val blockingResults: List<UrlBlockingTester.BlockingResult>,
         val lastLeakResult: DnsLeakTester.LeakResult?, val lastLeakIspResult: DnsLeakTester.LeakResult?,
-        val lastSpeedResult: SpeedTester.SpeedResult?
+        val lastSpeedResult: SpeedTester.SpeedResult?,
+        val localIp: String, val connection: String, val measuredAt: Long
     )
     fun build(includeNetwork: Boolean, includeSpeed: Boolean, includeLeak: Boolean, includeBlocking: Boolean, includeDevice: Boolean): String {
         val appVersion = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "?"
@@ -22,29 +23,8 @@ class SecureReportBuilder(context: Context, private val snapshot: Snapshot) : Co
 
                     // Always include network info from saved fields (was tvStatusInfo, désormais peuplé via les 3 cards status)
                     if (includeNetwork) {
-                        val localIp = app.perfectdnsmanager.util.LocalNetworkInfo.ipv4Address()
-
-                        val connType = try {
-                            val cm = getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                                val nc = cm.getNetworkCapabilities(cm.activeNetwork)
-                                when {
-                                    nc?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) == true -> "Ethernet"
-                                    nc?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true -> "WiFi"
-                                    nc?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) == true -> "4G/5G"
-                                    else -> getString(R.string.report_conn_unknown)
-                                }
-                            } else {
-                                @Suppress("DEPRECATION")
-                                when (cm.activeNetworkInfo?.type) {
-                                    android.net.ConnectivityManager.TYPE_ETHERNET -> "Ethernet"
-                                    android.net.ConnectivityManager.TYPE_WIFI -> "WiFi"
-                                    android.net.ConnectivityManager.TYPE_MOBILE -> "4G/5G"
-                                    else -> getString(R.string.report_conn_unknown)
-                                }
-                            }
-                        } catch (_: Exception) { getString(R.string.report_conn_unknown) }
-
+                        val localIp = snapshot.localIp
+                        val connType = snapshot.connection
                         appendLine("## ${getString(R.string.md_network_info)}")
                         appendLine()
                         appendLine("| ${getString(R.string.md_field)} | ${getString(R.string.md_value)} |")
@@ -60,13 +40,12 @@ class SecureReportBuilder(context: Context, private val snapshot: Snapshot) : Co
                         // Snapshot capturé sur UI thread avant le launch — pas de read direct ici
                         appendLine("| **${getString(R.string.md_active_dns)}** | `${snapshot.statusFirstLineSnapshot}` |")
                         appendLine("| **${getString(R.string.report_label_profile)}** | ${snapshot.profileLabel} |")
-                        appendLine("| **${getString(R.string.md_date)}** | ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())} |")
+                        appendLine("| **${getString(R.string.md_date)}** | ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date(snapshot.measuredAt))} |")
                         appendLine()
                     }
 
                     // 1. Blocking test
-                    if (includeBlocking && snapshot.lastBlockingResult != null) {
-                        val b = snapshot.lastBlockingResult
+                    if (includeBlocking) for (b in snapshot.blockingResults) {
                         appendLine("## ${getString(R.string.md_url_blocking_test)}")
                         appendLine()
                         appendLine("${getString(R.string.md_tested_domain)} : `${b.domain}`")

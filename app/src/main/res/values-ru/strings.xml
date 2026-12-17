@@ -617,4 +617,9 @@
     <string name="update_verification_failed">Не удалось проверить APK. Установка отменена.</string>
     <string name="update_check_incomplete">Проверка обновлений не завершена. Повторите попытку позже.</string>
     <string name="speedtest_query_pair">Первый / следующий запрос (мс)</string>
+    <string name="list_limit">Достигнут лимит записей (%1$d).</string>
+    <string name="delete_nextdns_account">Удалить из PDM учётную запись NextDNS %1$s и все варианты протоколов (%2$d)?</string>
+    <string name="nextdns_single_export">Будет включён только выбранный адрес NextDNS без других вариантов.</string>
+    <string name="report_network_changed">Сеть или DNS изменились. Повторите диагностику перед отправкой.</string>
+    <string name="speedtest_personal_scope">Личные профили тестируются и для протоколов, скрытых в списке DNS.</string>
 </resources>

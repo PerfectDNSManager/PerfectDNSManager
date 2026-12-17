@@ -90,4 +90,26 @@ class DnsMessagesTest {
         try { DnsMessages.readFrame(byteArrayOf(0, 20, 1).inputStream()); fail() } catch (_: java.io.EOFException) {}
         try { DnsMessages.readFrame(byteArrayOf(0, 1, 0).inputStream()); fail() } catch (_: IllegalArgumentException) {}
     }
+
+    @Test fun quicBootstrapUsesIpv6OnSingleStackAndHonoursOptOut() {
+        val v6 = InetAddress.getByName("2001:db8::1")
+        val v4 = InetAddress.getByName("192.0.2.1")
+        val bootstrap = app.perfectdnsmanager.util.BootstrapAddresses
+        assertEquals(v4, bootstrap.quic(listOf(v6, v4), false))
+        assertEquals(v6, bootstrap.quic(listOf(v6), false))
+        assertNull(bootstrap.quic(listOf(v6), true))
+        for (address in listOf(v6, v4)) for (type in listOf(Type.AAAA, Type.A)) {
+            val wire = query(type = type).toWire()
+            val answer = DnsMessages.providerAnswer(wire, address)!!
+            assertTrue(DnsMessages.matches(wire, answer))
+            val msg = Message(answer)
+            assertEquals(Rcode.NOERROR, msg.rcode)
+            val records = msg.getSection(Section.ANSWER)
+            when {
+                type == Type.AAAA && address == v6 -> assertEquals(v6, (records.single() as AAAARecord).address)
+                type == Type.A && address == v4 -> assertEquals(v4, (records.single() as ARecord).address)
+                else -> assertTrue(records.isEmpty())
+            }
+        }
+    }
 }

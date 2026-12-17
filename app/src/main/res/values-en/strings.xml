@@ -628,4 +628,9 @@
     <string name="update_verification_failed">Could not verify the APK. Installation cancelled.</string>
     <string name="update_check_incomplete">Update check incomplete. Try again later.</string>
     <string name="speedtest_query_pair">First / next query (ms)</string>
+    <string name="list_limit">List limit reached (%1$d entries).</string>
+    <string name="delete_nextdns_account">Remove NextDNS account %1$s and all %2$d protocol variants from PDM?</string>
+    <string name="nextdns_single_export">Only the selected NextDNS address will be included, without the other variants.</string>
+    <string name="report_network_changed">The network or DNS has changed. Run diagnostics again before sharing.</string>
+    <string name="speedtest_personal_scope">Personal profiles are tested even for protocols hidden in DNS selection.</string>
 </resources>

@@ -613,4 +613,9 @@
     <string name="update_verification_failed">APK যাচাই করা যায়নি। ইনস্টলেশন বাতিল হয়েছে।</string>
     <string name="update_check_incomplete">আপডেট পরীক্ষা সম্পূর্ণ হয়নি। পরে আবার চেষ্টা করুন।</string>
     <string name="speedtest_query_pair">প্রথম / পরবর্তী কোয়েরি (মিলিসেকেন্ড)</string>
+    <string name="list_limit">তালিকার সীমা পূর্ণ হয়েছে (%1$dটি এন্ট্রি)।</string>
+    <string name="delete_nextdns_account">PDM থেকে NextDNS অ্যাকাউন্ট %1$s এবং এর সব %2$dটি প্রোটোকল বিকল্প সরাবেন?</string>
+    <string name="nextdns_single_export">শুধু নির্বাচিত NextDNS ঠিকানা অন্তর্ভুক্ত হবে, অন্য বিকল্পগুলো নয়।</string>
+    <string name="report_network_changed">নেটওয়ার্ক বা DNS বদলেছে। শেয়ার করার আগে আবার পরীক্ষা করুন।</string>
+    <string name="speedtest_personal_scope">DNS বাছাইয়ের তালিকায় লুকানো প্রোটোকলের জন্যও ব্যক্তিগত প্রোফাইল পরীক্ষা করা হয়।</string>
 </resources>
