@@ -627,4 +627,6 @@
     <string name="update_version_changed">La version téléchargée diffère de celle annoncée. Recherchez les mises à jour à nouveau.</string>
     <string name="update_older_version">La version téléchargée est plus ancienne que celle installée.</string>
     <string name="update_verification_failed">Impossible de vérifier l’APK. Installation annulée.</string>
+    <string name="update_check_incomplete">Vérification incomplète. Réessayez plus tard.</string>
+    <string name="speedtest_query_pair">Première requête / suivante (ms)</string>
 </resources>

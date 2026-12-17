@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.30-beta.1 — 17 décembre 2026
+
+- Restauration. Les interrupteurs, notamment le blocage IPv6 et la reconnexion, reflètent immédiatement les réglages importés. Les exclusions d’applications sont appliquées au VPN en cours, sans reconnexion manuelle.
+- Préfiltre. Les longues listes de domaines accentués restent lisibles en entier et ne bloquent plus le démarrage du VPN. La liste intégrée est triée avant l’installation. Les changements simultanés sont regroupés.
+- Sauvegardes. Seuls les profils personnels sont exportés avec vos réglages. Le catalogue intégré est reconstitué à la restauration. Les anciennes sauvegardes mixtes restent acceptées, y compris au-delà de 512 entrées lorsque les profils intégrés font dépasser ce seuil.
+- Profils. NextDNS, Control D et l’ajout manuel respectent les protocoles activés. Les identifiants NextDNS invalides sont signalés et les doublons ne sont comptés qu’une fois.
+- Test de vitesse DNS. Le classement tient compte du temps de connexion pour tous les protocoles. Le détail affiche séparément la première requête et la suivante. Une croix indique une tentative sans réponse valide.
+- Mises à jour. La vérification des canaux stable et bêta se fait en parallèle. Si un canal est indisponible, PDM ne confirme plus à tort que l’application est à jour.
+- Compatibilité maintenue à partir d’Android 5.0, avec les quatre architectures et les pages mémoire de 16 Ko.
+
 ## 2.4.29-beta.1 — 17 décembre 2026
 
 - PDM cible désormais Android 16 (API 36). L’installation reste possible à partir d’Android 5.0 (API 21), y compris sur les anciennes box.

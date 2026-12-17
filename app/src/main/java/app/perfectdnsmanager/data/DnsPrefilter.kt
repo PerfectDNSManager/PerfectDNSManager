@@ -58,6 +58,9 @@ class DnsPrefilter(
     companion object {
         const val MAX_TEXT = 32768
         const val MAX_DOMAINS = 1000
+        // One 253-character ASCII name per line, plus separators. IDNA may expand
+        // a short list beyond the editor budget, including data saved by older builds.
+        const val MAX_STORED = MAX_DOMAINS * 254 - 1
         private val label = Regex("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
         fun normalizeDomain(value: String): String {
             val trimmed = value.trim().removeSuffix(".")
@@ -68,10 +71,19 @@ class DnsPrefilter(
             return domain
         }
         fun parseDomains(text: String): Set<String> {
-            require(text.length <= MAX_TEXT)
+            require(text.length <= MAX_STORED)
             val lines = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
             require(lines.size <= MAX_DOMAINS)
-            return lines.map(::normalizeDomain).toSet()
+            val normalized = lines.mapTo(linkedSetOf(), ::normalizeDomain)
+            // Beyond the input budget accept only a canonical list (also used for backups).
+            if (text.length > MAX_TEXT) require(text == normalized.joinToString("\n"))
+            return normalized
+        }
+
+        fun serializeDomains(text: String): String {
+            val result = parseDomains(text).joinToString("\n")
+            require(result.length <= MAX_STORED)
+            return result
         }
     }
 }

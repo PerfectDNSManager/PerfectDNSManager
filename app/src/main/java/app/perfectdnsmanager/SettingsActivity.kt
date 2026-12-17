@@ -49,6 +49,7 @@ class SettingsActivity : PdmActivity() {
     }
 
     private lateinit var prefs: SharedPreferences
+    private lateinit var controls: SettingsControls
     private lateinit var adbDnsManager: AdbDnsManager
     private var tvPermissionStatus: TextView? = null
     private var btnSelfGrant: Button? = null
@@ -59,6 +60,7 @@ class SettingsActivity : PdmActivity() {
 
         prefs = getSharedPreferences("prefs", MODE_PRIVATE)
         adbDnsManager = AdbDnsManager(this)
+        controls = SettingsControls(prefs)
 
         val btnBack: Button = findViewById(R.id.btnBack)
         val btnHowTo: Button = findViewById(R.id.btnHowTo)
@@ -95,9 +97,6 @@ class SettingsActivity : PdmActivity() {
         tvAdbStatus.text = if (adbEnabled) getString(R.string.adb_status_active) else getString(R.string.adb_status_inactive)
         tvAdbStatus.setTextColor(if (adbEnabled) androidx.core.content.ContextCompat.getColor(this@SettingsActivity, android.R.color.holo_green_light) else androidx.core.content.ContextCompat.getColor(this@SettingsActivity, android.R.color.holo_red_light))
 
-        // Switch démarrage DNS auto (option fusionnée — anciennement 2 toggles)
-        switchAutoReconnect.isChecked = prefs.getBoolean("auto_reconnect_dns", false)
-
         // ── Sélecteur de thème ──
         val rowTheme: LinearLayout = findViewById(R.id.rowTheme)
         val tvThemeValue: TextView = findViewById(R.id.tvThemeValue)
@@ -133,15 +132,12 @@ class SettingsActivity : PdmActivity() {
         }
 
         updateAutoReconnectDnsInfo()
-        switchAutoReconnect.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit { putBoolean("auto_reconnect_dns", isChecked) }
+        controls.bind(switchAutoReconnect, "auto_reconnect_dns") {
             updateAutoReconnectDnsInfo()
         }
 
         // IPv6
-        switchDisableIpv6.isChecked = prefs.getBoolean("disable_ipv6", false)
-        switchDisableIpv6.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit { putBoolean("disable_ipv6", isChecked) }
+        controls.bind(switchDisableIpv6, "disable_ipv6") {
             // The service observes this preference, including changes made by imports.
             if (app.perfectdnsmanager.service.DnsVpnService.isVpnRunning)
                 Toast.makeText(this, R.string.vpn_reconnecting_ipv6, Toast.LENGTH_SHORT).show()
@@ -178,8 +174,7 @@ class SettingsActivity : PdmActivity() {
             if (isAdbCompatible) switchAdbDot.isChecked = !switchAdbDot.isChecked
         }
 
-        switchAdbDot.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit { putBoolean("adb_dot_enabled", isChecked) }
+        if (isAdbCompatible) controls.bind(switchAdbDot, "adb_dot_enabled") { isChecked ->
             layoutAdbDotSection.visibility = if (isChecked) View.VISIBLE else View.GONE
 
             if (isChecked) {
@@ -256,8 +251,7 @@ class SettingsActivity : PdmActivity() {
         layoutAdvanced.visibility = if (advancedEnabled) View.VISIBLE else View.GONE
         findViewById<LinearLayout>(R.id.rowAdvanced).setOnClickListener { switchAdvanced.toggle() }
 
-        switchAdvanced.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit { putBoolean("advanced_features_enabled", isChecked) }
+        controls.bind(switchAdvanced, "advanced_features_enabled") { isChecked ->
             layoutAdvanced.visibility = if (isChecked) View.VISIBLE else View.GONE
             updateFocusChain()
             // Désactiver les protocoles avancés et les réécritures.
@@ -286,52 +280,30 @@ class SettingsActivity : PdmActivity() {
 
         // Sous-toggle DNS opérateur (dans la section avancée)
         val rowOperatorDns = findViewById<LinearLayout>(R.id.rowOperatorDns)
-        switchOperatorDns.isChecked = prefs.getBoolean("operator_dns_enabled", false)
+        controls.bind(switchOperatorDns, "operator_dns_enabled")
         rowOperatorDns.setOnClickListener { switchOperatorDns.isChecked = !switchOperatorDns.isChecked }
-        switchOperatorDns.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit { putBoolean("operator_dns_enabled", isChecked) }
-        }
 
         // ── Standard DNS toggle ──
-        switchStandardDns.isChecked = prefs.getBoolean("show_standard_dns", false)
+        controls.bind(switchStandardDns, "show_standard_dns")
         rowStandardDns.setOnClickListener { switchStandardDns.isChecked = !switchStandardDns.isChecked }
-        switchStandardDns.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit { putBoolean("show_standard_dns", isChecked) }
-        }
 
         val switchAdblock = findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.switchAdblock)
-        switchAdblock.isChecked = prefs.getBoolean("allow_adblock_profiles", false)
+        controls.bind(switchAdblock, "allow_adblock_profiles")
         findViewById<LinearLayout>(R.id.rowAdblock).setOnClickListener { switchAdblock.isChecked = !switchAdblock.isChecked }
-        switchAdblock.setOnCheckedChangeListener { _, checked ->
-            prefs.edit { putBoolean("allow_adblock_profiles", checked) }
-        }
 
         // ── Profile variants toggle ──
-        switchProfileVariants.isChecked = prefs.getBoolean("show_profile_variants", false)
+        controls.bind(switchProfileVariants, "show_profile_variants")
         rowProfileVariants.setOnClickListener { switchProfileVariants.isChecked = !switchProfileVariants.isChecked }
-        switchProfileVariants.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit { putBoolean("show_profile_variants", isChecked) }
-        }
 
-        switchDoh3Dns.isChecked = prefs.getBoolean("show_doh3_dns", false)
+        controls.bind(switchDoh3Dns, "show_doh3_dns")
         findViewById<LinearLayout>(R.id.rowDoh3Dns).setOnClickListener { switchDoh3Dns.toggle() }
-        switchDoh3Dns.setOnCheckedChangeListener { _, checked -> prefs.edit { putBoolean("show_doh3_dns", checked) } }
 
         // DNS over QUIC toggle (hidden by default)
-        switchDoqDns.isChecked = prefs.getBoolean("show_doq_dns", false)
+        controls.bind(switchDoqDns, "show_doq_dns")
         rowDoqDns.setOnClickListener { switchDoqDns.isChecked = !switchDoqDns.isChecked }
-        switchDoqDns.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit { putBoolean("show_doq_dns", isChecked) }
-        }
 
-        findViewById<android.widget.CheckBox>(R.id.cbAntiDpi).apply {
-            isChecked = prefs.getBoolean("antidpi_enabled", false)
-            setOnCheckedChangeListener { _, checked -> prefs.edit { putBoolean("antidpi_enabled", checked) } }
-        }
-        findViewById<android.widget.CheckBox>(R.id.cbUnboundProfiles).apply {
-            isChecked = prefs.getBoolean("show_unbound_dns", false)
-            setOnCheckedChangeListener { _, checked -> prefs.edit { putBoolean("show_unbound_dns", checked) } }
-        }
+        controls.bind(findViewById(R.id.cbAntiDpi), "antidpi_enabled")
+        controls.bind(findViewById(R.id.cbUnboundProfiles), "show_unbound_dns")
         findViewById<Button>(R.id.btnDnsPrefilter).setOnClickListener {
             startActivity(Intent(this, DnsPrefilterActivity::class.java))
         }
@@ -936,15 +908,14 @@ class SettingsActivity : PdmActivity() {
                 saveExcludedApps(selected)
                 Toast.makeText(this, getString(R.string.split_tunnel_saved), Toast.LENGTH_SHORT).show()
 
-                restartVpnIfRunning(R.string.split_tunnel_restart_vpn)
+                if (app.perfectdnsmanager.service.DnsVpnService.isVpnRunning)
+                    Toast.makeText(this, R.string.split_tunnel_restart_vpn, Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton(getString(R.string.uncheck_all)) { _, _ ->
                 for (i in checked.indices) checked[i] = false
                 for (key in extraPopularChecked.keys) extraPopularChecked[key] = false
                 saveExcludedApps(emptySet())
                 Toast.makeText(this, getString(R.string.all_apps_unchecked), Toast.LENGTH_SHORT).show()
-
-                restartVpnIfRunning(null)
             }
             .create()
 
@@ -1272,6 +1243,14 @@ class SettingsActivity : PdmActivity() {
                     app.perfectdnsmanager.data.ConfigManager(applicationContext)
                         .importConfig(json, includeSettings)
                 }
+                if (result.settingsRestored) {
+                    controls.refresh()
+                    findViewById<View>(R.id.layoutAdvancedSection).isVisible =
+                        prefs.getBoolean("advanced_features_enabled", false)
+                    findViewById<View>(R.id.layoutAdbDotSection).isVisible =
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && prefs.getBoolean("adb_dot_enabled", false)
+                    updateFocusChain()
+                }
                 updateAutoReconnectDnsInfo()
                 showImportResult(result)
             } catch (e: Exception) {
@@ -1363,14 +1342,7 @@ class SettingsActivity : PdmActivity() {
                 app.perfectdnsmanager.data.DnsProfile::class.java)
         }.getOrNull()?.takeIf { app.perfectdnsmanager.util.ProfileValidation.isUsable(it) }
         info.text = if (profile == null) getString(R.string.auto_reconnect_no_dns) else {
-            val typeLabel = when (profile.type) {
-                app.perfectdnsmanager.data.DnsType.UNBOUND -> "Unbound"
-                app.perfectdnsmanager.data.DnsType.DOH3 -> "DoH3"
-                app.perfectdnsmanager.data.DnsType.DOH -> "DoH"
-                app.perfectdnsmanager.data.DnsType.DOT -> "DoT"
-                app.perfectdnsmanager.data.DnsType.DOQ -> "DoQ"
-                app.perfectdnsmanager.data.DnsType.DEFAULT -> "Standard"
-            }
+            val typeLabel = app.perfectdnsmanager.util.DnsColors.labelForType(profile.type)
             val methodLabel = if (profile.type == app.perfectdnsmanager.data.DnsType.DOT) "ADB" else "VPN"
             getString(R.string.auto_reconnect_dns_info, "${profile.providerName} - ${profile.displayName(this)} ($typeLabel / $methodLabel)")
         }
@@ -1402,31 +1374,5 @@ class SettingsActivity : PdmActivity() {
             .setMessage(msg.toString())
             .setPositiveButton("OK", null)
             .show()
-    }
-
-    /**
-     * Relance le VPN avec le profil courant pour qu'il reprenne un réglage qui
-     * n'est lu qu'au démarrage du tunnel (IPv6, split tunneling). No-op si le
-     * VPN ne tourne pas, ou si le profil actif est en DoT (pas de tunnel).
-     *
-     * Ce bloc était copié trois fois à l'identique dans ce fichier.
-     *
-     * @param toastRes message à afficher, ou null pour rester silencieux.
-     */
-    private fun restartVpnIfRunning(toastRes: Int?) {
-        if (!app.perfectdnsmanager.service.DnsVpnService.isVpnRunning) return
-        val profileJson = prefs.getString("selected_profile_json", null) ?: return
-        try {
-            val profile = com.google.gson.Gson()
-                .fromJson(profileJson, app.perfectdnsmanager.data.DnsProfile::class.java)
-            if (!app.perfectdnsmanager.util.ProfileValidation.isUsable(profile) || profile.type == app.perfectdnsmanager.data.DnsType.DOT) return
-            val intent = Intent(this, app.perfectdnsmanager.service.DnsVpnService::class.java).apply {
-                action = app.perfectdnsmanager.service.DnsVpnService.ACTION_START
-                app.perfectdnsmanager.service.DnsVpnService.putEndpoints(this, profile)
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
-            else startService(intent)
-            toastRes?.let { Toast.makeText(this, getString(it), Toast.LENGTH_SHORT).show() }
-        } catch (_: Exception) {}
     }
 }

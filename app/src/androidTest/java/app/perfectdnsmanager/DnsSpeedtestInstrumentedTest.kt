@@ -89,7 +89,7 @@ class DnsSpeedtestInstrumentedTest {
                     val request = Request.Builder().url(url).header("Accept", "application/dns-message")
                         .post(query.toRequestBody("application/dns-message".toMediaType())).build()
                     client.newCall(request).execute().use { response ->
-                        val body = response.body!!.bytes()
+                        val body = response.body.bytes()
                         val chain = response.handshake?.peerCertificates?.filterIsInstance<java.security.cert.X509Certificate>()?.toTypedArray()
                         if (chain != null) {
                             val rejected = try { app.perfectdnsmanager.util.TlsTrust.forHost("wrong-name.invalid").checkServerTrusted(chain, "UNKNOWN"); false }

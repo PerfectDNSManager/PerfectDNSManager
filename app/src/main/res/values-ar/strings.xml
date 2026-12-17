@@ -619,4 +619,6 @@
     <string name="update_version_changed">الإصدار الذي تم تنزيله مختلف عن الإصدار المعروض. تحقق من التحديثات مجددًا.</string>
     <string name="update_older_version">الإصدار الذي تم تنزيله أقدم من الإصدار المثبّت.</string>
     <string name="update_verification_failed">تعذر التحقق من ملف APK. تم إلغاء التثبيت.</string>
+    <string name="update_check_incomplete">لم يكتمل التحقق من التحديثات. حاول مجددًا لاحقًا.</string>
+    <string name="speedtest_query_pair">الاستعلام الأول / التالي (مللي ثانية)</string>
 </resources>

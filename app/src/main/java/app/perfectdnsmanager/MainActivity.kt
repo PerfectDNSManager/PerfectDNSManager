@@ -115,12 +115,6 @@ open class MainActivity : PdmActivity() {
         return if (profile?.type == DnsType.DOT) "ADB" else "VPN"
     }
 
-    private fun typeLabelFor(type: DnsType) = when (type) {
-        DnsType.UNBOUND -> "Unbound"
-        DnsType.DOH3 -> "DoH3"
-        DnsType.DOH -> "DoH"; DnsType.DOT -> "DoT"; DnsType.DOQ -> "DoQ"; DnsType.DEFAULT -> "Standard"
-    }
-
     private val vpnPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { _ ->
@@ -450,7 +444,7 @@ open class MainActivity : PdmActivity() {
             vpnRunning -> {
                 val profile = selectedProfile
                 val text = if (profile != null) {
-                    getString(R.string.dns_active_vpn_fmt, typeLabelFor(profile.type), profile.providerName)
+                    getString(R.string.dns_active_vpn_fmt, app.perfectdnsmanager.util.DnsColors.labelForType(profile.type), profile.providerName)
                 } else getString(R.string.dns_active_vpn)
                 text to true
             }
@@ -1147,7 +1141,7 @@ open class MainActivity : PdmActivity() {
 
     private fun updateSelectButtonText() {
         if (selectedProfile != null) {
-            val typeLabel = typeLabelFor(selectedProfile!!.type)
+            val typeLabel = app.perfectdnsmanager.util.DnsColors.labelForType(selectedProfile!!.type)
             val methodLabel = if (selectedProfile!!.type == DnsType.DOT) "ADB" else "VPN"
             tvSelectDns.text = getString(R.string.selected_dns_summary, selectedProfile!!.providerName,
                 selectedProfile!!.displayName(this), typeLabel, methodLabel)

@@ -15,6 +15,10 @@ import androidx.core.content.FileProvider
 import app.perfectdnsmanager.R
 import app.perfectdnsmanager.BuildConfig
 import app.perfectdnsmanager.data.UpdateChannel
+import app.perfectdnsmanager.data.ReleaseLookup
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -115,7 +119,7 @@ class UpdateManager(private val context: Context) {
      * Vérification manuelle (About) : Toast "à jour" ou téléchargement direct.
      */
     fun checkForUpdateGitHub(githubRepo: String, currentVersion: String) {
-        fetchRelease(githubRepo) { release ->
+        fetchRelease(githubRepo) { (release, complete) ->
             if (release == null) {
                 showToastOnMainThread(appContext.getString(R.string.variant_unavailable))
                 return@fetchRelease
@@ -140,7 +144,7 @@ class UpdateManager(private val context: Context) {
                     }
                 }
             } else {
-                showToastOnMainThread(appContext.getString(R.string.app_up_to_date))
+                showToastOnMainThread(appContext.getString(if (complete) R.string.app_up_to_date else R.string.update_check_incomplete))
             }
         }
     }
@@ -153,7 +157,7 @@ class UpdateManager(private val context: Context) {
         val prefs = appContext.getSharedPreferences("update_prefs", Context.MODE_PRIVATE)
         val dismissedVersion = prefs.getString("dismissed_version", null)
 
-        fetchRelease(GITHUB_REPO) { release ->
+        fetchRelease(GITHUB_REPO) { (release, _) ->
             if (release == null) return@fetchRelease
             if (compareVersions(release.version, currentVersion) <= 0) return@fetchRelease
             if (release.version == dismissedVersion) return@fetchRelease
@@ -179,13 +183,16 @@ class UpdateManager(private val context: Context) {
 
     private fun betaEnabled() = UpdateChannel.betaEnabled(appContext.getSharedPreferences("prefs", Context.MODE_PRIVATE))
 
-    private fun fetchRelease(githubRepo: String, callback: (ReleaseInfo?) -> Unit) {
-        Thread {
-            val stable = readRelease(UpdateChannel.STABLE, githubRepo)
-            val beta = if (betaEnabled()) readRelease(UpdateChannel.BETA, githubRepo) else null
-            callback(if (beta != null && betaEnabled() &&
-                (stable == null || compareVersions(beta.version, stable.version) > 0)) beta else stable)
-        }.start()
+    private fun fetchRelease(githubRepo: String, callback: (ReleaseLookup<ReleaseInfo>) -> Unit) {
+        val includeBeta = betaEnabled()
+        CoroutineScope(Dispatchers.IO).launch {
+            val result = ReleaseLookup.check(includeBeta, { readRelease(it, githubRepo) }) { a, b ->
+                compareVersions(a.version, b.version)
+            }
+            // Never offer a beta after the user opted out during the network request.
+            if (includeBeta == betaEnabled()) callback(result)
+            else callback(ReleaseLookup(null, false))
+        }
     }
 
     private fun readRelease(target: UpdateChannel, githubRepo: String): ReleaseInfo? {

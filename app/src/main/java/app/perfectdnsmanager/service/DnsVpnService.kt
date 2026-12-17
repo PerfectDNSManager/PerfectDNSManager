@@ -25,6 +25,7 @@ import app.perfectdnsmanager.data.DnsRewriteRepository
 import app.perfectdnsmanager.data.DnsRewriteIndex
 import app.perfectdnsmanager.util.DnsMessages
 import app.perfectdnsmanager.util.PrivateDnsGuard
+import app.perfectdnsmanager.data.DnsPrefilterRepository
 import app.perfectdnsmanager.util.ProfileValidation
 import app.perfectdnsmanager.util.DnsWire
 import app.perfectdnsmanager.util.redactDnsUrl
@@ -150,30 +151,44 @@ class DnsVpnService : VpnService() {
     }
 
     // Local prefilter: immutable snapshots swapped by the control executor.
-    private val transportSettingsRevision = java.util.concurrent.atomic.AtomicLong(0)
+    private data class TunnelSettings(val blockIpv6: Boolean, val antiDpi: Boolean, val excluded: String?)
+    private fun tunnelSettings() = getSharedPreferences("prefs", MODE_PRIVATE).run {
+        TunnelSettings(getBoolean("disable_ipv6", false), getBoolean("antidpi_enabled", false),
+            getString("excluded_apps_json", null))
+    }
+    private lateinit var appliedTunnel: TunnelSettings
+    private lateinit var appliedFilter: DnsPrefilterRepository.Settings
+    private val refreshQueued = java.util.concurrent.atomic.AtomicBoolean()
+    private val filters by lazy { DnsPrefilterRepository(this) }
     @Volatile private var antiDpiSession: AntiDpiSession? = null
     private val unboundBackends = ConcurrentHashMap<String, UnboundBackend>()
     @Volatile private var prefilter = app.perfectdnsmanager.data.DnsPrefilter()
-    private val prefilterListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == "disable_ipv6" || key == "antidpi_enabled") transportSettingsRevision.incrementAndGet()
-        if ((key == "disable_ipv6" || key == "antidpi_enabled") && !destroyed && isRunning) {
-            val expected = generation.get()
+    // A preference batch can emit a callback for every key. Reconcile snapshots on
+    // the same executor as START/STOP, even when the change arrives during startup.
+    private val settingsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        val relevant = key == null || key == "disable_ipv6" || key == "antidpi_enabled" ||
+            key == "excluded_apps_json" || key.startsWith(DnsPrefilterRepository.PREFIX)
+        if (relevant && !destroyed && refreshQueued.compareAndSet(false, true)) {
             control.execute {
-                // Includes changes from configuration import. Restart the live endpoint,
-                // not a potentially different saved selection. A newer command wins.
-                if (!destroyed && isRunning && expected == generation.get()) {
-                    sessionGeneration = generation.incrementAndGet()
+                refreshQueued.set(false)
+                if (destroyed || !isRunning || sessionGeneration != generation.get()) return@execute
+                if (appliedTunnel != tunnelSettings()) {
+                    // A more recent user command wins. Reuse the live resolver, not the selection in storage.
+                    val expected = sessionGeneration
+                    if (!generation.compareAndSet(expected, expected + 1)) return@execute
+                    sessionGeneration = expected + 1
                     stopVpn()
                     startVpn(activeStartId)
-                }
-            }
-        }
-        if (key?.startsWith(app.perfectdnsmanager.data.DnsPrefilterRepository.PREFIX) == true && !destroyed) {
-            control.execute {
-                if (isRunning) {
-                    // Keep the previous valid policy if a load fails; never silently disable filtering.
-                    try { prefilter = app.perfectdnsmanager.data.DnsPrefilterRepository(this).load() }
-                    catch (_: Exception) { Log.e(T, "Cannot reload local DNS prefilter") }
+                } else {
+                    val snapshot = filters.settings()
+                    if (snapshot != appliedFilter) {
+                        try {
+                            prefilter = filters.load(snapshot)
+                            appliedFilter = snapshot
+                        } catch (_: Exception) {
+                            Log.e(T, "Cannot reload local DNS prefilter")
+                        }
+                    }
                 }
             }
         }
@@ -190,7 +205,7 @@ class DnsVpnService : VpnService() {
     override fun onCreate() {
         super.onCreate()
         getSharedPreferences(DnsRewriteRepository.STORE, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(rulesListener)
-        getSharedPreferences("prefs", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(prefilterListener)
+        getSharedPreferences("prefs", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(settingsListener)
     }
 
     @Volatile private var rewriteRules = DnsRewriteIndex.empty()
@@ -307,7 +322,7 @@ class DnsVpnService : VpnService() {
 
     private fun startVpn(startId: Int) {
         activeStartId = startId
-        val settingsRevision = transportSettingsRevision.get()
+        appliedTunnel = tunnelSettings()
         // Garde anti double-start : si une pile VPN tourne déjà (ex. deux ACTION_RESTART
         // rapprochés, ou restart différé + start), on la ferme d'abord — sinon on écrase
         // vpnInterface/tunOut/sockets/executor/doqClient sans les libérer (grosse fuite).
@@ -316,7 +331,8 @@ class DnsVpnService : VpnService() {
             Log.i(T, "=== START VPN ===  primary=${redactDnsUrl(dnsServer)}  secondary=${redactDnsUrl(dnsServerSecondary)}")
 
             // Load local policy before accepting any DNS packets.
-            prefilter = app.perfectdnsmanager.data.DnsPrefilterRepository(this).load()
+            appliedFilter = filters.settings()
+            prefilter = filters.load(appliedFilter)
             rewriteRules = DnsRewriteIndex.from(DnsRewriteRepository(this).getAllRules())
             Log.i(T, "Loaded ${rewriteRules.size} DNS rewrite rules.")
 
@@ -333,8 +349,7 @@ class DnsVpnService : VpnService() {
                 .addAddress("192.0.2.1", 32)
                 .setBlocking(false)
 
-            val disableIpv6 = getSharedPreferences("prefs", Context.MODE_PRIVATE)
-                .getBoolean("disable_ipv6", false)
+            val disableIpv6 = appliedTunnel.blockIpv6
 
             builder.allowBypass()
             try { builder.allowFamily(OsConstants.AF_INET) } catch (_: Exception) {}
@@ -343,8 +358,7 @@ class DnsVpnService : VpnService() {
             if (!disableIpv6) builder.allowFamily(OsConstants.AF_INET6)
 
             // Split tunneling : exclure certaines apps du VPN
-            val excludedAppsJson = getSharedPreferences("prefs", Context.MODE_PRIVATE)
-                .getString("excluded_apps_json", null)
+            val excludedAppsJson = appliedTunnel.excluded
             if (!excludedAppsJson.isNullOrEmpty()) {
                 try {
                     val arr = org.json.JSONArray(excludedAppsJson)
@@ -371,7 +385,7 @@ class DnsVpnService : VpnService() {
                 } catch (e: Exception) { Log.w(T, "IPv6 block err: ${e.message}") }
             }
 
-            if (getSharedPreferences("prefs", MODE_PRIVATE).getBoolean("antidpi_enabled", false)) {
+            if (appliedTunnel.antiDpi) {
                 // The engine and DNS upstreams share PDM's UID. Excluding our own UID
                 // avoids recursion for native Unbound/ByeDPI sockets without root.
                 builder.addDisallowedApplication(packageName)
@@ -477,17 +491,6 @@ class DnsVpnService : VpnService() {
             startForeground(NOTIF_ID, mkNotif("DNS: " + (if (app.perfectdnsmanager.data.UnboundMode.isRecursive(dnsServer))
                 "Unbound · ${getString(R.string.unbound_recursive_name)}" else redactDnsUrl(dnsServer)) + if (antiDpiSession != null) " · ByeDPI" else ""))
             getSharedPreferences("prefs", MODE_PRIVATE).edit { putBoolean("vpn_active", true) }
-            // A preference can change while the native process is starting.
-            // Reconcile once ready, without losing the latest toggle or endpoint.
-            if (settingsRevision != transportSettingsRevision.get()) {
-                val expected = sessionGeneration
-                control.execute {
-                    if (!destroyed && isRunning && expected == generation.get()) {
-                        sessionGeneration = generation.incrementAndGet()
-                        stopVpn(); startVpn(activeStartId)
-                    }
-                }
-            }
         } catch (e: Exception) {
             val antiDpiFailed = antiDpiSession != null
             Log.e(T, "Start err: ${e.javaClass.simpleName}"); stopVpn()
@@ -830,7 +833,7 @@ class DnsVpnService : VpnService() {
 
     override fun onDestroy() {
         getSharedPreferences(DnsRewriteRepository.STORE, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(rulesListener)
-        getSharedPreferences("prefs", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(prefilterListener)
+        getSharedPreferences("prefs", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(settingsListener)
         destroyed = true; generation.incrementAndGet()
         control.execute { stopVpn() }
         control.shutdown()

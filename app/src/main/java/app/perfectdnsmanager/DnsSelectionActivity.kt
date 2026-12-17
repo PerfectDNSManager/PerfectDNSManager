@@ -118,9 +118,7 @@ class DnsSelectionActivity : PdmActivity() {
     }
 
     private fun showAddProfileDialog() {
-        val advancedEnabled = getSharedPreferences("prefs", MODE_PRIVATE)
-            .getBoolean("advanced_features_enabled", false)
-        AddProfileDialog(this, advancedEnabled) { newProfile ->
+        AddProfileDialog(this) { newProfile ->
             profileManager.addProfile(newProfile)
             loadProfiles()
         }.show()

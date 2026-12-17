@@ -626,4 +626,6 @@
     <string name="update_version_changed">The downloaded version differs from the one offered. Check for updates again.</string>
     <string name="update_older_version">The downloaded version is older than the installed version.</string>
     <string name="update_verification_failed">Could not verify the APK. Installation cancelled.</string>
+    <string name="update_check_incomplete">Update check incomplete. Try again later.</string>
+    <string name="speedtest_query_pair">First / next query (ms)</string>
 </resources>

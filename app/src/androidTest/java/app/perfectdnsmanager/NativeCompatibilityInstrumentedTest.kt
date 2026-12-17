@@ -28,7 +28,7 @@ class NativeCompatibilityInstrumentedTest {
     @Test fun actualPageSizeAndProductionArgon2MatchIndependentVector() {
         val expected = InstrumentationRegistry.getArguments().getString("expectedPageSize")?.toLong()
         val size = Os.sysconf(OsConstants._SC_PAGESIZE)
-        if (expected != null) assertEquals(expected.toLong(), size)
+        if (expected != null) assertEquals(expected, size)
         val companion = EncryptedSharer.Companion
         val method = companion.javaClass.getDeclaredMethod("argon2id", ByteArray::class.java, ByteArray::class.java, Int::class.javaPrimitiveType)
         method.isAccessible = true

@@ -611,4 +611,6 @@
     <string name="update_version_changed">डाउनलोड किया गया संस्करण दिखाए गए संस्करण से अलग है। अपडेट फिर से जाँचें।</string>
     <string name="update_older_version">डाउनलोड किया गया संस्करण इंस्टॉल किए गए संस्करण से पुराना है।</string>
     <string name="update_verification_failed">APK की पुष्टि नहीं हो सकी। इंस्टॉलेशन रद्द कर दिया गया।</string>
+    <string name="update_check_incomplete">अपडेट की जाँच पूरी नहीं हुई। बाद में फिर कोशिश करें।</string>
+    <string name="speedtest_query_pair">पहली / अगली क्वेरी (मिलीसेकंड)</string>
 </resources>

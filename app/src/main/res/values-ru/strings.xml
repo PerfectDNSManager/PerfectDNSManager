@@ -615,4 +615,6 @@
     <string name="update_version_changed">Загруженная версия отличается от предложенной. Проверьте обновления ещё раз.</string>
     <string name="update_older_version">Загруженная версия старее установленной.</string>
     <string name="update_verification_failed">Не удалось проверить APK. Установка отменена.</string>
+    <string name="update_check_incomplete">Проверка обновлений не завершена. Повторите попытку позже.</string>
+    <string name="speedtest_query_pair">Первый / следующий запрос (мс)</string>
 </resources>

@@ -12,7 +12,7 @@ object ConfigValidation {
     /** Clé interne ajoutée au document validé : nombre de profils écartés. */
     const val REJECTED_PROFILES_KEY = "__rejectedProfiles"
     private val gson = Gson()
-    private val nextDnsId = Regex("^[a-zA-Z0-9-]{1,64}$")
+    private const val MAX_PERSONAL_PROFILES = 512
     private val appId = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$")
     internal val settingsKeys = setOf("auto_reconnect_dns", "disable_ipv6", "adb_dot_enabled",
         "operator_dns_enabled", "advanced_features_enabled", "show_doq_dns", "show_doh3_dns", "allow_adblock_profiles", "show_profile_variants", "show_standard_dns", "show_unbound_dns", "antidpi_enabled")
@@ -31,6 +31,7 @@ object ConfigValidation {
             }
         }
         val root = JsonParser.parseString(json).asJsonObject
+        root.remove(REJECTED_PROFILES_KEY)
         fun array(key: String, max: Int, validate: (JsonElement) -> Unit) {
             val value = root.get(key) ?: return
             require(value.isJsonArray && value.asJsonArray.size() <= max) { "Invalid $key" }
@@ -66,9 +67,15 @@ object ConfigValidation {
         // et compté par ConfigManager. Avant, le premier profil refusé faisait
         // rejeter le document entier — y compris tout export fait par la 2.3.2.
         root.get("profiles")?.let { value ->
-            require(value.isJsonArray && value.asJsonArray.size() <= 512) { "Invalid profiles" }
+            // Older exports included the whole catalogue. Give each known preset
+            // one free slot, without allowing additional personal profiles.
+            require(value.isJsonArray && value.asJsonArray.size() <= MAX_PERSONAL_PROFILES + presetsById.size) { "Invalid profiles" }
             val kept = com.google.gson.JsonArray()
             value.asJsonArray.forEach { e -> if (runCatching { profile(e) }.isSuccess) kept.add(e) }
+            val builtinIds = kept.mapNotNull { item ->
+                item.asJsonObject.takeUnless { it["isCustom"].asBoolean }?.get("id")?.asLong
+            }.toSet()
+            require(kept.size() - builtinIds.size <= MAX_PERSONAL_PROFILES) { "Invalid profiles" }
             root.addProperty(REJECTED_PROFILES_KEY, value.asJsonArray.size() - kept.size())
             root.add("profiles", kept)
         }
@@ -84,7 +91,13 @@ object ConfigValidation {
             o.get("id")?.let { require(it.isJsonPrimitive && it.asJsonPrimitive.isNumber && it.toString().toLongOrNull() != null) { "Invalid rule ID" } }
             gson.fromJson(o, DnsRewriteRule::class.java)
         }
-        array("nextDnsProfiles", 128) { require(nextDnsId.matches(text(it, 64))) { "Invalid NextDNS ID" } }
+        val accounts = linkedSetOf<String>()
+        array("nextDnsProfiles", 128) { element ->
+            val id = text(element, 64)
+            if (NextDnsProfiles.validId(id)) accounts.add(id)
+            else root.addProperty(REJECTED_PROFILES_KEY, (root[REJECTED_PROFILES_KEY]?.asInt ?: 0) + 1)
+        }
+        if (root.has("nextDnsProfiles")) root.add("nextDnsProfiles", gson.toJsonTree(accounts))
         array("excludedApps", 512) { require(appId.matches(text(it))) { "Invalid application ID" } }
         array("testDomains", 128) { e ->
             require(e.isJsonObject) { "Invalid test domain" }

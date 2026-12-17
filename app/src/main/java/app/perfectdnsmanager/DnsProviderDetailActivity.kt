@@ -249,13 +249,7 @@ class DnsProviderDetailActivity : PdmActivity() {
         layout.addView(tvProto)
 
         val dialogPrefs = getSharedPreferences("prefs", MODE_PRIVATE)
-        val protoCodes = listOf(DnsType.DOH, DnsType.DOH3, DnsType.DOQ, DnsType.DOT, DnsType.DEFAULT, DnsType.UNBOUND).filter {
-            when (it) {
-                DnsType.DOH3 -> dialogPrefs.getBoolean("show_doh3_dns", false)
-                DnsType.UNBOUND -> dialogPrefs.getBoolean("show_unbound_dns", false)
-                else -> true
-            }
-        }
+        val protoCodes = DnsProtocolVisibility.personalTypes(dialogPrefs)
         val protocols = protoCodes.map { type -> when (type) {
             DnsType.DOH -> getString(R.string.dns_type_doh_label)
             DnsType.DOH3 -> getString(R.string.dns_type_doh3_label)
@@ -384,18 +378,14 @@ class DnsProviderDetailActivity : PdmActivity() {
         }
         layout.addView(name)
         val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
-        val types = mutableListOf(DnsType.DOH)
-        if (prefs.getBoolean("show_doh3_dns", false)) types.add(DnsType.DOH3)
-        if (prefs.getBoolean("show_doq_dns", false)) types.add(DnsType.DOQ)
-        if (prefs.getBoolean("adb_dot_enabled", false)) types.add(DnsType.DOT)
-        if (prefs.getBoolean("show_unbound_dns", false)) types.add(DnsType.UNBOUND)
+        val types = DnsProtocolVisibility.personalTypes(prefs).filterNot { it == DnsType.DEFAULT }
         layout.addView(TextView(this).apply { setText(R.string.protocol_label); setTextColor(pdmTextSecondary()) })
         val group = RadioGroup(this)
         val ids = types.map { type ->
             val button = RadioButton(this).apply {
                 id = View.generateViewId(); text = when (type) {
-                    DnsType.DOH3 -> "DoH3"
-        DnsType.DOH -> "DoH"; DnsType.DOQ -> "DoQ"; DnsType.UNBOUND -> "Unbound · DoT"; else -> "DoT"
+                    DnsType.UNBOUND -> "Unbound · DoT"
+                    else -> DnsColors.labelForType(type)
                 }
                 setTextColor(pdmTextPrimary()); isFocusable = true
             }

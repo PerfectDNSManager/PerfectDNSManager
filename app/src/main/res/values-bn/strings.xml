@@ -611,4 +611,6 @@
     <string name="update_version_changed">ডাউনলোড করা সংস্করণটি দেখানো সংস্করণ থেকে আলাদা। আবার আপডেট খুঁজুন।</string>
     <string name="update_older_version">ডাউনলোড করা সংস্করণটি ইনস্টল করা সংস্করণের চেয়ে পুরোনো।</string>
     <string name="update_verification_failed">APK যাচাই করা যায়নি। ইনস্টলেশন বাতিল হয়েছে।</string>
+    <string name="update_check_incomplete">আপডেট পরীক্ষা সম্পূর্ণ হয়নি। পরে আবার চেষ্টা করুন।</string>
+    <string name="speedtest_query_pair">প্রথম / পরবর্তী কোয়েরি (মিলিসেকেন্ড)</string>
 </resources>

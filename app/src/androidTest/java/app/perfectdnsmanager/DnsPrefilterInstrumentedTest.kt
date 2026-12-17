@@ -100,6 +100,22 @@ class DnsPrefilterInstrumentedTest {
             .putString("selected_profile_json", com.google.gson.Gson().toJson(selected)).commit()
         return activity
     }
+    @Test fun importedExclusionsRebuildTheLiveTunnelAndLongIdnsSurvive() {
+        val activity = prepare()
+        try {
+            val names = (0 until 900).joinToString("\n") { "école$it.été.exemple.test" }
+            repository.save(DnsPrefilterRepository.Settings(true, false, names, ""))
+            start("https://127.0.0.1:9/dns-query")
+            val name = repository.settings().blocked.substringAfterLast('\n')
+            assertEquals(Rcode.NXDOMAIN, request(name).rcode)
+            val original = context.pdmVpnNetwork()
+            ConfigManager(context).importConfig("""{"excludedApps":["com.android.settings"]}""")
+            waitFor { context.pdmVpnNetwork()?.let { it != original } == true }
+            awaitVpn()
+            assertEquals(Rcode.NXDOMAIN, request(name).rcode)
+        } finally { stop(); instrumentation.runOnMainSync { activity.finish() } }
+    }
+
     /** Run PrefilterDnsFixture twice, without arguments and with "ipv6". Distinct
      * replies identify the actual upstream socket family, independent of the QTYPE. */
     @Test fun classicDnsUsesBothIpv6SlotsAndReloadsRulesOnlyWhenRunning() {

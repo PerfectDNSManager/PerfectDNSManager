@@ -91,7 +91,7 @@ class UpdateChannelInstrumentedTest {
             for (enabled in listOf(false,true)) {
                 prefs.edit().putBoolean(UpdateChannel.BETA_PREF,enabled).commit()
                 val latch = CountDownLatch(if (enabled) 2 else 1)
-                val paths = mutableListOf<String>()
+                val paths = java.util.concurrent.CopyOnWriteArrayList<String>()
                 val client = OkHttpClient.Builder().addInterceptor { chain ->
                     paths.add(chain.request().url.encodedPath.substringAfter("/releases/"))
                     latch.countDown()
@@ -102,7 +102,7 @@ class UpdateChannelInstrumentedTest {
                 UpdateManager::class.java.getDeclaredField("http\$delegate").apply { isAccessible=true; set(manager,lazyOf(client)) }
                 manager.checkForUpdateGitHub("PerfectDNSManager/PerfectDNSManager",BuildConfig.VERSION_NAME)
                 assertTrue(latch.await(10,TimeUnit.SECONDS))
-                assertEquals(if (enabled) listOf("latest","tags/latest-beta") else listOf("latest"), paths)
+                assertEquals(if (enabled) listOf("latest","tags/latest-beta") else listOf("latest"), paths.sorted())
                 client.dispatcher.executorService.shutdown();client.connectionPool.evictAll()
             }
         } finally { prefs.edit().putBoolean(UpdateChannel.BETA_PREF, before).commit() }

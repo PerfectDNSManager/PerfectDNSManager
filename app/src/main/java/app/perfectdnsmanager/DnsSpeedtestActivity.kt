@@ -63,7 +63,8 @@ class DnsSpeedtestActivity : PdmActivity() {
         val provider: String,
         val profileName: String,
         val latency: Long?,
-        val type: String
+        val type: String,
+        val timings: String? = null
     ) {
         val label get() = "$provider · $profileName"
     }
@@ -199,9 +200,6 @@ class DnsSpeedtestActivity : PdmActivity() {
 
                 appendProgress(getString(R.string.speedtest_providers_count_fmt, testProfiles.map { it.providerName }.distinct().size), COLOR_WHITE)
 
-                val sharedClient = app.perfectdnsmanager.util.Http
-                    .withTimeouts(connectSec = 5, readSec = 5, writeSec = 5)
-
                 val results = mutableListOf<SpeedResult>()
 
                 val targets = app.perfectdnsmanager.data.BenchmarkProfiles.targets(
@@ -219,31 +217,18 @@ class DnsSpeedtestActivity : PdmActivity() {
 
                     appendProgress("[${index + 1}/${targets.size}] ${profile.providerName} · ${target.label} ($typeLabel)...", COLOR_WHITE)
 
-                    val latency = try {
-                        when (profile.type) {
-                            DnsType.DOH3 -> DnsTester.measureDoh3Latency(profile.primary)
-                            DnsType.DOH -> {
-                                val first = DnsTester.measureDohLatency(profile.primary, client = sharedClient)
-                                if (cancelled) break else DnsTester.measureDohLatency(profile.primary, client = sharedClient) ?: first
-                            }
-                            DnsType.DOT -> {
-                                val first = DnsTester.measureDotLatency(profile.primary)
-                                if (cancelled) break else DnsTester.measureDotLatency(profile.primary) ?: first
-                            }
-                            DnsType.DOQ -> DnsTester.measureDoqLatency(profile.primary)
-                            else -> DnsTester.measureLatency(target.address)
-                        }
-                    } catch (_: Exception) { null }
-
+                    val samples = try {
+                        DnsTester.benchmark(target) { cancelled }
+                    } catch (_: Exception) { app.perfectdnsmanager.util.DnsTimings.failed }
                     if (cancelled) break
+                    val latency = samples.score
+                    val pair = "${samples.first ?: "×"} / ${samples.next ?: "×"}"
                     if (latency != null) {
-                        val color = latencyColor(latency)
-                        appendProgress("   -> ${latency} ms", color)
+                        appendProgress("   -> $pair ms", latencyColor(latency))
                     } else {
                         appendProgress("   ${getString(R.string.speedtest_error_timeout)}", COLOR_GREY)
                     }
-
-                    results.add(SpeedResult(profile.providerName, target.label, latency, typeLabel))
+                    results.add(SpeedResult(profile.providerName, target.label, latency, typeLabel, pair))
                     // Coalesce rapid results on low-end TV boxes. Always render the final snapshot.
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (now >= nextRefresh) {
@@ -251,9 +236,6 @@ class DnsSpeedtestActivity : PdmActivity() {
                         updatePanels(results, final = false)
                     }
                 }
-
-                // Rien à fermer : sharedClient dérive du pool commun (cf. Http),
-                // et arrêter son dispatcher couperait tout le HTTP de l'app.
 
                 if (!cancelled) {
                     appendProgress(getString(R.string.speedtest_finished), COLOR_GREEN)
@@ -322,8 +304,9 @@ class DnsSpeedtestActivity : PdmActivity() {
             // \u2500\u2500 Full ranking (sub-column droite) \u2500\u2500
             appendToBuf(fullBuf, if (final) getString(R.string.speedtest_full_ranking) else getString(R.string.speedtest_partial_ranking), COLOR_CYAN)
             appendToBuf(fullBuf, "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500", COLOR_CYAN)
+            appendToBuf(fullBuf, getString(R.string.speedtest_query_pair), COLOR_WHITE)
             for ((i, r) in sorted.withIndex()) {
-                val latencyStr = if (r.latency != null) "${r.latency} ms" else getString(R.string.result_error)
+                val latencyStr = r.timings ?: if (r.latency != null) "${r.latency} ms" else getString(R.string.result_error)
                 val color = latencyColor(r.latency)
                 val protoColor = protocolColorForLabel(r.type)
                 appendTwoPart(fullBuf, "${String.format(java.util.Locale.getDefault(), "%2d", i + 1)}. ${r.label} (", r.type, protoColor, ")", color)

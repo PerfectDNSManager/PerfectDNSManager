@@ -70,7 +70,7 @@ class DohVpnInstrumentedTest {
             try {
                 client.newCall(Request.Builder().url("https://example.com/").build()).execute().use {
                     assertTrue("HTTPS ${it.code} with VPN enabled", it.isSuccessful)
-                    assertTrue(it.body!!.string().contains("Example Domain"))
+                    assertTrue(it.body.string().contains("Example Domain"))
                 }
             } finally {
                 client.connectionPool.evictAll()

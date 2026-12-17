@@ -611,4 +611,6 @@
     <string name="update_version_changed">Die geladene Version weicht von der angebotenen ab. Suche erneut nach Updates.</string>
     <string name="update_older_version">Die geladene Version ist älter als die installierte.</string>
     <string name="update_verification_failed">Die APK konnte nicht überprüft werden. Installation abgebrochen.</string>
+    <string name="update_check_incomplete">Updateprüfung unvollständig. Bitte später erneut versuchen.</string>
+    <string name="speedtest_query_pair">Erste / nächste Anfrage (ms)</string>
 </resources>

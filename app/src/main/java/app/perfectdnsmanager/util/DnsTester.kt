@@ -1,6 +1,10 @@
 package app.perfectdnsmanager.util
 
 import android.util.Log
+import app.perfectdnsmanager.data.BenchmarkProfiles
+import app.perfectdnsmanager.data.DnsType
+import app.perfectdnsmanager.service.DoH3Client
+import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import java.net.InetAddress
 
@@ -49,14 +53,42 @@ object DnsTester {
         response != null && DnsMessages.matches(query, response) &&
             DnsWire.parseAnswerIp(response, response.size, expectedHost = domain) != null
 
-    fun measureDoh3Latency(url: String, domain: String = "google.com"): Long? {
-        val query = buildQuery(domain)
-        return app.perfectdnsmanager.service.DoH3Client().use { client ->
-            val start = System.nanoTime()
-            val response = client.query(query, url)
-            if (isSuccessfulProbe(query, response, domain)) (System.nanoTime() - start) / 1_000_000 else null
+    /** Two requests per target. Reuse a connection only within the same pair.
+     * If setup failed, the second attempt starts a new session and counts as a retry. */
+    internal fun benchmark(target: BenchmarkProfiles.Target, cancelled: () -> Boolean): DnsTimings {
+        val endpoint = target.address
+        val domain = "google.com"
+        fun attempt(again: () -> Boolean): DnsTimings = when (target.profile.type) {
+            DnsType.DOH -> {
+                val pool = okhttp3.ConnectionPool(1, 10, TimeUnit.SECONDS)
+                val client = dohClient.newBuilder().connectionPool(pool).build()
+                try {
+                    DnsTimings.sample(again) { measureDohLatency(endpoint, domain, client) }
+                } finally { pool.evictAll() }
+            }
+            DnsType.DOH3 -> measureDoh3(endpoint, domain, again)
+            DnsType.DOQ -> measureDoq(endpoint, domain, again)
+            DnsType.DOT -> measureDot(endpoint, domain, again)
+            DnsType.DEFAULT -> DnsTimings.sample(again) { measureLatency(endpoint, domain) }
+            DnsType.UNBOUND -> DnsTimings.failed
         }
+        val measurements = attempt { !cancelled() }
+        if (measurements.first != null || cancelled()) return measurements
+        return DnsTimings(null, attempt { false }.first)
     }
+
+    fun measureDoh3Latency(url: String, domain: String = "google.com"): Long? =
+        measureDoh3(url, domain) { false }.first
+
+    private fun measureDoh3(url: String, domain: String, again: () -> Boolean): DnsTimings =
+        DoH3Client().use { client ->
+            DnsTimings.sample(again) {
+                val query = buildQuery(domain)
+                val start = System.nanoTime()
+                val response = client.query(query, url)
+                if (isSuccessfulProbe(query, response, domain)) (System.nanoTime() - start) / 1_000_000 else null
+            }
+        }
 
     fun measureDohLatency(url: String, domain: String = "google.com", client: OkHttpClient = dohClient): Long? {
         return try {
@@ -75,9 +107,13 @@ object DnsTester {
      * Connexion éphémère (pas de pool).
      * @return latence en millisecondes, ou null si erreur
      */
-    fun measureDoqLatency(url: String, domain: String = "google.com"): Long? {
+    fun measureDoqLatency(url: String, domain: String = "google.com"): Long? =
+        measureDoq(url, domain) { false }.first
+
+    private fun measureDoq(url: String, domain: String, again: () -> Boolean): DnsTimings {
         return try {
-            if (!ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOQ, url)) return null
+            if (!ProfileValidation.isValidPrimary(DnsType.DOQ, url)) return DnsTimings.failed
+            var start = System.nanoTime()
             val uri = java.net.URI(ProfileValidation.normalizeEndpoint(url))
             val host = uri.host
             val port = if (uri.port > 0) uri.port else 853
@@ -109,62 +145,64 @@ object DnsTester {
                 .build()
 
             val timer = java.util.Timer(true)
-            timer.schedule(object : java.util.TimerTask() { override fun run() { runCatching { conn.close() } } }, 10_000L)
             try {
-                val start = System.nanoTime()
-                conn.connect()
-                val stream = conn.createStream(true)
-                DoqRequest.send(conn, stream, queryBytes)
-                val response = DnsMessages.readFrame(stream.inputStream)
-                val elapsed = (System.nanoTime() - start) / 1_000_000
-                if (isSuccessfulProbe(queryBytes, response, domain)) elapsed else null
+                DnsTimings.sample(again) {
+                    val deadline = object : java.util.TimerTask() {
+                        override fun run() { runCatching { conn.close() } }
+                    }
+                    timer.schedule(deadline, 10_000L)
+                    try {
+                        if (!conn.isConnected) conn.connect()
+                        val stream = conn.createStream(true)
+                        DoqRequest.send(conn, stream, queryBytes)
+                        val response = DnsMessages.readFrame(stream.inputStream)
+                        val elapsed = (System.nanoTime() - start) / 1_000_000
+                        if (isSuccessfulProbe(queryBytes, response, domain)) elapsed else null
+                    } finally {
+                        deadline.cancel()
+                        start = System.nanoTime()
+                    }
+                }
             } finally {
                 timer.cancel()
-                try { conn.close() } catch (_: Exception) {} // finally → pas de fuite sur exception
+                runCatching { conn.close() }
             }
         } catch (e: Exception) {
             Log.w(TAG, "DoQ latency test failed for ${redactDnsUrl(url)} (${e.javaClass.simpleName})")
-            null
+            DnsTimings.failed
         }
     }
 
-    /**
-     * Mesure la latence d'un serveur DNS over TLS (DoT, port 853).
-     * Connexion TLS éphémère.
-     * @return latence en millisecondes, ou null si erreur
-     */
-    fun measureDotLatency(hostname: String, domain: String = "google.com"): Long? {
+    fun measureDotLatency(hostname: String, domain: String = "google.com"): Long? =
+        measureDot(hostname, domain) { false }.first
+
+    private fun measureDot(hostname: String, domain: String, again: () -> Boolean): DnsTimings {
         return try {
-            val queryBytes = buildQuery(domain)
-
-            // DoT : 2 octets longueur + payload DNS (RFC 7858)
-            val wireMsg = java.nio.ByteBuffer.allocate(2 + queryBytes.size)
-            wireMsg.putShort(queryBytes.size.toShort())
-            wireMsg.put(queryBytes)
-            val wireMsgBytes = wireMsg.array()
-
             val sslFactory = DnsTls.socketFactory
-            val start = System.nanoTime()
+            var start = System.nanoTime()
             java.net.Socket().use { raw ->
-            raw.connect(java.net.InetSocketAddress(hostname, 853), 5000)
-            (sslFactory.createSocket(raw, hostname, 853, true) as javax.net.ssl.SSLSocket).use { socket ->
-                socket.soTimeout = 5000
-                // Sans ceci, la chaîne est validée mais PAS le nom : n'importe
-                // quel certificat valide pour n'importe quel domaine passerait.
-                TlsTrust.enableHostnameVerification(socket)
-                socket.startHandshake()
-                require(TlsTrust.hostnameMatches(socket.session.peerCertificates[0] as java.security.cert.X509Certificate, hostname)) { "TLS hostname mismatch" }
-                socket.outputStream.write(wireMsgBytes)
-                socket.outputStream.flush()
-                val resp = DnsMessages.readFrame(socket.inputStream)
-                val elapsed = (System.nanoTime() - start) / 1_000_000
-                if (isSuccessfulProbe(queryBytes, resp, domain)) elapsed else null
-            }
+                raw.connect(java.net.InetSocketAddress(hostname, 853), 5000)
+                (sslFactory.createSocket(raw, hostname, 853, true) as javax.net.ssl.SSLSocket).use { socket ->
+                    socket.soTimeout = 5000
+                    TlsTrust.enableHostnameVerification(socket)
+                    socket.startHandshake()
+                    require(TlsTrust.hostnameMatches(socket.session.peerCertificates[0] as java.security.cert.X509Certificate, hostname)) { "TLS hostname mismatch" }
+                    val output = java.io.DataOutputStream(socket.outputStream)
+                    DnsTimings.sample(again) {
+                        val query = buildQuery(domain)
+                        output.writeShort(query.size)
+                        output.write(query)
+                        output.flush()
+                        val response = DnsMessages.readFrame(socket.inputStream)
+                        val elapsed = (System.nanoTime() - start) / 1_000_000
+                        start = System.nanoTime()
+                        if (isSuccessfulProbe(query, response, domain)) elapsed else null
+                    }
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "DoT latency test failed for ${redactDnsUrl(hostname)} (${e.javaClass.simpleName})")
-            null
+            DnsTimings.failed
         }
     }
-
 }

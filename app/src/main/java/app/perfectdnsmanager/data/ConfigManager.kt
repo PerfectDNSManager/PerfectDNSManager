@@ -50,7 +50,7 @@ class ConfigManager(private val context: Context) {
         root.addProperty("exportDate", iso8601Now())
 
         if (includeProfiles) {
-            root.add("profiles", gson.toJsonTree(ProfileManager(context).storedProfiles()))
+            root.add("profiles", gson.toJsonTree(ProfileManager(context).storedProfiles().filter { it.isCustom }))
         }
 
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
@@ -71,7 +71,7 @@ class ConfigManager(private val context: Context) {
         if (includeNextDnsProfiles) {
             val nextDnsPrefs = context.getSharedPreferences("nextdns_profiles", Context.MODE_PRIVATE)
             val nextDnsIds = nextDnsPrefs.getStringSet("profile_ids", emptySet()) ?: emptySet()
-            root.add("nextDnsProfiles", gson.toJsonTree(nextDnsIds.sorted()))
+            root.add("nextDnsProfiles", gson.toJsonTree(nextDnsIds.filter(NextDnsProfiles::validId).sorted()))
         }
 
         if (includeSettings) {
@@ -95,7 +95,11 @@ class ConfigManager(private val context: Context) {
             root.add("excludedApps", JsonParser.parseString(excludedAppsJson))
         }
 
-        return gson.newBuilder().setPrettyPrinting().create().toJson(root)
+        // Avoid producing a backup that the same build cannot read.
+        val encoded = gson.toJson(root)
+        val checked = ConfigValidation.parse(encoded)
+        require((checked[ConfigValidation.REJECTED_PROFILES_KEY]?.asInt ?: 0) == 0) { "Invalid profiles" }
+        return encoded
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -108,7 +112,7 @@ class ConfigManager(private val context: Context) {
         val profileManager = ProfileManager(context)
         // ── Profiles ──
         var profileCount = 0
-        var rejectedProfileCount = 0
+        var rejectedProfileCount = root[ConfigValidation.REJECTED_PROFILES_KEY]?.asInt ?: 0
         if (root.has("profiles") && !root.get("profiles").isJsonNull) {
             val profileType = object : TypeToken<List<DnsProfile>>() {}.type
             val parsed: List<DnsProfile?> = gson.fromJson(root.get("profiles"), profileType)
@@ -117,8 +121,7 @@ class ConfigManager(private val context: Context) {
             // incomplet (Gson contourne les constructeurs Kotlin, donc des
             // champs non-nullables peuvent être null ici).
             val profiles = parsed.filter { ProfileValidation.isUsable(it) }.filterNotNull()
-            rejectedProfileCount = parsed.size - profiles.size +
-                (root.get(ConfigValidation.REJECTED_PROFILES_KEY)?.asInt ?: 0)
+            rejectedProfileCount += parsed.size - profiles.size
             profileCount = profiles.size
 
             // Save via ProfileManager (SharedPrefs "dns_profiles_v2", key "profiles")

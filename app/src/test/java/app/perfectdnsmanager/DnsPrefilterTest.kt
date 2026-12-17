@@ -56,6 +56,14 @@ class DnsPrefilterTest {
             assertTrue(text.take(30), runCatching { DnsPrefilter.parseDomains(text) }.isFailure)
         }
     }
+    @Test fun internationalListsRoundTripAcrossTheEditorLimit() {
+        val original = (0 until 900).joinToString("\n") { "école$it.été.exemple.test" }
+        val saved = DnsPrefilter.serializeDomains(original)
+        assertTrue(original.length < DnsPrefilter.MAX_TEXT && saved.length > DnsPrefilter.MAX_TEXT)
+        assertEquals(saved, DnsPrefilter.serializeDomains(saved))
+        assertEquals(900, DnsPrefilter.parseDomains(saved).size)
+        assertTrue(runCatching { DnsPrefilter.serializeDomains("x".repeat(DnsPrefilter.MAX_STORED + 1)) }.isFailure)
+    }
     @Test fun importValidatesFilterBeforeAcceptingDocument() {
         assertNotNull(ConfigValidation.parse("{}"))
         assertNotNull(ConfigValidation.parse("""{"dnsPrefilter":{"enabled":true,"builtin":false,"blocked":"ads.example","allowed":""}}"""))
@@ -68,7 +76,8 @@ class DnsPrefilterTest {
         val raw = file.readLines().filter { it.isNotBlank() && !it.startsWith("#") }
         assertEquals(raw, raw.map(DnsPrefilter::normalizeDomain))
         assertEquals(raw.size, raw.toSet().size)
-        val domains = raw.sorted()
+        assertEquals(raw.sorted(), raw)
+        val domains = raw
         assertEquals(81810, domains.size)
         val policy = DnsPrefilter(true, domains)
         assertTrue(policy.blocks("g.doubleclick.net"))

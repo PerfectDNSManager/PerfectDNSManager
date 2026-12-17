@@ -12,11 +12,11 @@ import android.widget.*
 import app.perfectdnsmanager.R
 import app.perfectdnsmanager.data.DnsProfile
 import app.perfectdnsmanager.data.DnsType
+import app.perfectdnsmanager.DnsProtocolVisibility
 import app.perfectdnsmanager.util.DnsColors
 
 class AddProfileDialog(
     context: Context,
-    private val advancedEnabled: Boolean = true,
     private val onProfileCreated: (DnsProfile) -> Unit
 ) : Dialog(context) {
 
@@ -82,23 +82,18 @@ class AddProfileDialog(
         rbDoq.buttonTintList = ColorStateList.valueOf(DnsColors.colorForType(DnsType.DOQ))
         rbStandard.buttonTintList = ColorStateList.valueOf(DnsColors.colorForType(DnsType.DEFAULT))
 
-        findViewById<RadioButton>(R.id.rbUnbound).apply {
-            visibility = if (advancedEnabled && context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
-                .getBoolean("show_unbound_dns", false)) View.VISIBLE else View.GONE
-            buttonTintList = ColorStateList.valueOf(DnsColors.colorForType(DnsType.UNBOUND))
-        }
+        val rbUnbound = findViewById<RadioButton>(R.id.rbUnbound)
+        rbUnbound.buttonTintList = ColorStateList.valueOf(DnsColors.colorForType(DnsType.UNBOUND))
         rbDoh3.buttonTintList = ColorStateList.valueOf(DnsColors.colorForType(DnsType.DOH3))
 
         rbDoh.isChecked = true
         etSecondary.visibility = View.GONE
         tvSecondaryLabel.visibility = View.GONE
 
-        // Masquer DoT, DoQ et Standard si mode avancé désactivé
-        if (!advancedEnabled) {
-            rbDot.visibility = View.GONE
-            rbDoq.visibility = View.GONE
-            rbDoh3.visibility = View.GONE
-            rbStandard.visibility = View.GONE
+        val allowed = DnsProtocolVisibility.personalTypes(context.getSharedPreferences("prefs", Context.MODE_PRIVATE))
+        for ((button, type) in listOf(rbDot to DnsType.DOT, rbDoq to DnsType.DOQ,
+            rbDoh3 to DnsType.DOH3, rbStandard to DnsType.DEFAULT, rbUnbound to DnsType.UNBOUND)) {
+            button.visibility = if (type in allowed) View.VISIBLE else View.GONE
         }
     }
 

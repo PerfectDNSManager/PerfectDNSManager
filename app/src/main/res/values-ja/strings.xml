@@ -609,4 +609,6 @@
     <string name="update_version_changed">ダウンロードしたバージョンが案内されたものと異なります。更新をもう一度確認してください。</string>
     <string name="update_older_version">ダウンロードしたバージョンはインストール済みのものより古いです。</string>
     <string name="update_verification_failed">APK を検証できないため、インストールを中止しました。</string>
+    <string name="update_check_incomplete">更新の確認が完了しませんでした。後でもう一度お試しください。</string>
+    <string name="speedtest_query_pair">初回 / 次の問い合わせ（ミリ秒）</string>
 </resources>

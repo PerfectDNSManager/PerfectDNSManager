@@ -26,28 +26,39 @@ class DnsPrefilterActivity : PdmActivity() {
         val blocked = findViewById<EditText>(R.id.prefilterBlocked)
         val allowed = findViewById<EditText>(R.id.prefilterAllowed)
         val save = findViewById<Button>(R.id.prefilterSave)
+        val settings = repository.settings()
+        // Install filters before setText and Android view-state restoration.
+        fun EditText.allowStoredList(value: String) {
+            val limit = maxOf(DnsPrefilter.MAX_TEXT, value.length.coerceAtMost(DnsPrefilter.MAX_STORED))
+            filters = arrayOf(android.text.InputFilter.LengthFilter(limit))
+        }
+        blocked.allowStoredList(settings.blocked)
+        allowed.allowStoredList(settings.allowed)
         if (savedInstanceState == null) {
-            val settings = repository.settings()
             enabled.isChecked = settings.enabled; builtin.isChecked = settings.builtin
             blocked.setText(settings.blocked); allowed.setText(settings.allowed)
             enabled.requestFocus()
         }
         findViewById<Button>(R.id.prefilterCancel).setOnClickListener { finish() }
         save.setOnClickListener {
-            for (field in listOf(blocked, allowed)) {
-                if (runCatching { DnsPrefilter.parseDomains(field.text.toString()) }.isFailure) {
-                    field.error = getString(R.string.prefilter_invalid)
-                    field.requestFocus()
-                    return@setOnClickListener
-                }
-            }
-            val settings = DnsPrefilterRepository.Settings(enabled.isChecked, builtin.isChecked,
+            val snapshot = DnsPrefilterRepository.Settings(enabled.isChecked, builtin.isChecked,
                 blocked.text.toString(), allowed.text.toString())
             save.isEnabled = false
             lifecycleScope.launch {
-                val result = withContext(Dispatchers.IO) { runCatching { repository.save(settings) } }
-                if (result.isSuccess) finish() else {
-                    save.isEnabled = true
+                val result = withContext(Dispatchers.IO) { runCatching { repository.save(snapshot) } }
+                if (result.isSuccess) {
+                    finish()
+                    return@launch
+                }
+                save.isEnabled = true
+                if (result.exceptionOrNull() is IllegalArgumentException) {
+                    val bad = withContext(Dispatchers.Default) {
+                        runCatching { DnsPrefilter.serializeDomains(snapshot.blocked) }.isFailure
+                    }
+                    val field = if (bad) blocked else allowed
+                    field.error = getString(R.string.prefilter_invalid)
+                    field.requestFocus()
+                } else {
                     Toast.makeText(this@DnsPrefilterActivity, R.string.prefilter_save_error, Toast.LENGTH_LONG).show()
                 }
             }

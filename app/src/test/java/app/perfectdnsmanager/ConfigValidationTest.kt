@@ -7,6 +7,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ConfigValidationTest {
+    @Test fun legacyPresetsDoNotConsumeThePersonalProfileLimit() {
+        val defaults = app.perfectdnsmanager.data.DnsProfile.getDefaultPresets()
+        val personal = defaults.first().copy(isCustom = true)
+        val gson = com.google.gson.Gson()
+        fun backup(size: Int) = gson.toJson(mapOf("profiles" to defaults + List(size) { personal.copy(id = 100000L + it) }))
+        for (size in listOf(511, 512)) assertEquals(size + defaults.size,
+            ConfigValidation.parse(backup(size)).getAsJsonArray("profiles").size())
+        reject(backup(513))
+        reject(gson.toJson(mapOf("profiles" to List(513) { personal })))
+    }
+
+    @Test fun nextDnsUsesTheSameLabelsAsTheAccountEditor() {
+        val max = "a".repeat(63)
+        val json = """{"nextDnsProfiles":["abc","abc","-abc","abc-","$max","${max}x"]}"""
+        val parsed = ConfigValidation.parse(json)
+        assertEquals(listOf("abc", max), parsed.getAsJsonArray("nextDnsProfiles").map { it.asString })
+        assertEquals(3, parsed[ConfigValidation.REJECTED_PROFILES_KEY].asInt)
+    }
+
     @Test fun preservesPersonalAndChangedIpv6ProfilesDuringImport() {
         val preset = app.perfectdnsmanager.data.DnsProfile.getDefaultPresets().first {
             it.type == DnsType.DEFAULT && it.primaryV6 != null

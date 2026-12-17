@@ -11,8 +11,8 @@ class DnsPrefilterRepository(private val context: Context) {
         prefs.getString(PREFIX + "allowed", "") ?: "")
 
     fun save(settings: Settings) {
-        val blocked = DnsPrefilter.parseDomains(settings.blocked).joinToString("\n")
-        val allowed = DnsPrefilter.parseDomains(settings.allowed).joinToString("\n")
+        val blocked = DnsPrefilter.serializeDomains(settings.blocked)
+        val allowed = DnsPrefilter.serializeDomains(settings.allowed)
         val changes = prefs.edit().apply {
             putBoolean(PREFIX + "enabled", settings.enabled)
             putBoolean(PREFIX + "builtin", settings.builtin)
@@ -24,8 +24,9 @@ class DnsPrefilterRepository(private val context: Context) {
     }
 
     /** Call on a worker thread, before accepting VPN traffic. */
-    fun load(): DnsPrefilter {
-        val settings = settings()
+    fun load(): DnsPrefilter = load(settings())
+
+    internal fun load(settings: Settings): DnsPrefilter {
         if (!settings.enabled) return DnsPrefilter()
         val bundled = if (settings.builtin) bundledDomains(context) else emptyList()
         return DnsPrefilter(true, bundled, DnsPrefilter.parseDomains(settings.blocked),
@@ -44,9 +45,9 @@ class DnsPrefilterRepository(private val context: Context) {
             cachedDomains?.let { return it }
             return context.assets.open("prefilter/hagezi-light.txt").bufferedReader().useLines { lines ->
                 lines.filter { it.isNotBlank() && !it.startsWith("#") }
-                    // Trusted ASCII asset, validated by the snapshot unit test. Avoid
+                    // Sorted ASCII asset, validated by the snapshot unit test. Avoid
                     // 80k IDN conversions on older boxes at the first VPN startup.
-                    .toList().sorted()
+                    .toList()
             }.also { cachedDomains = it }
         }
     }

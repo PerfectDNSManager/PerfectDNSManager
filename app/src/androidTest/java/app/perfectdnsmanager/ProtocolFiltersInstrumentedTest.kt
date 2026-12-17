@@ -27,13 +27,16 @@ class ProtocolFiltersInstrumentedTest {
             for (mask in 0..63) {
                 prefs.edit().apply { keys.forEachIndexed { i, key -> putBoolean(key, mask and (1 shl i) != 0) } }.commit()
                 val visible = DnsProtocolVisibility.filter(profiles, prefs)
+                val personal = DnsProtocolVisibility.personalTypes(prefs)
+                assertEquals(mask and 4 != 0, DnsType.DEFAULT in personal)
+                assertEquals(visible.filterNot { it.isOperatorDns }.map { it.type }.toSet(), personal.toSet())
                 assertTrue(visible.any { it.type == DnsType.DOH })
                 for (profile in profiles) {
                     val expected = (!profile.isOperatorDns || mask and 8 != 0) && when(profile.type) {
                         DnsType.UNBOUND -> mask and 16 != 0
                         DnsType.DOH3 -> mask and 32 != 0
                         DnsType.DOH -> true
-                        DnsType.DOT -> mask and 1 != 0
+                        DnsType.DOT -> android.os.Build.VERSION.SDK_INT >= 28 && mask and 1 != 0
                         DnsType.DOQ -> mask and 2 != 0
                         DnsType.DEFAULT -> if (profile.isOperatorDns) mask and 8 != 0 else mask and 4 != 0
                     }
