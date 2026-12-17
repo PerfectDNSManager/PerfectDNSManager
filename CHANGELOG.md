@@ -8,6 +8,7 @@
 - Préfiltre. Avant la restauration, le résumé indique si le filtre et la liste intégrée sont actifs, avec le nombre de domaines bloqués et autorisés.
 - NextDNS. Si vous exportez le DNS sélectionné sans le compte, son adresse réapparaît seule dans la liste. La confirmation de suppression précise quel compte et quelles variantes seront supprimés.
 - Diagnostics. Une IPv6 devenue indisponible disparaît du statut. Désactiver tous les domaines de test évite toute requête de blocage. Le rapport partagé reprend les mesures de tous les domaines actifs et demande un nouveau test si le réseau ou le DNS a changé.
+- VPN. Lors du changement de réglage IPv6, PDM garde l’ancienne interface le temps qu’Android établisse la nouvelle. Cela évite de perdre les routes du DNS classique pendant la transition sur Android 16.
 - DoQ et DoH/3. Pour joindre le fournisseur, PDM peut utiliser une adresse IPv6 en l’absence d’IPv4, si le blocage IPv6 est désactivé.
 - Performances. Les modifications de profils passent en arrière-plan et ne réécrivent plus le catalogue intégré. Le comparatif DNS signale les protocoles des profils personnels inclus dans le test.
 - Compatibilité maintenue à partir d’Android 5.0, y compris les box 32 bits. Cette mise à jour est réservée au canal bêta.

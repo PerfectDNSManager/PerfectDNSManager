@@ -159,10 +159,24 @@ class DnsPrefilterInstrumentedTest {
             rules.deleteRule(rule)
             waitFor { !rewritten() }
             assertSame(active, DnsVpnService.instance)
-            prefs.edit().putBoolean("disable_ipv6", true).commit()
-            waitFor { checkBoth("123"); true }
-            prefs.edit().putBoolean("disable_ipv6", false).commit()
-            waitFor { checkBoth("126"); true }
+            // Android can keep the Network ID during handover. Wait for the new
+            // interface and its routes before issuing the first real query.
+            repeat(3) {
+                for (block in listOf(true, false)) {
+                    val previous = checkNotNull(DnsVpnService.instance).tunnelToken
+                    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                    fun currentInterface() = context.pdmVpnNetwork()?.let { cm.getLinkProperties(it)?.interfaceName }
+                    val oldInterface = checkNotNull(currentInterface())
+                    prefs.edit().putBoolean("disable_ipv6", block).commit()
+                    waitFor {
+                        val token = DnsVpnService.instance?.tunnelToken
+                        token != null && token !== previous && DnsVpnService.isVpnRunning &&
+                            currentInterface()?.let { it != oldInterface } == true
+                    }
+                    awaitVpn()
+                    checkBoth(if (block) "123" else "126")
+                }
+            }
             stop()
             launch(true)
             checkBoth("126")

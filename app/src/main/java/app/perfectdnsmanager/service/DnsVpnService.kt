@@ -186,8 +186,7 @@ class DnsVpnService : VpnService() {
                     val expected = sessionGeneration
                     if (!generation.compareAndSet(expected, expected + 1)) return@execute
                     sessionGeneration = expected + 1
-                    stopVpn()
-                    startVpn(activeStartId)
+                    withRetiringTunnel { startVpn(activeStartId) }
                 } else {
                     val snapshot = filters.settings()
                     if (snapshot != appliedFilter) {
@@ -265,54 +264,76 @@ class DnsVpnService : VpnService() {
             if (intent?.action == ACTION_STOP) {
                 stopVpn(); stopSelfResult(startId); return@execute
             }
-            // All launches (including START_STICKY and the system) use this guard.
-            stopVpn()
-            try {
-                val primary: String
-                val secondary: String?
-                val v6: String?
-                val altV6: String?
-                if (intent?.action == ACTION_START || intent?.action == ACTION_RESTART) {
-                    primary = intent.getStringExtra(EXTRA_DNS_PRIMARY) ?: error("Missing DNS")
-                    secondary = intent.getStringExtra(EXTRA_DNS_SECONDARY)
-                    v6 = intent.getStringExtra(PRIMARY_V6)
-                    altV6 = intent.getStringExtra(SECONDARY_V6)
-                } else {
-                    val json = getSharedPreferences("prefs", MODE_PRIVATE).getString("selected_profile_json", null)
-                        ?: error("Missing saved profile")
-                    val profile = com.google.gson.Gson().fromJson(json, app.perfectdnsmanager.data.DnsProfile::class.java)
-                    require(ProfileValidation.isUsable(profile) && profile.type != app.perfectdnsmanager.data.DnsType.DOT)
-                    primary = profile.primary; secondary = profile.secondary
-                    v6 = profile.primaryV6
-                    altV6 = profile.secondaryV6
+            withRetiringTunnel {
+                // All launches (including START_STICKY and the system) use this guard.
+                try {
+                    val primary: String
+                    val secondary: String?
+                    val v6: String?
+                    val altV6: String?
+                    if (intent?.action == ACTION_START || intent?.action == ACTION_RESTART) {
+                        primary = intent.getStringExtra(EXTRA_DNS_PRIMARY) ?: error("Missing DNS")
+                        secondary = intent.getStringExtra(EXTRA_DNS_SECONDARY)
+                        v6 = intent.getStringExtra(PRIMARY_V6)
+                        altV6 = intent.getStringExtra(SECONDARY_V6)
+                    } else {
+                        val json = getSharedPreferences("prefs", MODE_PRIVATE).getString("selected_profile_json", null)
+                            ?: error("Missing saved profile")
+                        val profile = com.google.gson.Gson().fromJson(json, app.perfectdnsmanager.data.DnsProfile::class.java)
+                        require(ProfileValidation.isUsable(profile) && profile.type != app.perfectdnsmanager.data.DnsType.DOT)
+                        primary = profile.primary; secondary = profile.secondary
+                        v6 = profile.primaryV6
+                        altV6 = profile.secondaryV6
+                    }
+                    fun usable(v: String) = ProfileValidation.isIpv4(v) ||
+                        ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOH, v) ||
+                        ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOQ, v) ||
+                        ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOH3, v) ||
+                        ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.UNBOUND, v)
+                    require(usable(primary) && (secondary.isNullOrBlank() || usable(secondary)))
+                    require(!app.perfectdnsmanager.data.UnboundMode.isRecursive(secondary.orEmpty()))
+                    require(!app.perfectdnsmanager.data.UnboundMode.isRecursive(primary) || secondary.isNullOrBlank())
+                    val classic = ProfileValidation.isIpv4(primary)
+                    if (classic) require(listOfNotNull(v6, altV6).all { it.isBlank() || ProfileValidation.isIpv6(it) })
+                    if (!PrivateDnsGuard.tryDisable(this)) {
+                        postPrivateDnsLockedNotification()
+                        stopSelfResult(startId); return@execute
+                    }
+                    if (destroyed || requestGeneration != generation.get()) return@execute
+                    primaryV6 = v6?.takeIf { classic && it.isNotBlank() }
+                    secondaryV6 = altV6?.takeIf { classic && it.isNotBlank() }
+                    dnsServer = ProfileValidation.normalizeEndpoint(primary)
+                    dnsServerSecondary = secondary?.takeIf { it.isNotBlank() }?.let(ProfileValidation::normalizeEndpoint)
+                    sessionGeneration = requestGeneration
+                    startVpn(startId)
+                } catch (e: Exception) {
+                    Log.w(T, "VPN start refused: ${e.javaClass.simpleName}")
+                    stopVpn(); stopSelfResult(startId)
                 }
-                fun usable(v: String) = ProfileValidation.isIpv4(v) ||
-                    ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOH, v) ||
-                    ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOQ, v) ||
-                    ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOH3, v) ||
-                    ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.UNBOUND, v)
-                require(usable(primary) && (secondary.isNullOrBlank() || usable(secondary)))
-                require(!app.perfectdnsmanager.data.UnboundMode.isRecursive(secondary.orEmpty()))
-                require(!app.perfectdnsmanager.data.UnboundMode.isRecursive(primary) || secondary.isNullOrBlank())
-                val classic = ProfileValidation.isIpv4(primary)
-                if (classic) require(listOfNotNull(v6, altV6).all { it.isBlank() || ProfileValidation.isIpv6(it) })
-                if (!PrivateDnsGuard.tryDisable(this)) {
-                    postPrivateDnsLockedNotification()
-                    stopSelfResult(startId); return@execute
-                }
-                if (destroyed || requestGeneration != generation.get()) return@execute
-                primaryV6 = v6?.takeIf { classic && it.isNotBlank() }
-                secondaryV6 = altV6?.takeIf { classic && it.isNotBlank() }
-                dnsServer = ProfileValidation.normalizeEndpoint(primary)
-                dnsServerSecondary = secondary?.takeIf { it.isNotBlank() }?.let(ProfileValidation::normalizeEndpoint)
-                sessionGeneration = requestGeneration
-                startVpn(startId)
-            } catch (e: Exception) {
-                Log.w(T, "VPN start refused: ${e.javaClass.simpleName}")
-                stopVpn(); stopSelfResult(startId)
             }
         }
         return if (intent?.action == ACTION_STOP) START_NOT_STICKY else START_STICKY
+    }
+
+    /**
+     * Keep the old TUN allocated until Builder.establish() has switched routes.
+     * Closing it first can let Android reuse the same interface name and network
+     * while its IPv4 routes are already gone. Only the descriptor stays alive.
+     * Both readers and upstream sessions are retired by stopVpn() before the switch.
+     */
+    private inline fun withRetiringTunnel(start: () -> Unit) {
+        val prior = try {
+            vpnInterface?.let { ParcelFileDescriptor.dup(it.fileDescriptor) }
+        } catch (_: java.io.IOException) {
+            // A revoked interface may already have been closed by Android.
+            null
+        }
+        try {
+            stopVpn()
+            start()
+        } finally {
+            try { prior?.close() } catch (_: java.io.IOException) { }
+        }
     }
 
     private fun postPrivateDnsLockedNotification() {
