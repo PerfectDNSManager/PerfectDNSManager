@@ -12,10 +12,11 @@ class DnsPrefilterRepository(private val context: Context) {
         prefs.getString(PREFIX + "allowed", "") ?: "")
 
     fun save(settings: Settings) {
-        val changes = prefs.edit()
-        stage(changes, settings, AdvancedSettings.enabled(prefs))
-        // Only reload the service after Android confirms that all settings were saved.
-        check(changes.commit()) { "Could not persist DNS prefilter settings" }
+        // A failed commit must be reported before the service reloads the filter.
+        val persisted = prefs.edit().apply {
+            stage(this, settings, AdvancedSettings.enabled(prefs))
+        }.commit()
+        check(persisted) { "Could not persist DNS prefilter settings" }
     }
 
     /** Stage an import in the same editor as the advanced switch, preserving both lists. */
