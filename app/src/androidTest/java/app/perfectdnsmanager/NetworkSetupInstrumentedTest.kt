@@ -25,16 +25,7 @@ class NetworkSetupInstrumentedTest {
                 inst.runOnMainSync { activity.startActivityForResult(consent,991) }
                 val until=SystemClock.elapsedRealtime()+30000
                 while(VpnService.prepare(ctx)!=null && SystemClock.elapsedRealtime()<until) {
-                    val root=inst.uiAutomation.rootInActiveWindow
-                    if(root?.packageName?.toString()=="com.android.vpndialogs") {
-                        fun visit(node:android.view.accessibility.AccessibilityNodeInfo) {
-                            if(node.isCheckable&&!node.isChecked)node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
-                            for(i in 0 until node.childCount)node.getChild(i)?.let(::visit)
-                        }
-                        visit(root)
-                        root.findAccessibilityNodeInfosByViewId("android:id/button1").firstOrNull{it.isEnabled}
-                            ?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
-                    }
+                    inst.uiAutomation.rootInActiveWindow?.acceptVpnConsent()
                     SystemClock.sleep(100)
                 }
                 assertNull(VpnService.prepare(ctx))

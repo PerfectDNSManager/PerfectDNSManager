@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.33-beta.1 — 18 décembre 2026
+
+- Restauration des profils. Si une sauvegarde contient des doublons de fournisseurs intégrés et que tous ses profils personnels sont refusés, PDM conserve vos profils locaux. Vous pouvez toujours les effacer en restaurant une liste explicitement vide.
+- Sélection DNS. Si l’import renumérote un profil, PDM retrouve votre sélection grâce au protocole et aux adresses DNS. En cas de correspondance ambiguë, PDM évite de choisir un autre profil à votre place.
+- Profils indépendants. Modifier ou supprimer un profil local ne change plus une sélection importée qui utilise le même identifiant pour une adresse différente.
+- Bilan de restauration. Le compteur indique les profils personnels effectivement enregistrés, sans ajouter les fournisseurs intégrés.
+- Unbound autonome. L’amorçage démarre en arrière-plan dès l’ouverture du moteur. PDM limite les recherches anticipées de serveurs de noms pour accélérer la première réponse. DNSSEC reste activé et le relais DoT reste inchangé.
+- Compatibilité. Les tests de suivi du VPN et de consentement Android utilisent les API récentes quand elles sont disponibles. Android 5 et les quatre architectures restent pris en charge.
+
 ## 2.4.32-beta.1 — 17 décembre 2026
 
 - Sauvegardes. Une liste de profils ou de comptes NextDNS entièrement incompatible laisse vos données locales intactes. L’aperçu signale les refus avant confirmation. Les profils archivés sur la box survivent à la restauration.

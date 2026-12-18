@@ -50,9 +50,9 @@ class UnboundInstrumentedTest {
         if (blockIpv6) prefs.edit().putBoolean("disable_ipv6", true).commit()
         else prefs.edit().remove("disable_ipv6").commit()
         try {
+            val opening = android.os.SystemClock.elapsedRealtime()
             UnboundBackend.open(context, "unbound://recursive").use { backend ->
-                val warmup = java.util.concurrent.FutureTask<Unit> { backend.primeRoot() }
-                Thread(warmup, "test-root-prime").start()
+                android.util.Log.i("PdmRecursive", "blockV6=$blockIpv6 openMs=${android.os.SystemClock.elapsedRealtime() - opening}")
                 for (type in listOf(Type.A, Type.A, Type.A, Type.AAAA)) {
                     val request = query("cloudflare.com.", type)
                     val start = android.os.SystemClock.elapsedRealtime()
@@ -62,7 +62,6 @@ class UnboundInstrumentedTest {
                     assertTrue(answer.getSection(Section.ANSWER).any { it.type == type })
                     assertTrue(answer.header.getFlag(Flags.AD.toInt()))
                 }
-                warmup.get(22, TimeUnit.SECONDS)
                 val bogus = backend.query(query("dnssec-failed.org.", Type.A))
                 assertTrue(bogus == null || Message(bogus).rcode == Rcode.SERVFAIL)
             }
@@ -71,6 +70,30 @@ class UnboundInstrumentedTest {
         } finally {
             if (previous == null) prefs.edit().remove("disable_ipv6").commit()
             else prefs.edit().putBoolean("disable_ipv6", previous).commit()
+        }
+    }
+
+    @Test fun closingDuringNativeRootPrimingIsSafe() {
+        val anchors = File(context.cacheDir, "prime-root.key").apply {
+            context.assets.open("unbound/root.key").use { input -> outputStream().use { input.copyTo(it) } }
+        }
+        val pool = Executors.newSingleThreadExecutor()
+        try {
+            pool.submit {
+                for (delay in listOf(0L, 10L, 50L)) {
+                    val handle = UnboundNative.create(emptyArray(), "", anchors.absolutePath, true, false)
+                    assertTrue(handle != 0L)
+                    try {
+                        if (delay != 0L) Thread.sleep(delay)
+                    } finally {
+                        UnboundNative.destroy(handle)
+                    }
+                    assertNull(UnboundNative.resolve(handle, ".", Type.NS))
+                }
+            }.get(10, TimeUnit.SECONDS)
+        } finally {
+            pool.shutdownNow()
+            anchors.delete()
         }
     }
 

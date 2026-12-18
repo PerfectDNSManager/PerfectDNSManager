@@ -95,11 +95,11 @@ class ProfileManager(private val context: Context) {
         }
     }
 
-    internal fun importProfiles(profiles: List<DnsProfile>): Unit = synchronized(storeLock) {
+    internal fun importProfiles(profiles: List<DnsProfile>): Int = synchronized(storeLock) {
         // An import replaces editable profiles only. Archived rows stay local until resetAll.
         val hidden = snapshot().hidden
-        write(profiles.filter { it.isCustom }.repairProfileIds(reservedIds(hidden)), hidden)
-        Unit
+        val personal = profiles.filter { it.isCustom }.repairProfileIds(reservedIds(hidden))
+        write(personal, hidden).personal.size
     }
 
     fun addAccount(id: String): Boolean = synchronized(storeLock) {
@@ -117,9 +117,7 @@ class ProfileManager(private val context: Context) {
     // Only the PDM tunnel is ours to stop. Android Private DNS is managed separately.
     internal fun replaceSelection(new: DnsProfile?) {
         val previous = selection()
-        val changed = new == null || previous == null ||
-            previous.type != new.type || previous.primary != new.primary || previous.secondary != new.secondary ||
-            previous.primaryV6 != new.primaryV6 || previous.secondaryV6 != new.secondaryV6
+        val changed = new == null || previous == null || !previous.hasSameEndpoint(new)
         settings.edit {
             if (new == null) remove("selected_profile_json")
             else {
@@ -145,11 +143,8 @@ class ProfileManager(private val context: Context) {
         if (!selected.isCustom) return
         val account = selected.providerName == "NextDNS" && NextDnsProfiles.resolverId(selected.primary) != null
         if (!profilesReplaced && !(account && accountsReplaced)) return
-        val current = loadProfiles().firstOrNull {
-            it.isCustom && it.type == selected.type && it.primary == selected.primary &&
-                (it.id == selected.id || account)
-        }
-        replaceSelection(current)
+        // An import may renumber rows. Match the entire endpoint or clear an ambiguous choice.
+        replaceSelection(selected.savedCopyIn(loadProfiles()))
     }
 
     fun isGenerated(profile: DnsProfile): Boolean =
@@ -195,14 +190,19 @@ class ProfileManager(private val context: Context) {
         stored
     }
 
+    // Selection-only imports can share a local ID without referring to that row.
+    private fun isSelected(original: DnsProfile): Boolean = selection()?.let {
+        it.isCustom && it.id == original.id && it.hasSameEndpoint(original)
+    } == true
+
     fun deleteProfile(profileId: Long): Unit = synchronized(storeLock) {
         val old = snapshot()
         val item = old.personal.singleOrNull { it.id == profileId } ?: return
-        val wasSelected = selection()?.let { it.id == profileId && it.isCustom } == true
+        val wasSelected = isSelected(item)
         write(old.personal - item, old.hidden)
         if (wasSelected) {
             val fallback = if (item.providerName == "NextDNS") loadProfiles().firstOrNull {
-                it.id < 0 && it.type == item.type && it.primary == item.primary
+                it.id < 0 && it.hasSameEndpoint(item)
             } else null
             replaceSelection(fallback)
         }
@@ -212,7 +212,7 @@ class ProfileManager(private val context: Context) {
         val old = snapshot()
         val index = old.personal.indexOfFirst { it.id == updated.id }
         if (index < 0 || !updated.isCustom || !app.perfectdnsmanager.util.ProfileValidation.isUsable(updated)) return
-        if (selection()?.let { it.id == updated.id && it.isCustom } == true) replaceSelection(updated)
+        if (isSelected(old.personal[index])) replaceSelection(updated)
         write(old.personal.toMutableList().apply { set(index, updated) }, old.hidden)
     }
 

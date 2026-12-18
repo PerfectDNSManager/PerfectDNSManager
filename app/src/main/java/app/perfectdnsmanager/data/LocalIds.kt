@@ -21,12 +21,13 @@ internal fun List<DnsProfile>.repairProfileIds(reserved: Set<Long>): List<DnsPro
     }
 }
 
+internal fun DnsProfile.hasSameEndpoint(other: DnsProfile): Boolean =
+    type == other.type && primary == other.primary && secondary == other.secondary &&
+        primaryV6 == other.primaryV6 && secondaryV6 == other.secondaryV6
+
 /** A matching endpoint takes precedence over an old, possibly shared identifier. */
 internal fun DnsProfile.savedCopyIn(profiles: List<DnsProfile>): DnsProfile? {
-    val matches = profiles.filter {
-        it.isCustom && it.type == type && it.primary == primary && it.secondary == secondary &&
-            it.primaryV6 == primaryV6 && it.secondaryV6 == secondaryV6
-    }
+    val matches = profiles.filter { it.isCustom && hasSameEndpoint(it) }
     val named = matches.filter { it.providerName == providerName && it.name == name }
     return named.singleOrNull() ?: named.firstOrNull { it.id == id } ?:
         matches.singleOrNull() ?: matches.firstOrNull { it.id == id }

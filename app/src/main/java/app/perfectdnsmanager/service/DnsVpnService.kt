@@ -470,11 +470,6 @@ class DnsVpnService : VpnService() {
                 java.util.concurrent.LinkedBlockingQueue(512),
                 java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy()
             ).apply { allowCoreThreadTimeOut(true) }
-            // The context belongs to this tunnel. Never delay establishing it
-            // on a cold recursive lookup or prime a forwarding provider.
-            unboundBackends.forEach { (endpoint, backend) ->
-                if (app.perfectdnsmanager.data.UnboundMode.isRecursive(endpoint)) submitQuery { backend.primeRoot() }
-            }
             val localGeneration = sessionGeneration
             val localFd = vpnInterface!!.fileDescriptor
             tunnelToken = Any()

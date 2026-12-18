@@ -4,7 +4,6 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.Build
 import android.os.Process
@@ -27,9 +26,11 @@ class AntiDpiInstrumentedTest {
         assertTrue(message,block())
     }
     private fun vpnHasDefaultRoute(): Boolean {
-        val cm=context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        return cm.allNetworks.any { n -> cm.getNetworkCapabilities(n)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)==true &&
-            cm.getLinkProperties(n)?.routes?.any { it.destination.prefixLength==0 && it.destination.address is java.net.Inet4Address }==true }
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val vpn = context.pdmVpnNetwork() ?: return false
+        return cm.getLinkProperties(vpn)?.routes?.any {
+            it.destination.prefixLength == 0 && it.destination.address is java.net.Inet4Address
+        } == true
     }
     private fun probe(blocked: Boolean=false, ipv6Blocked: Boolean=false) {
         var options=if(blocked) "-e dnsOnly true -e rcode 3" else ""

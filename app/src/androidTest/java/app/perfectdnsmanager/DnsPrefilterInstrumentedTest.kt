@@ -79,16 +79,7 @@ class DnsPrefilterInstrumentedTest {
         VpnService.prepare(context)?.let { consent ->
             instrumentation.runOnMainSync { activity.startActivityForResult(consent, 991) }
             waitFor {
-                val root = instrumentation.uiAutomation.rootInActiveWindow
-                if (root?.packageName?.toString() == "com.android.vpndialogs") {
-                    fun check(node: android.view.accessibility.AccessibilityNodeInfo) {
-                        if (node.isCheckable && !node.isChecked) node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
-                        for (i in 0 until node.childCount) node.getChild(i)?.let(::check)
-                    }
-                    check(root)
-                    root.findAccessibilityNodeInfosByViewId("android:id/button1")
-                        .firstOrNull { it.isEnabled }?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
-                }
+                instrumentation.uiAutomation.rootInActiveWindow?.acceptVpnConsent()
                 VpnService.prepare(context) == null
             }
         }

@@ -127,10 +127,7 @@ class ConfigManager(private val context: Context) {
             // champs non-nullables peuvent être null ici).
             val profiles = parsed.filter { ProfileValidation.isUsable(it) }.filterNotNull()
             rejectedProfileCount += parsed.size - profiles.size
-            profileCount = profiles.size
-
-            // Save via ProfileManager (SharedPrefs "dns_profiles_v2", key "profiles")
-            profileManager.importProfiles(profiles)
+            profileCount = profileManager.importProfiles(profiles)
         }
 
         // ── NextDNS profile IDs ──

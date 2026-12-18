@@ -45,8 +45,22 @@ struct Engine {
     std::thread worker;
     std::unordered_map<int, std::shared_ptr<Request>> pending;
     bool option(const char* name, const char* value) { return ub_ctx_set_option(ctx, name, value) == 0; }
-    void start() {
-        worker = std::thread([this] {
+    void start(bool recursive) {
+        worker = std::thread([this, recursive] {
+            // Warm this context while Android establishes the tunnel. A real
+            // query that got here first will already trigger root discovery.
+            // No Java worker, request buffer or user retry is held by the prime.
+            if (recursive) {
+                std::lock_guard<std::mutex> lock(mutex);
+                if (!closed.load() && pending.empty()) {
+                    int primeId = 0;
+                    // Best effort: normal resolution still works if scheduling fails.
+                    ub_resolve_async(ctx, ".", 2 /* NS */, 1 /* IN */, nullptr,
+                        [](void*, int, ub_result* result) {
+                            if (result) ub_resolve_free(result);
+                        }, &primeId);
+                }
+            }
             // Wait for actual answers rather than waking 100 times/second at idle.
             pollfd descriptor{ub_fd(ctx), POLLIN, 0};
             while (!closed.load()) {
@@ -110,7 +124,10 @@ Java_app_perfectdnsmanager_service_UnboundNative_create(JNIEnv* env, jobject, jo
             ub_ctx_async(engine->ctx, 1) != 0) return 0;
         if (recursive) {
             // Built-in root hints, no system resolv.conf, no forwarder or TLS relay.
-            if (ub_ctx_set_fwd(engine->ctx, nullptr) != 0 || ub_ctx_set_tls(engine->ctx, 0) != 0) return 0;
+            // Keep the five dependency levels. Speculate on one missing NS
+            // address at the first two levels, resolving the rest on demand.
+            if (!engine->option("target-fetch-policy:", "1 1 0 0 0") ||
+                ub_ctx_set_fwd(engine->ctx, nullptr) != 0 || ub_ctx_set_tls(engine->ctx, 0) != 0) return 0;
             engine->timeoutSeconds = 20;
         } else if (text(env, ca).empty() || !engine->option("tls-use-sni:", "yes") ||
                    !engine->option("tls-cert-bundle:", text(env, ca).c_str())) return 0;
@@ -123,7 +140,7 @@ Java_app_perfectdnsmanager_service_UnboundNative_create(JNIEnv* env, jobject, jo
                 ub_ctx_set_fwd(engine->ctx, address.c_str()) != 0) return 0;
         }
         if (!recursive && ub_ctx_set_tls(engine->ctx, 1) != 0) return 0;
-        engine->start();
+        engine->start(recursive);
         std::lock_guard<std::mutex> lock(registryMutex);
         jlong id = nextId++; registry.emplace(id, engine); return id;
     } catch (...) { return 0; }

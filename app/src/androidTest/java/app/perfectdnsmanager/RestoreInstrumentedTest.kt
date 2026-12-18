@@ -194,6 +194,76 @@ class RestoreInstrumentedTest {
     private fun personal() = DnsProfile(911100, "Personal", "Home", DnsType.DOH,
         "https://home.example/dns-query", isCustom = true)
 
+    private fun selectedProfile(): DnsProfile? =
+        Gson().fromJson(prefs.getString("selected_profile_json", null), DnsProfile::class.java)
+
+    @Test fun duplicatePresetsAndRejectedProfileKeepPersonalList() {
+        val local = requireNotNull(profiles.addProfile(personal()))
+        profiles.replaceSelection(local)
+        val builtin = DnsProfile.getDefaultPresets().first()
+        val document = Gson().toJson(mapOf("profiles" to listOf(builtin, builtin, mapOf("type" to "FUTURE"))))
+        assertTrue(manager.getConfigSummary(document).contains(context.getString(R.string.import_keep_lists)))
+        val result = manager.importConfig(document)
+        assertEquals(1, result.rejectedProfileCount)
+        assertEquals(0, result.profileCount)
+        assertEquals(local, profiles.loadProfiles().single { it.isCustom })
+        assertEquals(local, selectedProfile())
+        manager.importConfig("""{"profiles":[]}""")
+        assertNull(selectedProfile())
+        assertFalse(profiles.loadProfiles().any { it.isCustom })
+    }
+
+    @Test fun legacyImportCountsOnlyStoredPersonalRows() {
+        val builtin = DnsProfile.getDefaultPresets().first()
+        fun restore(vararg rows: DnsProfile) =
+            manager.importConfig(Gson().toJson(mapOf("profiles" to rows))).profileCount
+        assertEquals(0, restore(builtin))
+        assertEquals(1, restore(builtin, personal(), builtin))
+        assertEquals(personal(), profiles.loadProfiles().single { it.isCustom })
+    }
+
+    @Test fun renumberingKeepsTheSameSelectionWithoutStoppingVpn() {
+        val local = requireNotNull(profiles.addProfile(personal()))
+        profiles.replaceSelection(local)
+        prefs.edit().putBoolean("vpn_active", true).commit()
+        val replacement = local.copy(id = local.id + 1)
+        manager.importConfig(Gson().toJson(mapOf("profiles" to listOf(replacement))), false)
+        assertEquals(replacement, selectedProfile())
+        assertTrue(prefs.getBoolean("vpn_active", false))
+        val edited = replacement.copy(primary = "https://new.example/dns-query")
+        profiles.updateProfile(edited)
+        assertEquals(edited, selectedProfile())
+        assertFalse(prefs.getBoolean("vpn_active", true))
+    }
+
+    @Test fun ambiguousRenumberingDoesNotSelectAnArbitraryRow() {
+        val row = requireNotNull(profiles.addProfile(personal()))
+        profiles.replaceSelection(row)
+        manager.importConfig(Gson().toJson(mapOf("profiles" to listOf(
+            row.copy(id = row.id + 1), row.copy(id = row.id + 2)))))
+        assertNull(selectedProfile())
+    }
+
+    @Test fun detachedSelectionSurvivesEditsAndDeletionOfAnotherAddressWithSameId() {
+        val row = requireNotNull(profiles.addProfile(personal()))
+        val other = row.copy(primary = "https://remote.example/dns-query")
+        manager.importConfig(Gson().toJson(mapOf("selectedProfile" to other)), false)
+        assertEquals(other, selectedProfile())
+        profiles.updateProfile(row.copy(name = "Renamed"))
+        assertEquals(other, selectedProfile())
+        profiles.deleteProfile(row.id)
+        assertEquals(other, selectedProfile())
+    }
+
+    @Test fun secondaryAddressIsPartOfProfileIdentity() {
+        val row = requireNotNull(profiles.addProfile(personal().copy(type = DnsType.DEFAULT,
+            primary = "1.1.1.1", secondary = "1.0.0.1")))
+        val other = row.copy(secondary = "8.8.8.8")
+        manager.importConfig(Gson().toJson(mapOf("selectedProfile" to other)), false)
+        profiles.deleteProfile(row.id)
+        assertEquals(other, selectedProfile())
+    }
+
     @Test fun refusedListsAreNotEmptyLists() {
         val local = requireNotNull(profiles.addProfile(personal()))
         assertTrue(profiles.addAccount("demo123"))

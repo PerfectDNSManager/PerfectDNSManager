@@ -49,18 +49,12 @@ class DnsSpeedtestInstrumentedTest {
                 while (!app.perfectdnsmanager.service.DnsVpnService.isVpnRunning && android.os.SystemClock.elapsedRealtime() < deadline) Thread.sleep(100)
                 org.junit.Assert.assertTrue(app.perfectdnsmanager.service.DnsVpnService.isVpnRunning)
                 // The service starts before ConnectivityService publishes the VPN and its routes.
-                val cm = ctx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
                 val server = java.net.InetAddress.getByName("192.0.2.2")
-                fun readyNetwork() = cm.allNetworks.firstOrNull { net ->
-                    cm.getNetworkCapabilities(net)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true &&
-                        cm.getLinkProperties(net)?.dnsServers?.contains(server) == true &&
-                        cm.getNetworkInfo(net)?.isConnected == true
-                }
                 val readyDeadline = android.os.SystemClock.elapsedRealtime() + 15000
-                var candidate = readyNetwork()
+                var candidate = ctx.pdmVpnNetwork()
                 while (candidate == null && android.os.SystemClock.elapsedRealtime() < readyDeadline) {
                     Thread.sleep(100)
-                    candidate = readyNetwork()
+                    candidate = ctx.pdmVpnNetwork()
                 }
                 val network = checkNotNull(candidate) { "VPN network with PDM DNS did not become ready" }
                 network.awaitPdmDnsRoute()

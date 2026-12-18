@@ -100,7 +100,8 @@ object ConfigValidation {
             val refused = value.asJsonArray.size() - kept.size()
             rejected(refused)
             // Empty by choice clears the list. An incompatible list must not clear it.
-            if (refused > 0 && kept.size() == builtinIds.size) {
+            // Duplicate presets consume quota, but never replace a personal profile.
+            if (refused > 0 && kept.none { it.asJsonObject["isCustom"].asBoolean }) {
                 root.remove("profiles")
                 root.addProperty(PROFILES_RETAINED, true)
             } else root.add("profiles", kept)
