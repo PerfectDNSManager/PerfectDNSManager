@@ -1,5 +1,8 @@
 #include <jni.h>
 #include <poll.h>
+#include <sys/eventfd.h>
+#include <unistd.h>
+#include <cerrno>
 #include <unbound.h>
 #include <atomic>
 #include <chrono>
@@ -42,10 +45,14 @@ struct Engine {
     int timeoutSeconds = 8;
     std::mutex mutex;
     std::atomic<bool> closed{false};
+    // A single writer (close) and a single waiter. Keep the bounded poll as
+    // a fallback on devices that cannot allocate the extra descriptor.
+    int wake = -1;
     std::thread worker;
     std::unordered_map<int, std::shared_ptr<Request>> pending;
     bool option(const char* name, const char* value) { return ub_ctx_set_option(ctx, name, value) == 0; }
     void start(bool recursive) {
+        wake = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
         worker = std::thread([this, recursive] {
             // Warm this context while Android establishes the tunnel. A real
             // query that got here first will already trigger root discovery.
@@ -61,22 +68,28 @@ struct Engine {
                         }, &primeId);
                 }
             }
-            // Wait for actual answers rather than waking 100 times/second at idle.
-            pollfd descriptor{ub_fd(ctx), POLLIN, 0};
+            pollfd fds[] = {{ub_fd(ctx), POLLIN, 0}, {wake, POLLIN, 0}};
             while (!closed.load()) {
-                int events = ::poll(&descriptor, 1, 100);
-                if (events > 0 && !closed.load()) {
-                    std::lock_guard<std::mutex> lock(mutex);
-                    if (ctx && ub_poll(ctx)) ub_process(ctx);
-                } else if (events < 0) {
+                const int events = ::poll(fds, 2, wake < 0 ? 100 : -1);
+                if (closed.load()) break;
+                if (events < 0 && errno == EINTR) continue;
+                if (events < 0 || (fds[0].revents & (POLLERR | POLLHUP | POLLNVAL))) {
                     std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                } else if (fds[0].revents & POLLIN) {
+                    std::lock_guard<std::mutex> lock(mutex);
+                    if (ctx && !closed.load() && ub_poll(ctx)) ub_process(ctx);
                 }
             }
         });
     }
     void close() {
         if (closed.exchange(true)) return;
+        if (wake >= 0) {
+            // eventfd retains the signal even if close races the first poll.
+            while (eventfd_write(wake, 1) < 0 && errno == EINTR) {}
+        }
         if (worker.joinable()) worker.join();
+        if (wake >= 0) { ::close(wake); wake = -1; }
         std::lock_guard<std::mutex> lock(mutex);
         // Stop Unbound's internal worker before releasing any callback arguments.
         if (ctx) { ub_ctx_delete(ctx); ctx = nullptr; }

@@ -32,6 +32,8 @@ class ConfigManager(private val context: Context) {
         val hasSelectedProfile: Boolean,
         val selectionRejected: Boolean,
         val rulesPaused: Boolean,
+        val prefilterPaused: Boolean,
+        val antiDpiPaused: Boolean,
         val settingsRestored: Boolean
     )
 
@@ -170,8 +172,8 @@ class ConfigManager(private val context: Context) {
 
         // ── Rewrite rules ──
         val settings = root.getAsJsonObject("settings")
-        val advanced = settings?.get("advanced_features_enabled")?.takeIf { importSettings }?.asBoolean
-        val allowRules = advanced ?: prefs.getBoolean("advanced_features_enabled", false)
+        val advanced = settings?.get(AdvancedSettings.MASTER)?.takeIf { importSettings }?.asBoolean
+        val allowAdvanced = advanced ?: AdvancedSettings.enabled(prefs)
         var rulesPaused = false
         var rewriteRuleCount = 0
         if (root.has("rewriteRules") && !root.get("rewriteRules").isJsonNull) {
@@ -179,7 +181,7 @@ class ConfigManager(private val context: Context) {
             val rules: List<DnsRewriteRule> = gson.fromJson(root.get("rewriteRules"), ruleType)
             rewriteRuleCount = rules.size
 
-            rulesPaused = !allowRules && rules.any { it.isEnabled }
+            rulesPaused = !allowAdvanced && rules.any { it.isEnabled }
             DnsRewriteRepository(context).replaceRules(if (rulesPaused) rules.map { it.copy(isEnabled = false) } else rules)
         } else if (advanced == false) {
             rulesPaused = DnsRewriteRepository(context).disableAll()
@@ -191,8 +193,19 @@ class ConfigManager(private val context: Context) {
 
         // Only accept portable settings validated by ConfigValidation. Keep channel and permissions local.
         var settingsRestored = false
+        var prefilterPaused = false
+        var antiDpiPaused = false
         if (importSettings) {
-            prefs.edit {
+            val filter = root.getAsJsonObject("dnsPrefilter")
+            val transport = settings?.get(AdvancedSettings.TRANSPORT)?.asBoolean
+            val pause = !allowAdvanced && (advanced == false || filter != null || transport != null)
+            if (pause) {
+                prefilterPaused = filter?.get("enabled")?.asBoolean ?: prefs.getBoolean(AdvancedSettings.FILTER, false)
+                antiDpiPaused = transport ?: prefs.getBoolean(AdvancedSettings.TRANSPORT, false)
+            }
+            // Publish one coherent preference snapshot to the live VPN. An import
+            // without a local filter must retain both of the user's domain lists.
+            val changes = prefs.edit().apply {
                 root.get("testDomains")?.let { putString("test_domains_json", it.toString()) }
                 root.get("excludedApps")?.let { putString("excluded_apps_json", it.toString()) }
                 if (settings != null) {
@@ -200,16 +213,16 @@ class ConfigManager(private val context: Context) {
                         settings.get(key)?.let { putBoolean(key, it.asBoolean) }
                     }
                 }
+                if (filter != null) {
+                    DnsPrefilterRepository(context).stage(this, DnsPrefilterRepository.Settings(
+                        filter.get("enabled").asBoolean, filter.get("builtin").asBoolean,
+                        filter.get("blocked").asString, filter.get("allowed").asString), allowAdvanced)
+                }
+                if (pause) AdvancedSettings.pause(this)
             }
-            settingsRestored = settings != null || root.has("testDomains") || root.has("excludedApps")
-        }
-
-        if (importSettings && root.has("dnsPrefilter")) {
-            val filter = root.getAsJsonObject("dnsPrefilter")
-            DnsPrefilterRepository(context).save(DnsPrefilterRepository.Settings(
-                filter.get("enabled").asBoolean, filter.get("builtin").asBoolean,
-                filter.get("blocked").asString, filter.get("allowed").asString))
-            settingsRestored = true
+            if (filter != null) check(changes.commit()) { "Could not persist DNS prefilter settings" }
+            else changes.apply()
+            settingsRestored = filter != null || settings != null || root.has("testDomains") || root.has("excludedApps")
         }
         return ImportResult(
             profileCount = profileCount,
@@ -219,6 +232,8 @@ class ConfigManager(private val context: Context) {
             hasSelectedProfile = hasSelectedProfile,
             selectionRejected = root.has(ConfigValidation.SELECTION_REJECTED),
             rulesPaused = rulesPaused,
+            prefilterPaused = prefilterPaused,
+            antiDpiPaused = antiDpiPaused,
             settingsRestored = settingsRestored
         )
     }

@@ -76,12 +76,12 @@ object ConfigValidation {
             p.testUrl?.let { require(ProfileValidation.isHttpsUrl(it)) { "Invalid test URL" } }
             // Resource IDs are local implementation details, never part of trusted input.
             o.addProperty("descResId", 0); o.remove("descResIdArg")
-            o.addProperty("primary", ProfileValidation.normalizeEndpoint(p.primary))
-            p.secondary?.let { o.addProperty("secondary", ProfileValidation.normalizeEndpoint(it)) }
+            val normalized = p.copy(primary = ProfileValidation.normalizeEndpoint(p.primary),
+                secondary = p.secondary?.let(ProfileValidation::normalizeEndpoint))
+            o.addProperty("primary", normalized.primary)
+            normalized.secondary?.let { o.addProperty("secondary", it) }
             val preset = presetsById[p.id]
-            o.addProperty("isCustom", p.isCustom || preset == null || preset.primary != p.primary ||
-                preset.type != p.type || preset.secondary != p.secondary ||
-                preset.primaryV6 != p.primaryV6 || preset.secondaryV6 != p.secondaryV6 ||
+            o.addProperty("isCustom", p.isCustom || preset == null || !preset.hasSameEndpoint(normalized) ||
                 preset.providerName != p.providerName || preset.name != p.name)
         }
         // Un profil invalide n'invalide plus toute la sauvegarde : il est écarté

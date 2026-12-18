@@ -17,7 +17,7 @@ class OptionalFeaturesTest {
         assertTrue(parsed.getAsJsonObject("settings").has("antidpi_enabled"))
     }
     @Test fun personalUnboundProfileIsUsable() {
-        val entry = ProfileDocument.parse("""[{"id":99199,"providerName":"Personal","name":"Local","type":"UNBOUND","primary":"unbound://one.one.one.one","isCustom":true}]""").single()
+        val entry = ProfileDocument.parse("""[{"id":99199,"providerName":"Personal","name":"Local","type":"UNBOUND","primary":"unbound://one.one.one.one","isCustom":true}]""").entries.single()
         assertFalse(entry.hidden)
         assertEquals("UNBOUND", entry.raw.get("type").asString)
     }

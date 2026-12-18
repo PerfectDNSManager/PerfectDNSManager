@@ -33,7 +33,7 @@
     <string name="advanced_features_title">उन्नत DNS सेटिंग्स</string>
     <string name="url_rewrite_warning">DNS पुनर्लेखन नियम स्थानीय VPN के माध्यम से DoH, DoQ और सामान्य DNS के साथ काम करते हैं, DoT/ADB के साथ नहीं।</string>
     <string name="url_rewrite_button">🔀 DNS पुनर्लेखन</string>
-    <string name="restore_dns_button">🔄 प्रारंभिक DNS पुनर्स्थापित करें</string>
+    <string name="restore_dns_button">DNS प्रोफ़ाइल रीसेट करें</string>
     <string name="show_operator_dns">🇫🇷 फ़्रांस ऑपरेटर DNS दिखाएँ (Orange/Bouygues/SFR/Free/OVH)</string>
     <string name="show_standard_dns">क्लासिक DNS दिखाएँ (अनएन्क्रिप्टेड)</string>
     <string name="show_profile_variants">DNS प्रदाताओं की विभिन्न प्रोफ़ाइल दिखाएँ</string>
@@ -76,14 +76,10 @@
     <string name="import_settings_restored">• सेटिंग्स पुनर्स्थापित</string>
 
     <!-- Restore DNS -->
-    <string name="restore_dns_title">DNS पुनर्स्थापित करें</string>
-    <string name="restore_defaults">डिफ़ॉल्ट पुनर्स्थापित करें\n(कस्टम रखें)</string>
-    <string name="reset_all">सब रीसेट करें</string>
     <string name="confirm_title">पुष्टि करें</string>
-    <string name="reset_all_confirm">यह आपकी सभी कस्टम प्रोफ़ाइल हटा देगा। जारी रखें?</string>
-    <string name="yes_reset_all">हाँ, सब रीसेट करें</string>
-    <string name="defaults_restored">डिफ़ॉल्ट DNS पुनर्स्थापित!</string>
-    <string name="all_reset">सब रीसेट हो गया!</string>
+    <string name="reset_all_confirm">सभी व्यक्तिगत प्रोफ़ाइल, सेव किए गए NextDNS खाते और मौजूदा चयन हटाएँ? पहले से मौजूद डिफ़ॉल्ट प्रोफ़ाइल उपलब्ध रहेंगी।</string>
+    <string name="yes_reset_all">हटाएँ</string>
+    <string name="all_reset">DNS प्रोफ़ाइल रीसेट कर दी गईं</string>
 
     <!-- URL Rewrite -->
     <string name="url_rewrite_title">🔀 DNS पुनर्लेखन</string>
@@ -201,6 +197,7 @@
     <string name="update_available">अपडेट उपलब्ध: v%1$s</string>
     <string name="app_up_to_date">ऐप अपडेट है ✓</string>
     <string name="update_downloading">डाउनलोड हो रहा है…</string>
+    <string name="update_apk_size_fmt">%1$.1f MB</string>
     <string name="update_download_error">डाउनलोड में त्रुटि</string>
     <string name="update_install_error">इंस्टॉलेशन में त्रुटि</string>
     <string name="update_dialog_title">अपडेट उपलब्ध</string>
@@ -620,6 +617,7 @@
     <string name="speedtest_personal_scope">DNS चयन में छिपे प्रोटोकॉल के लिए भी निजी प्रोफ़ाइल की जाँच होती है।</string>
     <string name="import_keep_lists">जिस सूची की कोई भी प्रविष्टि संगत नहीं है, वह इस डिवाइस पर नहीं बदलेगी।</string>
     <string name="import_selection_rejected">बैकअप में चुना गया DNS संगत नहीं है और उसे छोड़ दिया जाएगा।</string>
+    <string name="import_advanced_paused">उन्नत सेटिंग बंद होने के कारण रोका गया</string>
     <string name="import_rule_notice">आयात के बाद उन्नत सेटिंग बंद होने पर नियम रोक दिए जाएँगे।</string>
     <string name="nextdns_keep_separate">अलग से सहेजे गए पते रखे जाएँगे।</string>
     <string name="nextdns_account_fallback">प्रोफ़ाइल हटाने के बाद भी यह पता खाते से उपलब्ध रहेगा।</string>

@@ -33,7 +33,7 @@
     <string name="advanced_features_title">Paramètres DNS avancés</string>
     <string name="url_rewrite_warning">Les règles DNS fonctionnent avec DoH, DoQ et le DNS classique via le VPN local, mais pas avec DoT/ADB.</string>
     <string name="url_rewrite_button">🔀 Réécriture DNS</string>
-    <string name="restore_dns_button">🔄 Restaurer les DNS initiaux</string>
+    <string name="restore_dns_button">Réinitialiser les profils DNS</string>
     <string name="show_operator_dns">🇫🇷 Afficher les DNS op\u00e9rateurs France (Orange/Bouygues/SFR/Free/OVH)</string>
     <string name="show_standard_dns">Afficher les DNS classiques (non chiffrés)</string>
     <string name="show_profile_variants">Afficher les différents profils des fournisseurs DNS</string>
@@ -81,14 +81,10 @@
     <string name="import_settings_restored">• Paramètres restaurés</string>
 
     <!-- Restore DNS -->
-    <string name="restore_dns_title">Restaurer les DNS</string>
-    <string name="restore_defaults">Restaurer les profils par défaut\n(conserver les profils personnels)</string>
-    <string name="reset_all">Tout réinitialiser</string>
     <string name="confirm_title">Confirmer</string>
-    <string name="reset_all_confirm">Cela supprimera TOUS vos profils personnalisés. Continuer ?</string>
-    <string name="yes_reset_all">Oui, tout réinitialiser</string>
-    <string name="defaults_restored">DNS par défaut restaurés !</string>
-    <string name="all_reset">Tout réinitialisé !</string>
+    <string name="reset_all_confirm">Supprimer tous les profils personnels, les comptes NextDNS enregistrés et la sélection actuelle ? Les profils intégrés resteront disponibles.</string>
+    <string name="yes_reset_all">Supprimer</string>
+    <string name="all_reset">Profils DNS réinitialisés</string>
 
     <!-- URL Rewrite -->
     <string name="url_rewrite_title">🔀 Réécriture DNS</string>
@@ -217,6 +213,7 @@
     <string name="update_available">Mise à jour disponible: v%1$s</string>
     <string name="app_up_to_date">Application à jour ✓</string>
     <string name="update_downloading">Téléchargement en cours…</string>
+    <string name="update_apk_size_fmt">%1$.1f Mo</string>
     <string name="update_download_error">Erreur lors du téléchargement</string>
     <string name="update_install_error">Erreur lors de l\'installation</string>
     <string name="update_dialog_title">Mise à jour disponible</string>
@@ -636,6 +633,7 @@
     <string name="speedtest_personal_scope">Le test inclut les protocoles des profils personnels, même ceux masqués dans la sélection DNS.</string>
     <string name="import_keep_lists">Les listes entièrement refusées restent inchangées sur cet appareil.</string>
     <string name="import_selection_rejected">Le DNS sélectionné dans la sauvegarde est incompatible et sera ignoré.</string>
+    <string name="import_advanced_paused">En pause car les paramètres avancés sont désactivés</string>
     <string name="import_rule_notice">Si les paramètres avancés sont désactivés après cet import, les règles seront mises en pause.</string>
     <string name="nextdns_keep_separate">Les adresses enregistrées séparément seront conservées.</string>
     <string name="nextdns_account_fallback">Ce compte fournira encore cette adresse après la suppression du profil.</string>

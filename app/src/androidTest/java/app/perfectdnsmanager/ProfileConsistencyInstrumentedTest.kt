@@ -124,9 +124,10 @@ class ProfileConsistencyInstrumentedTest {
                 assertTrue(restore.isShown)
                 restore.performClick()
             }
-            onView(withText(R.string.restore_defaults)).inRoot(isDialog()).check(matches(isDisplayed()))
-            onView(withText(R.string.reset_all)).inRoot(isDialog()).perform(click())
+            onView(withText(R.string.reset_all_confirm)).inRoot(isDialog()).check(matches(isDisplayed()))
+            onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(click())
             assertTrue(manager.loadProfiles().contains(user))
+            scenario.onActivity { it.findViewById<android.view.View>(R.id.btnRestoreDns).performClick() }
             onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
         }
         assertFalse(manager.loadProfiles().contains(user))

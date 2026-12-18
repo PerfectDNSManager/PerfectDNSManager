@@ -76,6 +76,26 @@ class UnboundBackend private constructor(handle: Long, recursive: Boolean) : Clo
     override fun close() { nativeHandle.getAndSet(0L).takeIf { it != 0L }?.let(UnboundNative::destroy) }
 
     companion object {
+        // A soft cache avoids unpacking the CA bundle on every VPN reconnect.
+        // Always compare the on-disk contents before handing paths to Unbound.
+        private val bundled = mutableMapOf<String, java.lang.ref.SoftReference<ByteArray>>()
+
+        @Synchronized
+        private fun asset(context: Context, name: String): File {
+            val file = File(File(context.filesDir, "unbound").apply { mkdirs() }, name)
+            val bytes = bundled[name]?.get() ?: context.assets.open("unbound/$name").use { input ->
+                input.readBytes().also { bundled[name] = java.lang.ref.SoftReference(it) }
+            }
+            if (file.isFile && file.length() == bytes.size.toLong() && file.readBytes().contentEquals(bytes)) {
+                return file
+            }
+            val atomic = android.util.AtomicFile(file)
+            val output = atomic.startWrite()
+            try { output.write(bytes); atomic.finishWrite(output) }
+            catch (error: Exception) { atomic.failWrite(output); throw error }
+            return file
+        }
+
         /** Run before establishing the VPN; only the provider hostname uses system bootstrap DNS. */
         fun open(context: Context, endpoint: String): UnboundBackend {
             require(ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.UNBOUND, endpoint))
@@ -91,21 +111,9 @@ class UnboundBackend private constructor(handle: Long, recursive: Boolean) : Clo
                     .ifEmpty { throw java.net.UnknownHostException("Cannot resolve Unbound provider on a physical network") }
                     .take(8).map { "${it.hostAddress!!.substringBefore('%')}@$port#$host" }.toTypedArray()
             }
-            val dir = File(context.filesDir, "unbound").apply { mkdirs() }
-            fun asset(name: String): File {
-                val bytes = context.assets.open("unbound/$name").use { it.readBytes() }
-                val file = File(dir, name)
-                if (!file.exists() || !file.readBytes().contentEquals(bytes)) {
-                    val atomic = android.util.AtomicFile(file)
-                    val output = atomic.startWrite()
-                    try { output.write(bytes); atomic.finishWrite(output) }
-                    catch (error: Exception) { atomic.failWrite(output); throw error }
-                }
-                return file
-            }
             val handle = try {
-                UnboundNative.create(addresses, if (recursive) "" else asset("cacert.pem").absolutePath,
-                    asset("root.key").absolutePath, recursive, allowIpv6)
+                UnboundNative.create(addresses, if (recursive) "" else asset(context, "cacert.pem").absolutePath,
+                    asset(context, "root.key").absolutePath, recursive, allowIpv6)
             } catch (error: LinkageError) {
                 throw IllegalStateException("Unbound is unavailable on this device", error)
             }

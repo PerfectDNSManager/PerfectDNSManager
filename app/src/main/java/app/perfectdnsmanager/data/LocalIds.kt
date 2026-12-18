@@ -1,5 +1,7 @@
 package app.perfectdnsmanager.data
 
+import org.xbill.DNS.Address
+
 /** Keep valid IDs, including those later in the input, when repairing an old backup. */
 internal class LocalIds(ids: Iterable<Long>, reserved: Set<Long> = emptySet()) {
     private val assigned = reserved.toMutableSet()
@@ -21,9 +23,26 @@ internal fun List<DnsProfile>.repairProfileIds(reserved: Set<Long>): List<DnsPro
     }
 }
 
+private fun sameAddress(left: String?, right: String?, dot: Boolean): Boolean {
+    if (left == right) return true
+    if (left.isNullOrBlank() || right.isNullOrBlank()) return left.isNullOrBlank() && right.isNullOrBlank()
+    // A DoT field is just a hostname. Never fold case in URLs or account paths.
+    return dot && left.equals(right, ignoreCase = true)
+}
+
+private fun sameIpv6(left: String?, right: String?): Boolean {
+    if (left == right) return true
+    if (left.isNullOrBlank() || right.isNullOrBlank()) return left.isNullOrBlank() && right.isNullOrBlank()
+    // Numeric parser only, including when a legacy selection contains malformed input.
+    val first = Address.toByteArray(left, Address.IPv6) ?: return false
+    val second = Address.toByteArray(right, Address.IPv6) ?: return false
+    return first.contentEquals(second)
+}
+
 internal fun DnsProfile.hasSameEndpoint(other: DnsProfile): Boolean =
-    type == other.type && primary == other.primary && secondary == other.secondary &&
-        primaryV6 == other.primaryV6 && secondaryV6 == other.secondaryV6
+    type == other.type && sameAddress(primary, other.primary, type == DnsType.DOT) &&
+        sameAddress(secondary, other.secondary, type == DnsType.DOT) &&
+        sameIpv6(primaryV6, other.primaryV6) && sameIpv6(secondaryV6, other.secondaryV6)
 
 /** A matching endpoint takes precedence over an old, possibly shared identifier. */
 internal fun DnsProfile.savedCopyIn(profiles: List<DnsProfile>): DnsProfile? {

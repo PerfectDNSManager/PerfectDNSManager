@@ -33,7 +33,7 @@
     <string name="advanced_features_title">উন্নত DNS সেটিংস</string>
     <string name="url_rewrite_warning">DNS পুনর্লিখন নিয়ম স্থানীয় VPN-এর মাধ্যমে DoH, DoQ ও সাধারণ DNS-এর সঙ্গে কাজ করে, DoT/ADB-এর সঙ্গে নয়।</string>
     <string name="url_rewrite_button">🔀 DNS পুনর্লিখন</string>
-    <string name="restore_dns_button">🔄 প্রাথমিক DNS পুনরুদ্ধার করুন</string>
+    <string name="restore_dns_button">DNS প্রোফাইল রিসেট করুন</string>
     <string name="show_operator_dns">🇫🇷 ফ্রান্স অপারেটর DNS দেখান (Orange/Bouygues/SFR/Free/OVH)</string>
     <string name="show_standard_dns">ক্লাসিক DNS দেখান (এনক্রিপ্ট করা নয়)</string>
     <string name="show_profile_variants">DNS প্রদানকারীদের বিভিন্ন প্রোফাইল দেখান</string>
@@ -76,14 +76,10 @@
     <string name="import_settings_restored">• সেটিংস পুনরুদ্ধার করা হয়েছে</string>
 
     <!-- Restore DNS -->
-    <string name="restore_dns_title">DNS পুনরুদ্ধার করুন</string>
-    <string name="restore_defaults">ডিফল্ট পুনরুদ্ধার করুন\n(কাস্টম রাখুন)</string>
-    <string name="reset_all">সব রিসেট করুন</string>
     <string name="confirm_title">নিশ্চিত করুন</string>
-    <string name="reset_all_confirm">এটি আপনার সমস্ত কাস্টম প্রোফাইল মুছে ফেলবে। চালিয়ে যেতে চান?</string>
-    <string name="yes_reset_all">হ্যাঁ, সব রিসেট করুন</string>
-    <string name="defaults_restored">ডিফল্ট DNS পুনরুদ্ধার করা হয়েছে!</string>
-    <string name="all_reset">সব রিসেট করা হয়েছে!</string>
+    <string name="reset_all_confirm">সব ব্যক্তিগত প্রোফাইল, সংরক্ষিত NextDNS অ্যাকাউন্ট এবং বর্তমান নির্বাচন মুছবেন? ডিফল্ট প্রোফাইলগুলো ব্যবহার করতে পারবেন।</string>
+    <string name="yes_reset_all">মুছুন</string>
+    <string name="all_reset">DNS প্রোফাইল রিসেট করা হয়েছে</string>
 
     <!-- URL Rewrite -->
     <string name="url_rewrite_title">🔀 DNS পুনর্লিখন</string>
@@ -201,6 +197,7 @@
     <string name="update_available">আপডেট উপলব্ধ: v%1$s</string>
     <string name="app_up_to_date">অ্যাপ আপ টু ডেট ✓</string>
     <string name="update_downloading">ডাউনলোড হচ্ছে…</string>
+    <string name="update_apk_size_fmt">%1$.1f MB</string>
     <string name="update_download_error">ডাউনলোডে ত্রুটি</string>
     <string name="update_install_error">ইনস্টলে ত্রুটি</string>
     <string name="update_dialog_title">আপডেট উপলব্ধ</string>
@@ -620,6 +617,7 @@
     <string name="speedtest_personal_scope">DNS বাছাইয়ের তালিকায় লুকানো প্রোটোকলের জন্যও ব্যক্তিগত প্রোফাইল পরীক্ষা করা হয়।</string>
     <string name="import_keep_lists">কোনো এন্ট্রি সামঞ্জস্যপূর্ণ না হলে এই ডিভাইসের সংশ্লিষ্ট তালিকা অপরিবর্তিত থাকবে।</string>
     <string name="import_selection_rejected">ব্যাকআপে নির্বাচিত DNS সামঞ্জস্যপূর্ণ নয় বলে বাদ দেওয়া হবে।</string>
+    <string name="import_advanced_paused">উন্নত সেটিংস বন্ধ থাকায় স্থগিত আছে</string>
     <string name="import_rule_notice">আমদানির পর উন্নত সেটিংস বন্ধ থাকলে নিয়মগুলো স্থগিত থাকবে।</string>
     <string name="nextdns_keep_separate">আলাদাভাবে সংরক্ষিত ঠিকানাগুলো রাখা হবে।</string>
     <string name="nextdns_account_fallback">প্রোফাইল মুছে দেওয়ার পরও এই ঠিকানা অ্যাকাউন্ট থেকে পাওয়া যাবে।</string>

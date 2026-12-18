@@ -96,6 +96,7 @@ class RestoreInstrumentedTest {
     }
 
     @Test fun longStoredListsAreDisplayedAndBackedUpInFull() {
+        prefs.edit().putBoolean("advanced_features_enabled", true).commit()
         val names = (0 until 900).joinToString("\n") { "école$it.été.exemple.test" }
         val repo = DnsPrefilterRepository(context)
         repo.save(DnsPrefilterRepository.Settings(true, false, names, names))
@@ -110,6 +111,7 @@ class RestoreInstrumentedTest {
         val backup = manager.exportConfigSelective(false, false, false, false, true)
         repo.save(DnsPrefilterRepository.Settings(false, false, "", ""))
         manager.importConfig(backup)
+        assertTrue(repo.settings().enabled)
         assertEquals(encoded, repo.settings().allowed)
         assertEquals(encoded, repo.settings().blocked)
         assertFalse(repo.load().blocks(encoded.substringBefore('\n')))
@@ -191,11 +193,100 @@ class RestoreInstrumentedTest {
         assertNotEquals(summary(true, ""), summary(true, "one.example"))
     }
 
+    @Test fun partialImportPausesLocalFilteringWithoutForgettingLists() {
+        val repository = DnsPrefilterRepository(context)
+        prefs.edit().putBoolean("advanced_features_enabled", true).putBoolean("antidpi_enabled", true).commit()
+        val filter = DnsPrefilterRepository.Settings(true, false, "example.org", "allowed.example.org")
+        repository.save(filter)
+        val off = """{"settings":{"advanced_features_enabled":false}}"""
+        assertFalse(manager.importConfig(off, importSettings = false).prefilterPaused)
+        assertTrue(repository.load().blocks("example.org"))
+        assertTrue(prefs.getBoolean("antidpi_enabled", false))
+        val result = manager.importConfig(off)
+        assertTrue(result.prefilterPaused && result.antiDpiPaused)
+        assertFalse(prefs.getBoolean("dns_prefilter_enabled", true))
+        assertFalse(prefs.getBoolean("antidpi_enabled", true))
+        assertEquals(filter.copy(enabled = false), repository.settings())
+        manager.importConfig("""{"settings":{"advanced_features_enabled":true}}""")
+        assertFalse(repository.load().blocks("example.org"))
+    }
+
+    @Test fun hiddenFilterCannotBecomeActiveOnRestoreOrUpgrade() {
+        val repository = DnsPrefilterRepository(context)
+        val filter = """{"enabled":true,"builtin":false,"blocked":"example.org","allowed":"allowed.example.org"}"""
+        val hidden = """{"settings":{"advanced_features_enabled":false,"antidpi_enabled":true},"dnsPrefilter":$filter}"""
+        val result = manager.importConfig(hidden)
+        assertTrue(result.prefilterPaused && result.antiDpiPaused)
+        assertFalse(repository.settings().enabled)
+        assertFalse(repository.load().blocks("example.org"))
+        assertTrue(manager.importConfig("""{"dnsPrefilter":$filter}""").prefilterPaused)
+        prefs.edit().putBoolean("dns_prefilter_enabled", true).putBoolean("antidpi_enabled", true).commit()
+        AdvancedSettings.pauseIfHidden(prefs)
+        prefs.edit().putBoolean("advanced_features_enabled", true).commit()
+        assertFalse(repository.settings().enabled)
+        assertFalse(prefs.getBoolean("antidpi_enabled", true))
+        assertFalse(manager.importConfig("""{"dnsPrefilter":$filter}""").prefilterPaused)
+        assertTrue(repository.load().blocks("example.org"))
+        assertFalse(repository.load().blocks("allowed.example.org"))
+    }
+
     private fun personal() = DnsProfile(911100, "Personal", "Home", DnsType.DOH,
         "https://home.example/dns-query", isCustom = true)
 
     private fun selectedProfile(): DnsProfile? =
         Gson().fromJson(prefs.getString("selected_profile_json", null), DnsProfile::class.java)
+
+    @Test fun equivalentAddressesStaySelectedUntilTheirRowIsRemoved() {
+        val classic = personal().copy(type = DnsType.DEFAULT, primary = "1.1.1.1", primaryV6 = "2001:db8::1")
+        val dot = personal().copy(type = DnsType.DOT, primary = "DNS.EXAMPLE.ORG")
+        for ((original, replacement) in listOf(
+            classic to classic.copy(secondary = ""),
+            classic to classic.copy(primaryV6 = "2001:db8:0:0:0:0:0:1"),
+            dot to dot.copy(primary = "dns.example.org")
+        )) {
+            val stored = requireNotNull(profiles.addProfile(original))
+            profiles.replaceSelection(stored)
+            prefs.edit().putBoolean("vpn_active", true).commit()
+            manager.importConfig(Gson().toJson(mapOf("profiles" to listOf(replacement))))
+            assertEquals(replacement, selectedProfile())
+            assertTrue(prefs.getBoolean("vpn_active", false))
+            manager.importConfig(Gson().toJson(mapOf("profiles" to listOf(replacement), "selectedProfile" to original)))
+            profiles.deleteProfile(replacement.id)
+            assertNull(selectedProfile())
+            assertFalse(prefs.getBoolean("vpn_active", true))
+        }
+    }
+
+    @Test fun damagedProfilesRecoverCompleteRowsAndArchiveRawDocumentOnlyOnEdit() {
+        val store = context.getSharedPreferences("dns_profiles_v2", 0)
+        val local = personal().copy(id = DnsProfile.getDefaultPresets().first().id)
+        val broken = """[${Gson().toJson(local)},{"isCustom":true,"type":"FUTURE"},"""
+        store.edit().putString("profiles", broken).commit()
+        profiles.replaceSelection(local)
+        val repaired = profiles.loadProfiles().single { it.isCustom }
+        assertNotEquals(local.id, repaired.id)
+        assertEquals(repaired, selectedProfile())
+        assertEquals(broken, store.getString("profiles", null))
+        assertFalse(store.contains("profiles_recovery"))
+        assertNotNull(profiles.addProfile(personal().copy(primary = "https://other.example/dns-query")))
+        assertEquals(broken, store.getString("profiles_recovery", null))
+        assertTrue(profiles.loadProfiles().contains(repaired))
+        assertTrue(store.getString("profiles", "")!!.contains("FUTURE"))
+        profiles.deleteProfile(repaired.id)
+        assertNull(selectedProfile())
+        assertEquals(broken, store.getString("profiles_recovery", null))
+        assertFalse(manager.exportConfigSelective().contains("FUTURE"))
+        profiles.resetAll()
+        assertFalse(store.contains("profiles_recovery"))
+    }
+
+    @Test fun explicitImportArchivesAnUnreadableLocalDocument() {
+        val store = context.getSharedPreferences("dns_profiles_v2", 0)
+        store.edit().putString("profiles", "not-json").commit()
+        manager.importConfig(Gson().toJson(mapOf("profiles" to listOf(personal()))))
+        assertEquals("not-json", store.getString("profiles_recovery", null))
+        assertEquals(personal(), profiles.loadProfiles().single { it.isCustom })
+    }
 
     @Test fun duplicatePresetsAndRejectedProfileKeepPersonalList() {
         val local = requireNotNull(profiles.addProfile(personal()))

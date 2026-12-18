@@ -42,3 +42,7 @@ VPN captures virtual DNS addresses; upstream DNS connections use the underlying
 network. This still occupies Android's VPN slot, unlike system Private DNS.
 
 Native dependency caches are keyed by the build script (including source pins/options) and NDK revision. Changing a pin cannot reuse the previous static libraries.
+
+The result thread waits on libunbound's descriptor and a per-context eventfd.
+Closing an engine wakes the waiter immediately, including during root priming.
+If eventfd creation fails, the same loop uses a bounded 100 ms timeout.

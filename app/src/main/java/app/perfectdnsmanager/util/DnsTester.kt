@@ -4,6 +4,7 @@ import android.util.Log
 import app.perfectdnsmanager.data.BenchmarkProfiles
 import app.perfectdnsmanager.data.DnsType
 import app.perfectdnsmanager.service.DoH3Client
+import app.perfectdnsmanager.service.routeTo
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import java.net.InetAddress
@@ -58,6 +59,7 @@ object DnsTester {
     internal fun benchmark(target: BenchmarkProfiles.Target, cancelled: () -> Boolean): DnsTimings {
         val endpoint = target.address
         val domain = "google.com"
+        val route = QuicProbe(target.allowIpv6)
         fun attempt(again: () -> Boolean): DnsTimings = when (target.profile.type) {
             DnsType.DOH -> {
                 val pool = okhttp3.ConnectionPool(1, 10, TimeUnit.SECONDS)
@@ -66,8 +68,8 @@ object DnsTester {
                     DnsTimings.sample(again) { measureDohLatency(endpoint, domain, client) }
                 } finally { pool.evictAll() }
             }
-            DnsType.DOH3 -> measureDoh3(endpoint, domain, again)
-            DnsType.DOQ -> measureDoq(endpoint, domain, again)
+            DnsType.DOH3 -> measureDoh3(endpoint, domain, route, again)
+            DnsType.DOQ -> measureDoq(endpoint, domain, route, again)
             DnsType.DOT -> measureDot(endpoint, domain, again)
             DnsType.DEFAULT -> DnsTimings.sample(again) { measureLatency(endpoint, domain) }
             DnsType.UNBOUND -> DnsTimings.failed
@@ -77,11 +79,8 @@ object DnsTester {
         return DnsTimings(null, attempt { false }.first)
     }
 
-    fun measureDoh3Latency(url: String, domain: String = "google.com"): Long? =
-        measureDoh3(url, domain) { false }.first
-
-    private fun measureDoh3(url: String, domain: String, again: () -> Boolean): DnsTimings =
-        DoH3Client().use { client ->
+    internal fun measureDoh3(url: String, domain: String, route: QuicProbe = QuicProbe(), again: () -> Boolean): DnsTimings =
+        DoH3Client(probe = route).use { client ->
             DnsTimings.sample(again) {
                 val query = buildQuery(domain)
                 val start = System.nanoTime()
@@ -102,15 +101,9 @@ object DnsTester {
         }
     }
 
-    /**
-     * Mesure la latence d'un serveur DNS over QUIC (DoQ).
-     * Connexion éphémère (pas de pool).
-     * @return latence en millisecondes, ou null si erreur
-     */
-    fun measureDoqLatency(url: String, domain: String = "google.com"): Long? =
-        measureDoq(url, domain) { false }.first
-
-    private fun measureDoq(url: String, domain: String, again: () -> Boolean): DnsTimings {
+    internal fun measureDoq(
+        url: String, domain: String, route: QuicProbe = QuicProbe(), again: () -> Boolean
+    ): DnsTimings {
         return try {
             if (!ProfileValidation.isValidPrimary(DnsType.DOQ, url)) return DnsTimings.failed
             var start = System.nanoTime()
@@ -118,12 +111,7 @@ object DnsTester {
             val host = uri.host
             val port = if (uri.port > 0) uri.port else 853
 
-            // Pré-contrôle de joignabilité (échec rapide si le nom ne résout pas).
-            // On ne passe PAS l'IP à kwik : sa classe de connexion n'a qu'UN champ
-            // `host`, qui sert à la fois de serverName TLS et d'adresse. Lui donner
-            // l'IP casserait la vérification de nom du certificat — c'est
-            // exactement ce qui avait fait échouer le fix DoQ de la v2.1.1.
-            InetAddress.getByName(host)
+            val address = route.select(host) ?: return DnsTimings.failed
 
             val queryBytes = buildQuery(domain)
 
@@ -135,6 +123,11 @@ object DnsTester {
                     .supportedGroups(listOf(tech.kwik.agent15.TlsConstants.NamedGroup.secp256r1))
                     .preferredGroups(listOf(tech.kwik.agent15.TlsConstants.NamedGroup.secp256r1))
                 .uri(java.net.URI("https://$host:$port"))
+                .routeTo(address)
+                .socketFactory { peer ->
+                    check(peer == address)
+                    java.net.DatagramSocket().also { if (!prepareProbe(it)) { it.close(); error("DNS socket protection failed") } }
+                }
                 .applicationProtocol("doq")
                 .connectTimeout(java.time.Duration.ofMillis(5000))
                 .maxIdleTimeout(java.time.Duration.ofSeconds(5)) // évite un read qui gèle le speedtest
@@ -173,10 +166,7 @@ object DnsTester {
         }
     }
 
-    fun measureDotLatency(hostname: String, domain: String = "google.com"): Long? =
-        measureDot(hostname, domain) { false }.first
-
-    private fun measureDot(hostname: String, domain: String, again: () -> Boolean): DnsTimings {
+    internal fun measureDot(hostname: String, domain: String, again: () -> Boolean): DnsTimings {
         return try {
             val sslFactory = DnsTls.socketFactory
             var start = System.nanoTime()

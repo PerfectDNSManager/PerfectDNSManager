@@ -4,7 +4,7 @@ import androidx.core.content.edit
 import android.app.Application
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
-import app.perfectdnsmanager.data.DnsPrefilterRepository
+import app.perfectdnsmanager.data.AdvancedSettings
 import app.perfectdnsmanager.data.UpdateChannel
 import org.conscrypt.Conscrypt
 import java.security.Security
@@ -36,13 +36,11 @@ class PdmApp : Application() {
         if (!prefs.getBoolean("unified_settings_v1", false)) {
             prefs.edit {
                 putBoolean("unified_settings_v1", true)
-                if (!prefs.getBoolean("advanced_features_enabled", false)) {
-                    remove("antidpi_enabled")
-                    remove("show_unbound_dns")
-                    remove(DnsPrefilterRepository.PREFIX + "enabled")
-                }
+                if (!AdvancedSettings.enabled(prefs)) remove("show_unbound_dns")
             }
         }
+        // Repair hidden active options imported by earlier versions.
+        AdvancedSettings.pauseIfHidden(prefs)
         // Conscrypt en provider TLS par défaut. Requis pour
         // exportKeyingMaterial() utilisé par le pairing ADB Android 11+
         // (SPAKE2 dérive son secret depuis le code 6-chiffres + keying

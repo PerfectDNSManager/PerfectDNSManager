@@ -33,7 +33,7 @@
     <string name="advanced_features_title">إعدادات DNS متقدمة</string>
     <string name="url_rewrite_warning">تعمل قواعد إعادة كتابة DNS مع DoH وDoQ وDNS التقليدي عبر VPN المحلي، ولا تعمل مع DoT/ADB.</string>
     <string name="url_rewrite_button">🔀 إعادة كتابة DNS</string>
-    <string name="restore_dns_button">🔄 استعادة DNS الأولي</string>
+    <string name="restore_dns_button">إعادة ضبط ملفات DNS</string>
     <string name="show_operator_dns">🇫🇷 عرض DNS المشغّلين الفرنسيين (Orange/Bouygues/SFR/Free/OVH)</string>
     <string name="show_standard_dns">عرض DNS الكلاسيكي (غير مشفر)</string>
     <string name="show_profile_variants">عرض ملفات مزودي DNS المختلفة</string>
@@ -76,14 +76,10 @@
     <string name="import_settings_restored">• تمت استعادة الإعدادات</string>
 
     <!-- Restore DNS -->
-    <string name="restore_dns_title">استعادة DNS</string>
-    <string name="restore_defaults">استعادة الافتراضي\n(الإبقاء على المخصص)</string>
-    <string name="reset_all">إعادة تعيين الكل</string>
     <string name="confirm_title">تأكيد</string>
-    <string name="reset_all_confirm">سيؤدي هذا إلى حذف جميع ملفاتك المخصصة. متابعة؟</string>
-    <string name="yes_reset_all">نعم، إعادة تعيين الكل</string>
-    <string name="defaults_restored">تمت استعادة DNS الافتراضي!</string>
-    <string name="all_reset">تمت إعادة تعيين الكل!</string>
+    <string name="reset_all_confirm">هل تريد إزالة جميع الملفات الشخصية وحسابات NextDNS المحفوظة والتحديد الحالي؟ ستظل الملفات المدمجة متاحة.</string>
+    <string name="yes_reset_all">إزالة</string>
+    <string name="all_reset">تمت إعادة ضبط ملفات DNS</string>
 
     <!-- URL Rewrite -->
     <string name="url_rewrite_title">🔀 إعادة كتابة DNS</string>
@@ -201,6 +197,7 @@
     <string name="update_available">تحديث متوفر: v%1$s</string>
     <string name="app_up_to_date">التطبيق محدّث ✓</string>
     <string name="update_downloading">جارٍ التنزيل…</string>
+    <string name="update_apk_size_fmt">%1$.1f م.ب.</string>
     <string name="update_download_error">خطأ في التنزيل</string>
     <string name="update_install_error">خطأ في التثبيت</string>
     <string name="update_dialog_title">تحديث متوفر</string>
@@ -628,6 +625,7 @@
     <string name="speedtest_personal_scope">يشمل الاختبار الملفات الشخصية حتى للبروتوكولات المخفية في قائمة اختيار DNS.</string>
     <string name="import_keep_lists">ستبقى القوائم التي لا تحتوي على أي عناصر متوافقة دون تغيير على هذا الجهاز.</string>
     <string name="import_selection_rejected">خادم DNS المحدد في النسخة الاحتياطية غير متوافق وسيتم تجاهله.</string>
+    <string name="import_advanced_paused">متوقف مؤقتًا لأن الإعدادات المتقدمة معطلة</string>
     <string name="import_rule_notice">ستتوقف القواعد مؤقتًا إذا كانت الإعدادات المتقدمة معطلة بعد الاستيراد.</string>
     <string name="nextdns_keep_separate">سيتم الاحتفاظ بالعناوين المحفوظة بشكل منفصل.</string>
     <string name="nextdns_account_fallback">سيظل هذا العنوان متاحًا عبر الحساب بعد حذف الملف الشخصي.</string>

@@ -1,6 +1,5 @@
 package app.perfectdnsmanager.service
 
-import android.net.VpnService
 import android.util.Log
 import app.perfectdnsmanager.util.DnsMessages
 import app.perfectdnsmanager.util.DoqRequest
@@ -9,6 +8,7 @@ import tech.kwik.core.QuicClientConnection
 import tech.kwik.core.QuicStream
 import tech.kwik.core.StreamClosedException
 import java.net.DatagramSocket
+import java.net.InetAddress
 import java.net.URI
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
@@ -22,17 +22,20 @@ import java.util.concurrent.ConcurrentHashMap
  * - Restauration du transaction ID original dans la réponse
  * - Timeout 5s, reconnexion auto si connexion morte
  */
-class DoQClient(private val vpnService: VpnService) {
+class DoQClient(private val vpnService: DnsVpnService) {
 
     companion object {
         private const val T = "DoQClient"
         private const val DEFAULT_PORT = 853
-        private const val CONNECT_TIMEOUT_MS = 5000L
         private const val MAX_IDLE_MS = 15_000L      // ferme une connexion QUIC oisive
         private const val QUERY_TIMEOUT_MS = 5000L   // deadline par requête (watchdog)
     }
 
-    private val connections = ConcurrentHashMap<String, QuicClientConnection>()
+    private class Session(val connection: QuicClientConnection, val address: InetAddress) {
+        var users = 0 // lifecycleLock
+    }
+    private val connections = ConcurrentHashMap<String, Session>()
+    private val inUse = mutableSetOf<Session>()
     private val connLocks = ConcurrentHashMap<String, java.util.concurrent.locks.ReentrantLock>()
     private val lifecycleLock = Any()
     @Volatile private var closed = false
@@ -53,7 +56,7 @@ class DoQClient(private val vpnService: VpnService) {
      * @param quicUrl URL au format quic://host[:port][/path]
      * @return la réponse DNS brute (avec transaction ID restauré), ou null si erreur
      */
-    fun query(dnsPayload: ByteArray, quicUrl: String): ByteArray? {
+    fun query(dnsPayload: ByteArray, quicUrl: String, received: Long = System.nanoTime()): ByteArray? {
         if (closed || dnsPayload.size !in 12..DnsMessages.MAX_BYTES) return null
         val uri = try { URI(app.perfectdnsmanager.util.ProfileValidation.normalizeEndpoint(quicUrl)) } catch (_: Exception) { return null }
         if (!app.perfectdnsmanager.util.ProfileValidation.isValidPrimary(app.perfectdnsmanager.data.DnsType.DOQ, quicUrl)) return null
@@ -63,16 +66,32 @@ class DoQClient(private val vpnService: VpnService) {
 
         val originalId = ((dnsPayload[0].toInt() and 0xFF) shl 8) or (dnsPayload[1].toInt() and 0xFF)
         val doqPayload = dnsPayload.copyOf().also { it[0] = 0; it[1] = 0 } // ID=0 (RFC 9250)
+        val attempts = QuicAttempts(received)
+        var failed: InetAddress? = null
         return retryClosedDoqStream(doqPayload) {
-            val conn = getOrCreateConnection(key, host, port) ?: return null
-            exchange(key, conn, doqPayload, originalId)
+            val session = acquire(key, host, port, attempts, failed) ?: return null
+            try {
+                exchange(key, session, doqPayload, originalId, attempts.remainingMs(QUERY_TIMEOUT_MS))
+            } catch (e: StreamClosedException) {
+                failed = session.address
+                throw e
+            } finally {
+                // A failed stream retires this session for new lookups. Leave the other
+                // answers in flight alone and close only after the last user has left.
+                val retire = synchronized(lifecycleLock) {
+                    if (--session.users == 0) inUse.remove(session) && connections[key] !== session
+                    else false
+                }
+                if (retire) runCatching { session.connection.close() }
+            }
         }
     }
 
     private fun exchange(
-        key: String, conn: QuicClientConnection, doqPayload: ByteArray, originalId: Int
+        key: String, session: Session, doqPayload: ByteArray, originalId: Int, timeoutMs: Long
     ): ByteArray? {
-
+        if (timeoutMs == 0L) return null
+        val conn = session.connection
         // Watchdog ARMÉ AVANT createStream : createStream(true) de kwik attend jusqu'à
         // ~10000 jours sur le crédit de streams (vérifié en décompil) → un serveur qui
         // n'accorde pas de crédit bloquerait à l'infini. Le conn.close() du watchdog
@@ -81,24 +100,29 @@ class DoQClient(private val vpnService: VpnService) {
         val stream = java.util.concurrent.atomic.AtomicReference<QuicStream?>()
         val done = java.util.concurrent.atomic.AtomicBoolean(false)
         val wd = try { watchdog.schedule({
-            if (done.get()) return@schedule
-            try { stream.get()?.abortReading(0x3) } catch (_: Throwable) {}   // 0x3 = DOQ_REQUEST_CANCELLED
-            try { stream.get()?.resetStream(0x3) } catch (_: Throwable) {}
-            try { if (connections.remove(key, conn)) conn.close() } catch (_: Throwable) {}
-        }, QUERY_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: java.util.concurrent.RejectedExecutionException) { return null }
+            if (!done.compareAndSet(false, true)) return@schedule
+            val current = stream.get()
+            connections.remove(key, session)
+            // A stream still waiting for credit can only be released by closing the connection.
+            if (current == null) runCatching { conn.close() }
+            else {
+                runCatching { current.abortReading(0x3) }.onFailure { runCatching { conn.close() } }
+                runCatching { current.resetStream(0x3) }
+            }
+        }, timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: java.util.concurrent.RejectedExecutionException) { return null }
 
         return try {
             val s = conn.createStream(true); stream.set(s)
             DoqRequest.send(conn, s, doqPayload)
             val dnsResp = DnsMessages.readFrame(s.inputStream)
-            done.set(true)
+            if (!done.compareAndSet(false, true)) return null
             require(DnsMessages.matches(doqPayload, dnsResp)) { "Invalid DNS response" }
             dnsResp[0] = (originalId shr 8).toByte(); dnsResp[1] = originalId.toByte()
             dnsResp
         } catch (e: Exception) {
             if (closed) return null
             Log.w(T, "DoQ query err: ${e.javaClass.simpleName}") // pas de $message (peut contenir l'URL/ID compte)
-            try { if (connections.remove(key, conn)) conn.close() } catch (_: Exception) {} // par identité
+            connections.remove(key, session)
             if (e is StreamClosedException) throw e
             null
         } finally {
@@ -108,94 +132,85 @@ class DoQClient(private val vpnService: VpnService) {
         }
     }
 
-    private fun getOrCreateConnection(key: String, host: String, port: Int): QuicClientConnection? {
-        if (closed) return null
-        // Fast-path hors verrou : connexion valide déjà présente.
-        connections[key]?.let { c ->
-            if (c.isConnected) return c
-            if (connections.remove(key, c)) try { c.close() } catch (_: Exception) {}
+    private fun acquire(
+        key: String, host: String, port: Int, attempts: QuicAttempts, failed: InetAddress?
+    ): Session? {
+        repeat(2) {
+            val session = getOrCreateConnection(key, host, port, attempts, failed) ?: return null
+            synchronized(lifecycleLock) {
+                if (closed) return null
+                if (connections[key] === session) {
+                    session.users++
+                    inUse.add(session)
+                    return session
+                }
+            }
         }
+        return null
+    }
 
-        // A and AAAA arrive together on a cold connection. Wait for the same
-        // handshake instead of failing one family after 300 ms. The owner has
-        // at most two 3 s bootstrap lookups and a 5 s QUIC connect timeout.
+    private fun getOrCreateConnection(
+        key: String, host: String, port: Int, attempts: QuicAttempts, failed: InetAddress?
+    ): Session? {
+        if (closed) return null
+        connections[key]?.takeIf { it.connection.isConnected }?.let { return it }
         val lock = connLocks.computeIfAbsent(key) { java.util.concurrent.locks.ReentrantLock() }
-        if (!lock.tryLock(12, java.util.concurrent.TimeUnit.SECONDS)) {
-            return connections[key]?.takeIf { it.isConnected }
-        }
+        if (!lock.tryLock(attempts.remainingMs(16_000), java.util.concurrent.TimeUnit.MILLISECONDS)) return null
         try {
             if (closed) return null
-            connections[key]?.let { c ->
-                if (c.isConnected) return c
-                if (connections.remove(key, c)) try { c.close() } catch (_: Exception) {}
+            connections[key]?.let { previous ->
+                if (previous.connection.isConnected) return previous
+                if (connections.remove(key, previous)) runCatching { previous.connection.close() }
             }
-            // Resolve once per cold endpoint. Each endpoint has its own lock.
-            val dnsService = vpnService as? DnsVpnService ?: return null
-            val address = dnsService.prepareQuicHost(host) ?: return null
-            if (closed) return null
-            // Unique chemin : serverName = hostname + validation cert. FAIL-CLOSED total.
-            var candidate: QuicClientConnection? = null
-            return try {
+            if (attempts.remainingMs(1) == 0L) return null
+            val addresses = vpnService.quicAddresses(host, failed)
+            return attempts.connect(addresses) { address, timeout ->
+                if (closed) return@connect null
                 val conn = QuicClientConnection.newBuilder()
-                    // P-256 is available on API 21; advertising X25519 can crash agent15 on a TLS retry.
                     .supportedGroups(listOf(tech.kwik.agent15.TlsConstants.NamedGroup.secp256r1))
                     .preferredGroups(listOf(tech.kwik.agent15.TlsConstants.NamedGroup.secp256r1))
-                    .uri(URI("https://$host:$port")) // host = hostname (pas .host(ip))
-                    .apply { if (address is java.net.Inet6Address) preferIPv6() else preferIPv4() }
+                    .uri(URI("https://$host:$port"))
+                    .routeTo(address)
                     .applicationProtocol("doq")
-                    .connectTimeout(Duration.ofMillis(CONNECT_TIMEOUT_MS))
+                    .connectTimeout(Duration.ofMillis(timeout))
                     .maxIdleTimeout(Duration.ofMillis(MAX_IDLE_MS))
                     .customTrustManager(TlsTrust.forHost(host))
-                    .socketFactory { _ -> DatagramSocket().also { if (!vpnService.protect(it)) { it.close(); error("Socket protection failed") } } }
+                    .socketFactory { peer ->
+                        check(peer == address)
+                        DatagramSocket().also { if (!vpnService.protect(it)) { it.close(); error("Socket protection failed") } }
+                    }
                     .build()
-                candidate = conn
-                conn.connect()
-                val accepted = synchronized(lifecycleLock) {
-                    if (conn.isConnected && !closed) { connections[key] = conn; true } else false
-                }
-                if (accepted) {
+                var accepted = false
+                try {
+                    conn.connect()
+                    check(conn.isConnected)
+                    val session = Session(conn, address)
+                    synchronized(lifecycleLock) {
+                        if (closed) return@connect null
+                        connections[key] = session
+                        accepted = true
+                    }
                     Log.i(T, "QUIC connecté (cert validé): ${redactHost(host)}:$port")
-                    conn
-                } else {
-                    // !isConnected OU closeAll a eu lieu pendant le connect → on ferme
-                    // (sinon on ré-insérerait une conn après le clear de closeAll = fuite).
-                    try { conn.close() } catch (_: Exception) {}
-                    Log.w(T, "DoQ non connecté: ${redactHost(host)}:$port"); null
+                    session
+                } finally {
+                    if (!accepted) runCatching { conn.close() }
                 }
-            } catch (e: Exception) {
-                runCatching { candidate?.close() }
-                if (isCertificateFailure(e))
-                    Log.w(T, "DoQ: validation certificat ÉCHOUÉE (MITM possible) — refus")
-                else
-                    Log.w(T, "DoQ connexion KO (fail-closed): ${e.javaClass.simpleName}")
-                null
             }
+        } catch (e: Exception) {
+            Log.w(T, "DoQ connection failed: ${e.javaClass.simpleName}")
+            return null
         } finally {
             lock.unlock()
         }
-    }
-
-    /** Détecte un échec dû à la validation du certificat (≠ erreur réseau/timeout). */
-    private fun isCertificateFailure(e: Throwable?): Boolean {
-        var t = e; var depth = 0
-        while (t != null && depth < 8) {
-            if (t is java.security.cert.CertificateException) return true
-            val n = t.javaClass.name.lowercase()
-            val m = (t.message ?: "").lowercase()
-            if (n.contains("certificate") || n.contains("badcertificate")) return true
-            if (m.contains("certificate") || m.contains("hostname mismatch") || m.contains("bad_certificate")) return true
-            t = t.cause; depth++
-        }
-        return false
     }
 
     /** Ferme toutes les connexions QUIC */
     fun closeAll() {
         val toClose = synchronized(lifecycleLock) {
             closed = true
-            connections.values.toList().also { connections.clear() }
+            (connections.values + inUse).toSet().also { connections.clear(); inUse.clear() }
         }
-        for (conn in toClose) runCatching { conn.close() }
+        for (session in toClose) runCatching { session.connection.close() }
         try { watchdog.shutdownNow() } catch (_: Exception) {}
         Log.i(T, "All QUIC connections closed")
     }

@@ -1,26 +1,33 @@
 package app.perfectdnsmanager.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.google.gson.JsonObject
 
 class DnsPrefilterRepository(private val context: Context) {
     private val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
     data class Settings(val enabled: Boolean, val builtin: Boolean, val blocked: String, val allowed: String)
-    fun settings() = Settings(prefs.getBoolean(PREFIX + "enabled", false),
+    fun settings() = Settings(AdvancedSettings.enabled(prefs) && prefs.getBoolean(PREFIX + "enabled", false),
         prefs.getBoolean(PREFIX + "builtin", true), prefs.getString(PREFIX + "blocked", "") ?: "",
         prefs.getString(PREFIX + "allowed", "") ?: "")
 
     fun save(settings: Settings) {
+        val changes = prefs.edit()
+        stage(changes, settings, AdvancedSettings.enabled(prefs))
+        // Only reload the service after Android confirms that all settings were saved.
+        check(changes.commit()) { "Could not persist DNS prefilter settings" }
+    }
+
+    /** Stage an import in the same editor as the advanced switch, preserving both lists. */
+    internal fun stage(changes: SharedPreferences.Editor, settings: Settings, advanced: Boolean) {
         val blocked = DnsPrefilter.serializeDomains(settings.blocked)
         val allowed = DnsPrefilter.serializeDomains(settings.allowed)
-        val changes = prefs.edit().apply {
-            putBoolean(PREFIX + "enabled", settings.enabled)
+        changes.apply {
+            putBoolean(PREFIX + "enabled", advanced && settings.enabled)
             putBoolean(PREFIX + "builtin", settings.builtin)
             putString(PREFIX + "blocked", blocked)
             putString(PREFIX + "allowed", allowed)
         }
-        // Only reload the service after Android confirms that all settings were saved.
-        check(changes.commit()) { "Could not persist DNS prefilter settings" }
     }
 
     /** Call on a worker thread, before accepting VPN traffic. */

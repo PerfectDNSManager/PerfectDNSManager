@@ -17,7 +17,8 @@ class ProfileManager(private val context: Context) {
     private data class Snapshot(
         val json: String?,
         val personal: List<DnsProfile>,
-        val hidden: List<JsonObject>
+        val hidden: List<JsonObject>,
+        val damaged: Boolean = false
     ) {
         val visible = DnsProfile.getDefaultPresets() + personal
         var variants: Variants? = null
@@ -27,38 +28,38 @@ class ProfileManager(private val context: Context) {
     private fun snapshot(): Snapshot = synchronized(storeLock) {
         val json = prefs.getString("profiles", null)
         cache?.takeIf { it.json == json }?.let { return it }
-        val entries = json?.let(ProfileDocument::parse).orEmpty()
+        val document = json?.let(ProfileDocument::parse)
+        val entries = document?.entries.orEmpty()
         val hidden = entries.filter { it.hidden }.map { it.raw }
         val original = entries.mapNotNull { it.profile }.filter {
             it.isCustom && app.perfectdnsmanager.util.ProfileValidation.isUsable(it)
         }
         val personal = original.repairProfileIds(reservedIds(hidden))
-        // Legacy releases stored the full catalogue. Do not rewrite an unreadable document.
-        if (entries.size != personal.size + hidden.size || original != personal) {
-            val migrated = write(personal, hidden)
-            if (original != personal) {
-                selection()?.takeIf { it.isCustom && app.perfectdnsmanager.util.ProfileValidation.isUsable(it) }
-                    ?.savedCopyIn(personal)?.let { replaceSelection(it) }
-            }
-            migrated
-        } else Snapshot(json, personal, hidden).also { cache = it }
+        val current = Snapshot(json, personal, hidden, document?.damaged == true)
+        // Legacy releases stored the full catalogue. Never migrate a damaged file on read.
+        val idsRepaired = original != personal
+        val result = if (!current.damaged && (entries.size != personal.size + hidden.size || idsRepaired)) {
+            current.write(personal)
+        } else current.also { cache = it }
+        if (idsRepaired) {
+            selection()?.takeIf { it.isCustom && app.perfectdnsmanager.util.ProfileValidation.isUsable(it) }
+                ?.savedCopyIn(personal)?.let { replaceSelection(it) }
+        }
+        result
     }
 
     private fun reservedIds(hidden: List<JsonObject>): Set<Long> =
         if (hidden.isEmpty()) presetIds else presetIds + hidden.mapNotNull(ProfileDocument::id)
 
-    private fun write(personal: List<DnsProfile>, hidden: List<JsonObject>): Snapshot {
-        val json = if (hidden.isEmpty()) GSON.toJson(personal) else ProfileDocument.encode(personal, hidden)
-        prefs.edit { putString("profiles", json) }
-        return Snapshot(json, personal, hidden).also { cache = it }
-    }
-
-    fun saveProfiles(profiles: List<DnsProfile>) = synchronized(storeLock) {
-        val (valid, invalid) = profiles.filter { it.isCustom }
-            .partition(app.perfectdnsmanager.util.ProfileValidation::isUsable)
-        val hidden = invalid.map { GSON.toJsonTree(it).asJsonObject }
-        write(valid.repairProfileIds(reservedIds(hidden)), hidden)
-        Unit
+    private fun Snapshot.write(personal: List<DnsProfile>): Snapshot {
+        val encoded = if (hidden.isEmpty()) GSON.toJson(personal) else ProfileDocument.encode(personal, hidden)
+        prefs.edit {
+            // One private, non-exported copy. Keep the original in the same transaction
+            // as the first intentional edit, even if it is a replacement import.
+            if (damaged) putString(RECOVERY, json)
+            putString("profiles", encoded)
+        }
+        return Snapshot(encoded, personal, hidden).also { cache = it }
     }
 
     private val accounts = context.getSharedPreferences("nextdns_profiles", Context.MODE_PRIVATE)
@@ -97,9 +98,9 @@ class ProfileManager(private val context: Context) {
 
     internal fun importProfiles(profiles: List<DnsProfile>): Int = synchronized(storeLock) {
         // An import replaces editable profiles only. Archived rows stay local until resetAll.
-        val hidden = snapshot().hidden
-        val personal = profiles.filter { it.isCustom }.repairProfileIds(reservedIds(hidden))
-        write(personal, hidden).personal.size
+        val current = snapshot()
+        val personal = profiles.filter { it.isCustom }.repairProfileIds(reservedIds(current.hidden))
+        current.write(personal).personal.size
     }
 
     fun addAccount(id: String): Boolean = synchronized(storeLock) {
@@ -186,7 +187,7 @@ class ProfileManager(private val context: Context) {
         val id = LocalIds(emptyList(), reservedIds(old.hidden) + old.personal.map { it.id })
             .claim(profile.id)
         val stored = if (id == profile.id) profile else profile.copy(id = id)
-        write(old.personal + stored, old.hidden)
+        old.write(old.personal + stored)
         stored
     }
 
@@ -199,7 +200,7 @@ class ProfileManager(private val context: Context) {
         val old = snapshot()
         val item = old.personal.singleOrNull { it.id == profileId } ?: return
         val wasSelected = isSelected(item)
-        write(old.personal - item, old.hidden)
+        old.write(old.personal - item)
         if (wasSelected) {
             val fallback = if (item.providerName == "NextDNS") loadProfiles().firstOrNull {
                 it.id < 0 && it.hasSameEndpoint(item)
@@ -213,7 +214,7 @@ class ProfileManager(private val context: Context) {
         val index = old.personal.indexOfFirst { it.id == updated.id }
         if (index < 0 || !updated.isCustom || !app.perfectdnsmanager.util.ProfileValidation.isUsable(updated)) return
         if (isSelected(old.personal[index])) replaceSelection(updated)
-        write(old.personal.toMutableList().apply { set(index, updated) }, old.hidden)
+        old.write(old.personal.toMutableList().apply { set(index, updated) })
     }
 
     fun restoreDefaults(): Unit = synchronized(storeLock) {
@@ -225,11 +226,12 @@ class ProfileManager(private val context: Context) {
     fun resetAll(): Unit = synchronized(storeLock) {
         accounts.edit { clear() }
         replaceSelection(null)
-        write(emptyList(), emptyList())
-        Unit
+        prefs.edit { remove("profiles"); remove(RECOVERY) }
+        cache = null
     }
 
     companion object {
+        private const val RECOVERY = "profiles_recovery"
         private val GSON = Gson()
         private val storeLock = Any()
         private val presetIds by lazy { DnsProfile.getDefaultPresets().mapTo(mutableSetOf()) { it.id } }

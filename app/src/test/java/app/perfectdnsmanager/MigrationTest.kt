@@ -6,6 +6,7 @@ import app.perfectdnsmanager.data.DnsType
 import app.perfectdnsmanager.util.ProfileValidation
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -38,6 +39,7 @@ class MigrationTest {
         val json = Gson().toJson(mapOf("profiles" to listOf(good, legacy, broken)))
         val root = ConfigValidation.parse(json)
         assertEquals(2, root.getAsJsonArray("profiles").size())
+        assertFalse(root.getAsJsonArray("profiles")[1].asJsonObject["isCustom"].asBoolean)
         assertEquals(1, root.get(ConfigValidation.REJECTED_PROFILES_KEY).asInt)
     }
 

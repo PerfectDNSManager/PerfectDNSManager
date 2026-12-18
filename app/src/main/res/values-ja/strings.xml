@@ -33,7 +33,7 @@
     <string name="advanced_features_title">詳細DNS設定</string>
     <string name="url_rewrite_warning">DNS 書き換えルールはローカル VPN 経由の DoH、DoQ、通常の DNS に対応しています。DoT/ADB には対応していません。</string>
     <string name="url_rewrite_button">🔀 DNS 書き換え</string>
-    <string name="restore_dns_button">🔄 初期 DNS を復元</string>
+    <string name="restore_dns_button">DNS プロファイルをリセット</string>
     <string name="show_operator_dns">🇫🇷 フランスのキャリア DNS を表示（Orange/Bouygues/SFR/Free/OVH）</string>
     <string name="show_standard_dns">クラシック DNS（暗号化なし）を表示</string>
     <string name="show_profile_variants">DNS プロバイダーの各種プロファイルを表示</string>
@@ -76,14 +76,10 @@
     <string name="import_settings_restored">• 設定を復元しました</string>
 
     <!-- Restore DNS -->
-    <string name="restore_dns_title">DNS を復元</string>
-    <string name="restore_defaults">デフォルトを復元\n（カスタムは保持）</string>
-    <string name="reset_all">すべてリセット</string>
     <string name="confirm_title">確認</string>
-    <string name="reset_all_confirm">すべてのカスタムプロファイルが削除されます。続行しますか？</string>
-    <string name="yes_reset_all">はい、すべてリセット</string>
-    <string name="defaults_restored">デフォルト DNS を復元しました！</string>
-    <string name="all_reset">すべてリセットしました！</string>
+    <string name="reset_all_confirm">個人用プロファイル、保存した NextDNS アカウント、現在の選択をすべて削除しますか？ 内蔵プロファイルは引き続き利用できます。</string>
+    <string name="yes_reset_all">削除</string>
+    <string name="all_reset">DNS プロファイルをリセットしました</string>
 
     <!-- URL Rewrite -->
     <string name="url_rewrite_title">🔀 DNS 書き換え</string>
@@ -201,6 +197,7 @@
     <string name="update_available">アップデートが利用可能: v%1$s</string>
     <string name="app_up_to_date">アプリは最新です ✓</string>
     <string name="update_downloading">ダウンロード中…</string>
+    <string name="update_apk_size_fmt">%1$.1f MB</string>
     <string name="update_download_error">ダウンロード中にエラーが発生しました</string>
     <string name="update_install_error">インストール中にエラーが発生しました</string>
     <string name="update_dialog_title">アップデートが利用可能</string>
@@ -618,6 +615,7 @@
     <string name="speedtest_personal_scope">DNS 選択画面で非表示のプロトコルも、個人プロファイルではテスト対象です。</string>
     <string name="import_keep_lists">互換性のある項目がないリストは、この端末では変更されません。</string>
     <string name="import_selection_rejected">バックアップで選択されている DNS は互換性がないため無視されます。</string>
+    <string name="import_advanced_paused">詳細設定がオフのため一時停止中</string>
     <string name="import_rule_notice">インポート後に詳細設定がオフの場合、ルールは一時停止されます。</string>
     <string name="nextdns_keep_separate">個別に保存したアドレスは保持されます。</string>
     <string name="nextdns_account_fallback">プロファイルを削除しても、このアドレスはアカウントから引き続き利用できます。</string>

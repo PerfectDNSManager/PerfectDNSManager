@@ -18,7 +18,7 @@ class DoH3InstrumentedTest {
         assumeTrue(InstrumentationRegistry.getArguments().getString("publicSpeedtest") == "true")
         val workers = Executors.newFixedThreadPool(2)
         try {
-            DoH3Client().use { client ->
+            DoH3Client(singleEndpoint = "h3://cloudflare-dns.com/dns-query").use { client ->
                 // A/AAAA concurrently, then a second pair on the same connection.
                 for (round in 0..1) {
                     val jobs = listOf(1, 28).map { type -> workers.submit<Boolean> {

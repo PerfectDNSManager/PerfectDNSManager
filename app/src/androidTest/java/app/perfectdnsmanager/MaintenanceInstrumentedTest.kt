@@ -20,7 +20,7 @@ class MaintenanceInstrumentedTest {
         val valid = app.perfectdnsmanager.data.DnsProfile.getDefaultPresets().first()
         val hidden = valid.copy(id = 900001, isCustom = true, primary = "invalid endpoint")
         try {
-            manager.saveProfiles(listOf(valid, hidden))
+            prefs.edit().putString("profiles", com.google.gson.Gson().toJson(listOf(valid, hidden))).commit()
             assertEquals(app.perfectdnsmanager.data.DnsProfile.getDefaultPresets(), manager.loadProfiles())
             manager.addProfile(valid.copy(id = 900002, isCustom = true))
             assertFalse(manager.loadProfiles().any { it.id == hidden.id })

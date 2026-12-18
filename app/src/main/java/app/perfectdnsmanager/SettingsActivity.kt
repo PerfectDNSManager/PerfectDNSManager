@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 import app.perfectdnsmanager.data.UpdateChannel
+import app.perfectdnsmanager.data.AdvancedSettings
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -31,7 +32,6 @@ import android.view.View
 import android.view.ViewStub
 import androidx.core.view.isVisible
 import androidx.core.view.isGone
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -259,7 +259,7 @@ class SettingsActivity : PdmActivity() {
             if (!isChecked) {
                 findViewById<android.widget.CheckBox>(R.id.cbAntiDpi).isChecked = false
                 findViewById<android.widget.CheckBox>(R.id.cbUnboundProfiles).isChecked = false
-                prefs.edit { putBoolean(app.perfectdnsmanager.data.DnsPrefilterRepository.PREFIX + "enabled", false) }
+                AdvancedSettings.pauseIfHidden(prefs)
                 switchOperatorDns.isChecked = false
 
                 switchStandardDns.isChecked = false
@@ -375,24 +375,8 @@ class SettingsActivity : PdmActivity() {
         btnExportConfig.setOnClickListener { exportConfiguration() }
         btnImportConfig.setOnClickListener { showImportOptions() }
 
-        // Restaurer les DNS par défaut (fonction avancée)
-        btnRestoreDns.setOnClickListener {
-            // Long translations can clip a three-button dialog on TV. Use wrapping rows.
-            val dialog = AlertDialog.Builder(this)
-            val choices = arrayOf(getString(R.string.restore_defaults), getString(R.string.reset_all))
-            dialog.setTitle(R.string.restore_dns_title)
-                .setAdapter(ArrayAdapter(dialog.context, android.R.layout.simple_list_item_1, choices)) { _, index ->
-                    when (index) {
-                        0 -> {
-                            ProfileManager(this).restoreDefaults()
-                            Toast.makeText(this, R.string.defaults_restored, Toast.LENGTH_SHORT).show()
-                        }
-                        1 -> confirmResetDns()
-                    }
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
-        }
+        // Built-in profiles always come from the installed app.
+        btnRestoreDns.setOnClickListener { confirmResetDns() }
 
         // Réinitialisation complète de l'application
         findViewById<Button>(R.id.btnResetApp).setOnClickListener {
@@ -414,7 +398,7 @@ class SettingsActivity : PdmActivity() {
 
     private fun confirmResetDns() {
         AlertDialog.Builder(this)
-            .setTitle(R.string.confirm_title)
+            .setTitle(R.string.restore_dns_button)
             .setMessage(R.string.reset_all_confirm)
             .setPositiveButton(R.string.yes_reset_all) { _, _ ->
                 ProfileManager(this).resetAll()
@@ -1382,6 +1366,10 @@ class SettingsActivity : PdmActivity() {
         msg.appendLine(getString(R.string.import_nextdns_count, result.nextDnsProfileCount))
         if (result.selectionRejected) msg.appendLine(getString(R.string.import_selection_rejected))
         if (result.rulesPaused) msg.appendLine(getString(R.string.import_rule_notice))
+        fun paused(label: Int) = msg.appendLine(getString(R.string.label_value_fmt,
+            getString(label), getString(R.string.import_advanced_paused)))
+        if (result.prefilterPaused) paused(R.string.prefilter_title)
+        if (result.antiDpiPaused) paused(R.string.antidpi_title)
         if (result.rejectedProfileCount > 0) {
             // Le silence sur des profils écartés serait pire que le rejet lui-même.
             msg.appendLine(getString(R.string.import_profiles_rejected, result.rejectedProfileCount))

@@ -58,7 +58,8 @@ class AntiDpiInstrumentedTest {
             while(VpnService.prepare(context)!=null && SystemClock.elapsedRealtime()<until)SystemClock.sleep(100)
         }
         assertNull("Grant VPN consent on the disposable AVD",VpnService.prepare(context))
-        prefs.edit().putBoolean("dns_prefilter_enabled",false).putBoolean("antidpi_enabled",true).putBoolean("disable_ipv6", InstrumentationRegistry.getArguments().getString("blockIpv6")=="true").commit()
+        val wasAdvanced = prefs.getBoolean("advanced_features_enabled", false)
+        prefs.edit().putBoolean("advanced_features_enabled",true).putBoolean("dns_prefilter_enabled",false).putBoolean("antidpi_enabled",true).putBoolean("disable_ipv6", InstrumentationRegistry.getArguments().getString("blockIpv6")=="true").commit()
         try {
             start(InstrumentationRegistry.getArguments().getString("endpoint") ?: "https://one.one.one.one/dns-query")
             probe()
@@ -81,18 +82,19 @@ class AntiDpiInstrumentedTest {
             await("Worker death is detected, never reported as connected") { !vpnHasDefaultRoute() && !prefs.getBoolean("vpn_active",false) }
         } finally {
             context.startService(Intent("app.perfectdnsmanager.STOP_VPN").setClassName(context,"app.perfectdnsmanager.service.DnsVpnService"))
-            prefs.edit().putBoolean("dns_prefilter_enabled",false).putBoolean("antidpi_enabled",false).putBoolean("disable_ipv6",false).commit()
+            prefs.edit().putBoolean("advanced_features_enabled",wasAdvanced).putBoolean("dns_prefilter_enabled",false).putBoolean("antidpi_enabled",false).putBoolean("disable_ipv6",false).commit()
             await("VPN stopped after test") { !vpnHasDefaultRoute() && !prefs.getBoolean("vpn_active",false) }
         }
     }
     @Test fun ipv6BlockingRemainsExplicitAndDoesNotRemoveDnsAaaa() {
         org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("ipv6Fixture")=="true")
         assertNull(VpnService.prepare(context))
-        prefs.edit().putBoolean("dns_prefilter_enabled",false).putBoolean("antidpi_enabled",true).putBoolean("disable_ipv6",true).commit()
+        val wasAdvanced = prefs.getBoolean("advanced_features_enabled", false)
+        prefs.edit().putBoolean("advanced_features_enabled",true).putBoolean("dns_prefilter_enabled",false).putBoolean("antidpi_enabled",true).putBoolean("disable_ipv6",true).commit()
         try { start(InstrumentationRegistry.getArguments().getString("endpoint") ?: "https://one.one.one.one/dns-query");probe(ipv6Blocked=true) }
         finally {
             context.startService(Intent("app.perfectdnsmanager.STOP_VPN").setClassName(context,"app.perfectdnsmanager.service.DnsVpnService"))
-            prefs.edit().putBoolean("dns_prefilter_enabled",false).putBoolean("antidpi_enabled",false).putBoolean("disable_ipv6",false).commit()
+            prefs.edit().putBoolean("advanced_features_enabled",wasAdvanced).putBoolean("dns_prefilter_enabled",false).putBoolean("antidpi_enabled",false).putBoolean("disable_ipv6",false).commit()
             await("VPN stopped after test") { !vpnHasDefaultRoute() && !prefs.getBoolean("vpn_active",false) }
         }
     }

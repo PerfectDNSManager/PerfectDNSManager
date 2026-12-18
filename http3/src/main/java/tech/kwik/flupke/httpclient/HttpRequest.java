@@ -2,7 +2,6 @@ package tech.kwik.flupke.httpclient;
 
 import java.net.URI;
 import java.nio.ByteBuffer;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -91,17 +90,6 @@ public class HttpRequest {
         static private List<String> addToList(List<String> list, String value) {
             list.add(value);
             return list;
-        }
-    }
-
-    public static class BodyPublishers {
-
-        public static HttpRequest.BodyPublisher ofString(String body) {
-            return new StringBodyPublisherImpl(body);
-        }
-
-        public static BodyPublisher ofFile(Path inputPath) {
-            return new FilePublisherImpl(inputPath);
         }
     }
 }

@@ -33,7 +33,7 @@
     <string name="advanced_features_title">Advanced DNS settings</string>
     <string name="url_rewrite_warning">DNS rewrite rules work with DoH, DoQ and classic DNS through the local VPN, but not with DoT/ADB.</string>
     <string name="url_rewrite_button">🔀 DNS rewrite</string>
-    <string name="restore_dns_button">🔄 Restore initial DNS</string>
+    <string name="restore_dns_button">Reset DNS profiles</string>
     <string name="show_operator_dns">🇫🇷 Show French ISP DNS (Orange/Bouygues/SFR/Free/OVH)</string>
     <string name="show_standard_dns">Show classic DNS (unencrypted)</string>
     <string name="show_profile_variants">Show DNS provider profiles</string>
@@ -76,14 +76,10 @@
     <string name="import_settings_restored">• Settings restored</string>
 
     <!-- Restore DNS -->
-    <string name="restore_dns_title">Restore DNS</string>
-    <string name="restore_defaults">Restore defaults\n(keep custom)</string>
-    <string name="reset_all">Reset everything</string>
     <string name="confirm_title">Confirm</string>
-    <string name="reset_all_confirm">This will delete ALL your custom profiles. Continue?</string>
-    <string name="yes_reset_all">Yes, reset everything</string>
-    <string name="defaults_restored">Default DNS restored!</string>
-    <string name="all_reset">Everything reset!</string>
+    <string name="reset_all_confirm">Remove all personal profiles, saved NextDNS accounts and the current selection? Built-in profiles will remain available.</string>
+    <string name="yes_reset_all">Remove</string>
+    <string name="all_reset">DNS profiles reset</string>
 
     <!-- URL Rewrite -->
     <string name="url_rewrite_title">🔀 DNS rewrite</string>
@@ -208,6 +204,7 @@
     <string name="update_available">Update available: v%1$s</string>
     <string name="app_up_to_date">App is up to date ✓</string>
     <string name="update_downloading">Downloading…</string>
+    <string name="update_apk_size_fmt">%1$.1f MB</string>
     <string name="update_download_error">Download error</string>
     <string name="update_install_error">Installation error</string>
     <string name="update_dialog_title">Update available</string>
@@ -635,6 +632,7 @@
     <string name="speedtest_personal_scope">Personal profiles are tested even for protocols hidden in DNS selection.</string>
     <string name="import_keep_lists">Lists with no compatible entries are left unchanged on this device.</string>
     <string name="import_selection_rejected">The selected DNS in the backup is incompatible and will be ignored.</string>
+    <string name="import_advanced_paused">Paused because advanced settings are off</string>
     <string name="import_rule_notice">Rules will be paused if advanced settings are off after import.</string>
     <string name="nextdns_keep_separate">Addresses saved separately will be kept.</string>
     <string name="nextdns_account_fallback">The account will still provide this address after the profile is deleted.</string>

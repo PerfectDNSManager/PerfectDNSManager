@@ -128,7 +128,7 @@ class UpdateManager(private val context: Context) {
                 // Le téléchargement démarrait immédiatement : plusieurs dizaines
                 // de Mo sans confirmation, y compris en données mobiles.
                 val sizeStr = if (release.apkSize > 0)
-                    String.format(java.util.Locale.getDefault(), "%.1f Mo", release.apkSize / 1_000_000.0) else ""
+                    context.getString(R.string.update_apk_size_fmt, release.apkSize / 1_000_000.0) else ""
                 runOnMainThread {
                     if (context is Activity && !context.isFinishing && !context.isDestroyed) {
                         AlertDialog.Builder(context)
@@ -162,7 +162,7 @@ class UpdateManager(private val context: Context) {
             if (compareVersions(release.version, currentVersion) <= 0) return@fetchRelease
             if (release.version == dismissedVersion) return@fetchRelease
 
-            val sizeStr = if (release.apkSize > 0) String.format(java.util.Locale.getDefault(), "%.1f Mo", release.apkSize / 1_000_000.0) else ""
+            val sizeStr = if (release.apkSize > 0) context.getString(R.string.update_apk_size_fmt, release.apkSize / 1_000_000.0) else ""
             runOnMainThread {
                 if (context is Activity && !context.isFinishing && !context.isDestroyed) {
                     AlertDialog.Builder(context)

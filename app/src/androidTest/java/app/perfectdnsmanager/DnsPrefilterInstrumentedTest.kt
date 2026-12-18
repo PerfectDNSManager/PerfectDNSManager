@@ -73,7 +73,8 @@ class DnsPrefilterInstrumentedTest {
         assumeTrue("Disposable AVD required", Build.HARDWARE in listOf("ranchu", "goldfish"))
         shell("appops set ${context.packageName} ACTIVATE_VPN allow")
         shell("settings put global private_dns_mode off")
-        context.getSharedPreferences("prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("prefs", Context.MODE_PRIVATE).edit().clear()
+            .putBoolean("advanced_features_enabled", true).commit()
         val activity = instrumentation.startActivitySync(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         // Android 5 has no ACTIVATE_VPN app-op: exercise its real consent dialog.
         VpnService.prepare(context)?.let { consent ->
@@ -204,6 +205,11 @@ class DnsPrefilterInstrumentedTest {
             waitFor { request("disabled.blocked.prefilter.test").rcode == Rcode.NOERROR }
             ConfigManager(context).importConfig(exported)
             waitFor { request("restored.blocked.prefilter.test").rcode == Rcode.NXDOMAIN }
+            val paused = ConfigManager(context).importConfig("""{"settings":{"advanced_features_enabled":false}}""")
+            assertTrue(paused.prefilterPaused)
+            waitFor { request("paused.blocked.prefilter.test").rcode == Rcode.NOERROR }
+            assertSame("Pausing the filter must not replace the VPN", service, DnsVpnService.instance)
+            assertTrue(repository.settings().blocked.contains("blocked.prefilter.test"))
             assertEquals(selected, prefs.getString("selected_profile_json", null))
             assertFalse(prefs.getBoolean("disable_ipv6", false))
         } finally { stop(); instrumentation.runOnMainSync { activity.finish() } }

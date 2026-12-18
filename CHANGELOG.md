@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.34-beta.1 — 18 décembre 2026
+
+- Quand les options avancées sont désactivées, une restauration met en pause le préfiltre local et le transport facultatif. Vos listes sont conservées.
+- PDM reconnaît mieux les profils personnels après restauration, même si une IPv6 est écrite différemment, si la casse d’un nom DoT change ou si le champ du serveur secondaire est vide. La sélection suit aussi les modifications et suppressions du profil correspondant.
+- Si la liste locale des profils est endommagée, PDM récupère les lignes complètes et garde une copie privée du contenu d’origine avant la première modification.
+- En cas d’échec de connexion DoQ ou DoH3, PDM peut essayer une autre adresse du même fournisseur. Le test de vitesse tient compte des adresses alternatives et de votre réglage IPv6.
+- Les requêtes DoQ en cours résistent mieux à la fermeture d’un autre flux. Sur les appareils compatibles, deux requêtes DoH3 peuvent partager la connexion en parallèle.
+- En cas de surcharge, PDM signale les demandes refusées et évite de transmettre les demandes périmées. Unbound limite les réveils au repos et réutilise ses fichiers intégrés lors des reconnexions.
+- Les tailles de mise à jour s’affichent dans la langue choisie. La réinitialisation des DNS indique plus clairement ce qu’elle effacera. Android 5 et les quatre architectures restent pris en charge.
+
 ## 2.4.33-beta.1 — 18 décembre 2026
 
 - Restauration des profils. Si une sauvegarde contient des doublons de fournisseurs intégrés et que tous ses profils personnels sont refusés, PDM conserve vos profils locaux. Vous pouvez toujours les effacer en restaurant une liste explicitement vide.

@@ -1,6 +1,7 @@
 package app.perfectdnsmanager.service
 
 import androidx.core.content.edit
+import app.perfectdnsmanager.BuildConfig
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -72,7 +73,7 @@ class DnsVpnService : VpnService() {
      * réponse DNS écrite → « plus d'internet ». Un pool fixe borne la
      * concurrence et recycle les threads.
      */
-    private var queryExecutor: java.util.concurrent.ThreadPoolExecutor? = null
+    @Volatile private var queryExecutor: DnsQueryExecutor? = null
 
     private val control = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val generation = java.util.concurrent.atomic.AtomicLong()
@@ -81,36 +82,17 @@ class DnsVpnService : VpnService() {
     @Volatile private var sessionGeneration = 0L
     @Volatile private var destroyed = false
 
-    /**
-     * Split-horizon DNS : hostname (lowercase) → IPv4 (4 octets) du/des serveur(s)
-     * DoQ, pré-résolus via bootstrap protégé. Quand kwik résout le hostname du
-     * serveur DoQ, la requête tombe ici (onTunPacket) et on répond DIRECTEMENT
-     * depuis cette map au lieu de la forwarder → pas de récursion → kwik peut
-     * valider le certificat contre le hostname (SNI correct). Cf. DoQClient.
-     */
-    private val localDnsMap = ConcurrentHashMap<String, LocalDns>()
+    // Instrumentation injects DNS replies to verify the very first packet after
+    // VPN restarts. Production QUIC sockets now use a numeric peer directly.
+    private val testAnswers = if (BuildConfig.DEBUG) ConcurrentHashMap<String, InetAddress>() else null
 
-    /** Entrée split-horizon : IP pré-résolue + date, pour ne pas l'épingler à vie. */
-    private data class LocalDns(val address: InetAddress, val at: Long)
-
-    /**
-     * Durée de vie d'une entrée split-horizon. Sans elle, l'IP d'un serveur DoQ
-     * restait épinglée pour TOUTE la session VPN : un basculement anycast
-     * coinçait DoQ jusqu'au redémarrage du tunnel. Alignée sur le TTL de 60 s
-     * annoncé dans la réponse synthétisée.
-     */
-    private val localDnsTtlMs = 60_000L
-
-    internal fun prepareQuicHost(hostname: String): InetAddress? {
-        val address = app.perfectdnsmanager.util.BootstrapAddresses.quic(
-            resolveForEncryptedDns(hostname), appliedTunnel.blockIpv6
-        ) ?: return null
-        registerLocalDns(hostname, address)
-        return address
-    }
+    internal fun quicAddresses(hostname: String, failed: InetAddress? = null): List<InetAddress> =
+        app.perfectdnsmanager.util.BootstrapAddresses.quicCandidates(
+            resolveForEncryptedDns(hostname), appliedTunnel.blockIpv6, failed
+        )
 
     internal fun registerLocalDns(hostname: String, address: InetAddress) {
-        localDnsMap[hostname.lowercase().trimEnd('.')] = LocalDns(address, android.os.SystemClock.elapsedRealtime())
+        checkNotNull(testAnswers)[hostname.lowercase().trimEnd('.')] = address
     }
 
     /** OkHttpClient with protected sockets (bypass VPN) and custom DNS resolver */
@@ -456,20 +438,12 @@ class DnsVpnService : VpnService() {
                 return
             }
             doqClient = if (endpoints.any(::isDoQ)) DoQClient(this) else null
-            doh3Client = if (endpoints.any { it.startsWith("h3://", true) }) DoH3Client(this) else null
+            val h3 = endpoints.filter { it.startsWith("h3://", true) }
+            val lowRam = (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice
+            doh3Client = if (h3.isNotEmpty()) DoH3Client(this, h3.singleOrNull()?.takeUnless { lowRam }) else null
             tunOut = FileOutputStream(vpnInterface!!.fileDescriptor)
-            // Pool borné : 16 requêtes upstream simultanées max, file de 512. Si
-            // saturée (flood DNS extrême), DiscardOldestPolicy jette la requête la
-            // plus ANCIENNE en attente (le stub client re-tentera après timeout) —
-            // préférable à CallerRuns qui bloquerait le TunReader.
-            queryExecutor = java.util.concurrent.ThreadPoolExecutor(
-                // Keep serial transports and low-memory boxes at four workers.
-                if (doh3Client != null || dnsServer.startsWith("unbound://", true) ||
-                    (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice) 4 else 8,
-                16, 30, TimeUnit.SECONDS,
-                java.util.concurrent.LinkedBlockingQueue(512),
-                java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy()
-            ).apply { allowCoreThreadTimeOut(true) }
+            val compact = lowRam || doh3Client != null || dnsServer.startsWith("unbound://", true)
+            queryExecutor = DnsQueryExecutor(if (compact) 4 else 8)
             val localGeneration = sessionGeneration
             val localFd = vpnInterface!!.fileDescriptor
             tunnelToken = Any()
@@ -539,30 +513,14 @@ class DnsVpnService : VpnService() {
 
             var query = buf.copyOfRange(off, buf.size)
 
-            // Early-exit chemin chaud : ne parser le qname (ByteBuffer + String par
-            // label) que si une règle de rewrite OU un split-horizon DoQ est actif —
-            // sinon (config majoritaire) on forwarde directement sans parser.
             var wasRewritten = false
             var originalQnameEncoded: ByteArray? = null
             var modifiedQuery: ByteArray? = null
-            if (rewriteRules.isNotEmpty() || localDnsMap.isNotEmpty()) {
+            if (rewriteRules.isNotEmpty() || (BuildConfig.DEBUG && testAnswers?.isNotEmpty() == true)) {
                 val (qname, modQ) = getQNameAndApplyRewrite(query)
                 modifiedQuery = modQ
-
-                // Split-horizon : requête vers le hostname d'un serveur DoQ pré-résolu
-                // → on répond localement (kwik obtient l'IP sans récursion + valide le cert).
-                if (localDnsMap.isNotEmpty()) {
-                    val key = qname.lowercase().trimEnd('.')
-                    val entry = localDnsMap[key]
-                    // Entrée périmée : on la retire et on laisse la requête suivre
-                    // le chemin normal (DoQClient re-résoudra et ré-enregistrera).
-                    val ip = if (entry != null &&
-                        android.os.SystemClock.elapsedRealtime() - entry.at <= localDnsTtlMs) {
-                        entry.address
-                    } else {
-                        if (entry != null) localDnsMap.remove(key, entry)
-                        null
-                    }
+                if (BuildConfig.DEBUG) {
+                    val ip = testAnswers?.get(qname.lowercase().trimEnd('.'))
                     if (ip != null) {
                         val resp = DnsMessages.providerAnswer(query, ip) ?: return
                         writeTun(Pending(srcIp, dstIp, srcPort, false, null, localGeneration, query), resp)
@@ -589,53 +547,33 @@ class DnsVpnService : VpnService() {
 
             val p = Pending(srcIp, dstIp, srcPort, wasRewritten, originalQnameEncoded, localGeneration, query)
 
-            when {
-                // DoH/DoQ : la réponse est traitée dans la tâche même (closure sur `p`),
-                // plus besoin de la map `pending` → pas de collision d'ID possible.
-                real.startsWith("unbound://") -> {
-                    val backend = unboundBackends[real]
-                    val q = query
-                    submitQuery { writeUpstreamResult(p, backend?.query(q)) }
-                }
-                real.startsWith("h3://", true) -> {
-                    val q = query; val client = doh3Client
-                    submitQuery { writeUpstreamResult(p, client?.query(q, real)) }
-                }
-                isDoH(real) -> {
-                    val q = query
-                    submitQuery { val resp = doH(q, real); writeUpstreamResult(p, resp) }
-                }
-                isDoQ(real) -> {
-                    val q = query
-                    val client = doqClient
-                    submitQuery { val resp = client?.query(q, real); writeUpstreamResult(p, resp) }
-                }
-                else -> {
-                    val q = query
-                    submitQuery {
-                        if (localGeneration == generation.get()) {
-                            val resp = upstream.classic?.exchange { address, timeout ->
-                                DnsWire.exchange(address, q, timeout) { sock ->
-                                    localGeneration == generation.get() && !destroyed && protect(sock)
-                                }
+            val backend = unboundBackends[real]
+            val h3 = doh3Client
+            val doq = doqClient
+            val executor = queryExecutor ?: return
+            executor.submit({ writeUpstreamResult(p, null) }) { received ->
+                if (localGeneration != generation.get() || destroyed) return@submit
+                val response = try {
+                    when {
+                        real.startsWith("unbound://") -> backend?.query(p.query)
+                        real.startsWith("h3://", true) -> h3?.query(p.query, real, received)
+                        isDoH(real) -> doH(p.query, real)
+                        isDoQ(real) -> doq?.query(p.query, real, received)
+                        else -> upstream.classic?.exchange { address, timeout ->
+                            DnsWire.exchange(address, p.query, timeout) { sock ->
+                                localGeneration == generation.get() && !destroyed && protect(sock)
                             }
-                            writeUpstreamResult(p, resp)
                         }
                     }
+                } catch (e: Exception) {
+                    Log.w(T, "DNS request failed: ${e.javaClass.simpleName}")
+                    null
                 }
+                writeUpstreamResult(p, response)
             }
         } catch (e: Exception) {
             if (isRunning) Log.w(T, "onTunPacket err: ${e.message}")
         }
-    }
-
-    /** Soumet une requête upstream au pool borné (jamais un Thread brut). */
-    private fun submitQuery(task: () -> Unit) {
-        try {
-            queryExecutor?.execute {
-                try { task() } catch (e: Exception) { Log.w(T, "query task err: ${e.message}") }
-            }
-        } catch (e: Exception) { Log.w(T, "submitQuery rejected: ${e.message}") }
     }
 
     // ── Rewrite : restaurer le qname original dans la réponse ─────────────
@@ -799,7 +737,7 @@ class DnsVpnService : VpnService() {
         try { tunReaderThread?.join(1000) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
         tunReaderThread = null
         unboundBackends.values.forEach { it.close() }; unboundBackends.clear()
-        localDnsMap.clear(); rewriteRules = DnsRewriteIndex.empty(); prefilter = app.perfectdnsmanager.data.DnsPrefilter()
+        testAnswers?.clear(); rewriteRules = DnsRewriteIndex.empty(); prefilter = app.perfectdnsmanager.data.DnsPrefilter()
         getSharedPreferences("prefs", MODE_PRIVATE).edit { putBoolean("vpn_active", false).putString("vpn_label", "") }
         // Keep foreground status during a profile change. Android removes it when the service stops.
     }

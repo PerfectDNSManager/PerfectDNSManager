@@ -33,7 +33,7 @@
     <string name="advanced_features_title">高级DNS设置</string>
     <string name="url_rewrite_warning">DNS 重写规则通过本地 VPN 支持 DoH、DoQ 和普通 DNS，不支持 DoT/ADB。</string>
     <string name="url_rewrite_button">🔀 DNS 重写</string>
-    <string name="restore_dns_button">🔄 恢复初始 DNS</string>
+    <string name="restore_dns_button">重置 DNS 配置</string>
     <string name="show_operator_dns">🇫🇷 显示法国运营商 DNS（Orange/Bouygues/SFR/Free/OVH）</string>
     <string name="show_standard_dns">显示经典 DNS（未加密）</string>
     <string name="show_profile_variants">显示 DNS 提供商的不同配置</string>
@@ -76,14 +76,10 @@
     <string name="import_settings_restored">• 设置已恢复</string>
 
     <!-- Restore DNS -->
-    <string name="restore_dns_title">恢复 DNS</string>
-    <string name="restore_defaults">恢复默认\n（保留自定义）</string>
-    <string name="reset_all">全部重置</string>
     <string name="confirm_title">确认</string>
-    <string name="reset_all_confirm">这将删除您所有的自定义配置。继续吗？</string>
-    <string name="yes_reset_all">是的，全部重置</string>
-    <string name="defaults_restored">默认 DNS 已恢复！</string>
-    <string name="all_reset">已全部重置！</string>
+    <string name="reset_all_confirm">要删除所有个人配置、已保存的 NextDNS 账号和当前选择吗？内置配置仍可使用。</string>
+    <string name="yes_reset_all">删除</string>
+    <string name="all_reset">DNS 配置已重置</string>
 
     <!-- URL Rewrite -->
     <string name="url_rewrite_title">🔀 DNS 重写</string>
@@ -201,6 +197,7 @@
     <string name="update_available">有可用更新：v%1$s</string>
     <string name="app_up_to_date">应用已是最新版 ✓</string>
     <string name="update_downloading">正在下载…</string>
+    <string name="update_apk_size_fmt">%1$.1f MB</string>
     <string name="update_download_error">下载错误</string>
     <string name="update_install_error">安装错误</string>
     <string name="update_dialog_title">有可用更新</string>
@@ -618,6 +615,7 @@
     <string name="speedtest_personal_scope">个人配置使用的协议即使在 DNS 选择中隐藏，也会参与测试。</string>
     <string name="import_keep_lists">如果列表中没有兼容的条目，本设备上的相应列表将保持不变。</string>
     <string name="import_selection_rejected">备份中选定的 DNS 不兼容，将被忽略。</string>
+    <string name="import_advanced_paused">高级设置已关闭，因而暂停使用</string>
     <string name="import_rule_notice">如果导入后高级设置处于关闭状态，规则将暂停。</string>
     <string name="nextdns_keep_separate">将保留单独保存的地址。</string>
     <string name="nextdns_account_fallback">删除配置后，该账号仍会提供此地址。</string>

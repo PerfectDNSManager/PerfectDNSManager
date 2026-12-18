@@ -95,9 +95,9 @@ class DnsMessagesTest {
         val v6 = InetAddress.getByName("2001:db8::1")
         val v4 = InetAddress.getByName("192.0.2.1")
         val bootstrap = app.perfectdnsmanager.util.BootstrapAddresses
-        assertEquals(v4, bootstrap.quic(listOf(v6, v4), false))
-        assertEquals(v6, bootstrap.quic(listOf(v6), false))
-        assertNull(bootstrap.quic(listOf(v6), true))
+        assertEquals(v4, bootstrap.quicCandidates(listOf(v6, v4), false).firstOrNull())
+        assertEquals(v6, bootstrap.quicCandidates(listOf(v6), false).firstOrNull())
+        assertNull(bootstrap.quicCandidates(listOf(v6), true).firstOrNull())
         for (address in listOf(v6, v4)) for (type in listOf(Type.AAAA, Type.A)) {
             val wire = query(type = type).toWire()
             val answer = DnsMessages.providerAnswer(wire, address)!!

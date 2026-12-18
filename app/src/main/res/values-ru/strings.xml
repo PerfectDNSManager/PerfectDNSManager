@@ -33,7 +33,7 @@
     <string name="advanced_features_title">Расширенные настройки DNS</string>
     <string name="url_rewrite_warning">Правила подмены DNS работают с DoH, DoQ и обычным DNS через локальный VPN, но не с DoT/ADB.</string>
     <string name="url_rewrite_button">🔀 Подмена DNS</string>
-    <string name="restore_dns_button">🔄 Восстановить исходные DNS</string>
+    <string name="restore_dns_button">Сбросить профили DNS</string>
     <string name="show_operator_dns">🇫🇷 Показать DNS французских операторов (Orange/Bouygues/SFR/Free/OVH)</string>
     <string name="show_standard_dns">Показать классические DNS (нешифрованные)</string>
     <string name="show_profile_variants">Показать варианты профилей провайдеров DNS</string>
@@ -76,14 +76,10 @@
     <string name="import_settings_restored">• Настройки восстановлены</string>
 
     <!-- Restore DNS -->
-    <string name="restore_dns_title">Восстановить DNS</string>
-    <string name="restore_defaults">Восстановить по умолчанию\n(сохранить пользовательские)</string>
-    <string name="reset_all">Сбросить всё</string>
     <string name="confirm_title">Подтверждение</string>
-    <string name="reset_all_confirm">Это удалит ВСЕ ваши пользовательские профили. Продолжить?</string>
-    <string name="yes_reset_all">Да, сбросить всё</string>
-    <string name="defaults_restored">DNS по умолчанию восстановлены!</string>
-    <string name="all_reset">Всё сброшено!</string>
+    <string name="reset_all_confirm">Удалить все личные профили, сохранённые учётные записи NextDNS и текущий выбор? Встроенные профили останутся доступны.</string>
+    <string name="yes_reset_all">Удалить</string>
+    <string name="all_reset">Профили DNS сброшены</string>
 
     <!-- URL Rewrite -->
     <string name="url_rewrite_title">🔀 Подмена DNS</string>
@@ -201,6 +197,7 @@
     <string name="update_available">Доступно обновление: v%1$s</string>
     <string name="app_up_to_date">Приложение обновлено ✓</string>
     <string name="update_downloading">Скачивание…</string>
+    <string name="update_apk_size_fmt">%1$.1f МБ</string>
     <string name="update_download_error">Ошибка скачивания</string>
     <string name="update_install_error">Ошибка установки</string>
     <string name="update_dialog_title">Доступно обновление</string>
@@ -624,6 +621,7 @@
     <string name="speedtest_personal_scope">Личные профили тестируются и для протоколов, скрытых в списке DNS.</string>
     <string name="import_keep_lists">Списки без совместимых записей на этом устройстве останутся без изменений.</string>
     <string name="import_selection_rejected">Выбранный в резервной копии DNS несовместим и будет пропущен.</string>
+    <string name="import_advanced_paused">Приостановлено, поскольку расширенные настройки отключены</string>
     <string name="import_rule_notice">Если после импорта расширенные настройки отключены, правила будут приостановлены.</string>
     <string name="nextdns_keep_separate">Отдельно сохранённые адреса останутся.</string>
     <string name="nextdns_account_fallback">После удаления профиля этот адрес останется доступен через учётную запись.</string>
