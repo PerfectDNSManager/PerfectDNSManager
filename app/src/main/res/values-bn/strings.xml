@@ -490,6 +490,7 @@
     <string name="speedtest_fast_urls_loaded_fmt">লোড করা পরীক্ষার URL (%1$d)</string>
     <string name="speedtest_providers_count_fmt">প্রদানকারী (%1$d)</string>
     <string name="speedtest_cancelled">>> বাতিল করা হয়েছে।</string>
+    <string name="speedtest_shared_ipv6_failure">সাধারণ DNS · %1$dটি পরিষেবা প্রদানকারীর ক্ষেত্রে IPv4 সফল হয়েছে এবং IPv6 ব্যর্থ হয়েছে।</string>
     <string name="speedtest_finished">সম্পন্ন।</string>
     <string name="speedtest_partial_count_fmt">%1$d/%2$d পরীক্ষিত।</string>
     <string name="speedtest_best_dns">সেরা DNS</string>

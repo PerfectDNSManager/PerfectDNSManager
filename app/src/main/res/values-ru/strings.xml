@@ -490,6 +490,7 @@
     <string name="speedtest_fast_urls_loaded_fmt">Загружено тестовых URL (%1$d)</string>
     <string name="speedtest_providers_count_fmt">Провайдеры (%1$d)</string>
     <string name="speedtest_cancelled">>> Отменено.</string>
+    <string name="speedtest_shared_ipv6_failure">Обычный DNS · IPv4 работает, а IPv6 нет. Число таких провайдеров — %1$d.</string>
     <string name="speedtest_finished">Готово.</string>
     <string name="speedtest_partial_count_fmt">Протестировано %1$d/%2$d.</string>
     <string name="speedtest_best_dns">Лучшие DNS</string>

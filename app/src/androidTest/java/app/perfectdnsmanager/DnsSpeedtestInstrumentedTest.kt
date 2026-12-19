@@ -2,6 +2,9 @@ package app.perfectdnsmanager
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.perfectdnsmanager.data.BenchmarkProfiles
+import app.perfectdnsmanager.data.DnsProfile
+import app.perfectdnsmanager.data.DnsType
 import app.perfectdnsmanager.util.DnsTester
 import app.perfectdnsmanager.util.DnsWire
 import app.perfectdnsmanager.util.DnsMessages
@@ -101,6 +104,11 @@ class DnsSpeedtestInstrumentedTest {
                     row.put("dotMeasured", DnsTester.measureDotLatency(host) ?: JSONObject.NULL)
                 }
                 if (host == "gcoredns.com") {
+                    // Exercise the same retry and connection reuse as the speedtest UI.
+                    val dot = DnsProfile.getDefaultPresets().single { it.type == DnsType.DOT && it.primary == host }
+                    val samples = DnsTester.benchmark(BenchmarkProfiles.Target(dot, host, dot.name)) { false }
+                    row.put("dotFirst", samples.first ?: JSONObject.NULL)
+                    row.put("dotNext", samples.next ?: JSONObject.NULL)
                     row.put("udpPrimary", DnsTester.measureLatency("95.85.95.85") ?: JSONObject.NULL)
                     row.put("udpSecondary", DnsTester.measureLatency("2.56.220.2") ?: JSONObject.NULL)
                 }

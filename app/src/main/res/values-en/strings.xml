@@ -505,6 +505,7 @@
     <string name="speedtest_fast_urls_loaded_fmt">Test URLs loaded (%1$d)</string>
     <string name="speedtest_providers_count_fmt">Providers (%1$d)</string>
     <string name="speedtest_cancelled">>> Cancelled.</string>
+    <string name="speedtest_shared_ipv6_failure">Plain DNS · IPv4 worked and IPv6 failed for multiple providers (%1$d).</string>
     <string name="speedtest_finished">Done.</string>
     <string name="speedtest_partial_count_fmt">Tested %1$d of %2$d.</string>
     <string name="speedtest_best_dns">Best DNS</string>

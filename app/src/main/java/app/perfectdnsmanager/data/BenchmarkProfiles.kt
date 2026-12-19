@@ -5,6 +5,31 @@ import app.perfectdnsmanager.util.ProfileValidation
 object BenchmarkProfiles {
     data class Target(val profile: DnsProfile, val address: String, val label: String, val allowIpv6: Boolean = true)
 
+    /** A UDP socket can have a route without ever receiving a reply. Compare
+     * actual samples from independent public presets, keeping every score intact. */
+    internal class ClassicSummary {
+        private val workingV4 = mutableSetOf<String>()
+        private val testedV6 = mutableSetOf<String>()
+        private var anyWorkingV6 = false
+
+        fun record(target: Target, success: Boolean) {
+            val profile = target.profile
+            if (profile.type != DnsType.DEFAULT || profile.isCustom || profile.isOperatorDns) return
+            if (ProfileValidation.isIpv6(target.address)) {
+                testedV6.add(profile.providerName)
+                if (success) anyWorkingV6 = true
+            } else if (success) {
+                workingV4.add(profile.providerName)
+            }
+        }
+
+        fun sharedIpv6FailureCount(): Int {
+            if (anyWorkingV6) return 0
+            val count = testedV6.count { it in workingV4 }
+            return if (count >= 2) count else 0
+        }
+    }
+
     /** Measure addresses independently. A fallback must never be scored as IPv6. */
     fun targets(profiles: List<DnsProfile>, allowIpv6: Boolean, routed: (String) -> Boolean): List<Target> =
         profiles.flatMap { profile ->

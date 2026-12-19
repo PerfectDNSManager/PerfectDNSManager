@@ -4,6 +4,17 @@ import java.net.InetAddress
 
 /** Keep both IP families and alternative addresses, without using the VPN resolver. */
 object BootstrapAddresses {
+    /** A second DoT measurement after a failed connection should try another
+     * address of the same host. Preserve a retry for single-address hosts. */
+    internal fun dotCandidate(
+        addresses: List<InetAddress>, allowIpv6: Boolean, tried: InetAddress?
+    ): InetAddress? {
+        val eligible = addresses.filter { allowIpv6 || it is java.net.Inet4Address }
+        return eligible.firstOrNull { it != tried && it is java.net.Inet4Address }
+            ?: eligible.firstOrNull { it != tried }
+            ?: eligible.firstOrNull()
+    }
+
     /** Prefer IPv4 on dual-stack boxes. Try a routed alternative family first
      * when available, otherwise the next IP of the same provider. */
     internal fun quicCandidates(

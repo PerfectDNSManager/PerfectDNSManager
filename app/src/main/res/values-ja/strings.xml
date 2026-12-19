@@ -490,6 +490,7 @@
     <string name="speedtest_fast_urls_loaded_fmt">読み込んだテスト URL (%1$d)</string>
     <string name="speedtest_providers_count_fmt">プロバイダー (%1$d)</string>
     <string name="speedtest_cancelled">>> キャンセル済み。</string>
+    <string name="speedtest_shared_ipv6_failure">通常の DNS · %1$d 社で IPv4 は成功し、IPv6 は失敗しました。</string>
     <string name="speedtest_finished">完了。</string>
     <string name="speedtest_partial_count_fmt">%1$d/%2$d テスト済み。</string>
     <string name="speedtest_best_dns">ベスト DNS</string>

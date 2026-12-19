@@ -27,6 +27,18 @@ class TransportSchedulingTest {
         assertTrue(BootstrapAddresses.quicCandidates(listOf(v6), true, v6).isEmpty())
     }
 
+    @Test fun dotRetryUsesADifferentAddressWithoutEnablingBlockedIpv6() {
+        val all = listOf(v6, a, a, b)
+        assertEquals(a, BootstrapAddresses.dotCandidate(all, true, null))
+        assertEquals(b, BootstrapAddresses.dotCandidate(all, true, a))
+        assertEquals(b, BootstrapAddresses.dotCandidate(listOf(b, a), false, a))
+        assertEquals(v6, BootstrapAddresses.dotCandidate(listOf(a, v6), true, a))
+        assertEquals(a, BootstrapAddresses.dotCandidate(listOf(a, v6), false, a))
+        assertEquals(v6, BootstrapAddresses.dotCandidate(listOf(v6), true, null))
+        assertNull(BootstrapAddresses.dotCandidate(listOf(v6), false, null))
+        assertNull(BootstrapAddresses.dotCandidate(emptyList(), true, a))
+    }
+
     @Test fun anotherAddressGetsOnlyTheRemainingTimeAndNoThirdHandshake() {
         var time = 0L
         val budget = QuicAttempts(0) { time }

@@ -490,6 +490,7 @@
     <string name="speedtest_fast_urls_loaded_fmt">روابط الاختبار المحمّلة (%1$d)</string>
     <string name="speedtest_providers_count_fmt">مزوّدو الخدمة (%1$d)</string>
     <string name="speedtest_cancelled">>> ملغى.</string>
+    <string name="speedtest_shared_ipv6_failure">DNS العادي · نجح اختبار IPv4 وفشل اختبار IPv6 لدى %1$d من مزوّدي الخدمة.</string>
     <string name="speedtest_finished">تم.</string>
     <string name="speedtest_partial_count_fmt">تم اختبار %1$d/%2$d.</string>
     <string name="speedtest_best_dns">أفضل DNS</string>

@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.isVisible
+import app.perfectdnsmanager.data.BenchmarkProfiles
 import app.perfectdnsmanager.data.DnsType
 import app.perfectdnsmanager.util.DnsColors
 import app.perfectdnsmanager.util.DnsTester
@@ -191,7 +192,7 @@ class DnsSpeedtestActivity : PdmActivity() {
                 val advancedEnabled = prefs.getBoolean("advanced_features_enabled", false)
                 val operatorEnabled = prefs.getBoolean("operator_dns_enabled", false)
 
-                val testProfiles = app.perfectdnsmanager.data.BenchmarkProfiles.select(
+                val testProfiles = BenchmarkProfiles.select(
                     app.perfectdnsmanager.data.ProfileManager(this).loadProfiles(),
                     allowAdblock = prefs.getBoolean("allow_adblock_profiles", false),
                     allowOperator = advancedEnabled && operatorEnabled,
@@ -203,7 +204,8 @@ class DnsSpeedtestActivity : PdmActivity() {
                 val includesPersonal = testProfiles.any { it.isCustom }
                 val results = mutableListOf<SpeedResult>()
 
-                val targets = app.perfectdnsmanager.data.BenchmarkProfiles.targets(
+                val summary = BenchmarkProfiles.ClassicSummary()
+                val targets = BenchmarkProfiles.targets(
                     testProfiles, !prefs.getBoolean("disable_ipv6", false), DnsTester::hasRoute
                 )
                 var nextRefresh = 0L
@@ -223,6 +225,7 @@ class DnsSpeedtestActivity : PdmActivity() {
                     } catch (_: Exception) { app.perfectdnsmanager.util.DnsTimings.failed }
                     if (cancelled) break
                     val latency = samples.score
+                    summary.record(target, latency != null)
                     val pair = "${samples.first ?: "×"} / ${samples.next ?: "×"}"
                     if (latency != null) {
                         appendProgress("   -> $pair ms", latencyColor(latency))
@@ -239,7 +242,11 @@ class DnsSpeedtestActivity : PdmActivity() {
                 }
 
                 if (!cancelled) {
-                    appendProgress(getString(R.string.speedtest_finished), COLOR_GREEN)
+                    val affected = summary.sharedIpv6FailureCount()
+                    appendProgress(getString(R.string.speedtest_finished), COLOR_GREEN, reset = affected > 0)
+                    if (affected > 0) {
+                        appendProgress(getString(R.string.speedtest_shared_ipv6_failure, affected), COLOR_ORANGE)
+                    }
                     updatePanels(results, includesPersonal, final = true)
                 } else {
                     appendProgress(getString(R.string.speedtest_partial_count_fmt, results.size, targets.size), COLOR_ORANGE)
@@ -492,8 +499,9 @@ class DnsSpeedtestActivity : PdmActivity() {
     /**
      * Update the compact progress area (tvCurrentTest) with the last 3 lines.
      */
-    private fun appendProgress(text: String, color: Int) {
+    private fun appendProgress(text: String, color: Int, reset: Boolean = false) {
         runOnUiThread {
+            if (reset) recentProgressLines.clear()
             recentProgressLines.add(Pair(text, color))
             // Keep only the last 3 lines
             while (recentProgressLines.size > 3) {

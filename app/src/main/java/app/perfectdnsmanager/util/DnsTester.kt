@@ -60,6 +60,7 @@ object DnsTester {
         val endpoint = target.address
         val domain = "google.com"
         val route = QuicProbe(target.allowIpv6)
+        var triedDot: InetAddress? = null
         fun attempt(again: () -> Boolean): DnsTimings = when (target.profile.type) {
             DnsType.DOH -> {
                 val pool = okhttp3.ConnectionPool(1, 10, TimeUnit.SECONDS)
@@ -70,7 +71,11 @@ object DnsTester {
             }
             DnsType.DOH3 -> measureDoh3(endpoint, domain, route, again)
             DnsType.DOQ -> measureDoq(endpoint, domain, route, again)
-            DnsType.DOT -> measureDot(endpoint, domain, again)
+            DnsType.DOT -> measureDot(endpoint, domain, {
+                BootstrapAddresses.dotCandidate(
+                    InetAddress.getAllByName(endpoint).toList(), target.allowIpv6, triedDot
+                )?.also { triedDot = it }
+            }, again)
             DnsType.DEFAULT -> DnsTimings.sample(again) { measureLatency(endpoint, domain) }
             DnsType.UNBOUND -> DnsTimings.failed
         }
@@ -166,12 +171,22 @@ object DnsTester {
         }
     }
 
-    internal fun measureDot(hostname: String, domain: String, again: () -> Boolean): DnsTimings {
+    internal fun measureDot(
+        hostname: String, domain: String,
+        address: () -> InetAddress? = { InetAddress.getByName(hostname) },
+        again: () -> Boolean
+    ): DnsTimings {
         return try {
             val sslFactory = DnsTls.socketFactory
             var start = System.nanoTime()
             java.net.Socket().use { raw ->
-                raw.connect(java.net.InetSocketAddress(hostname, 853), 5000)
+                val peer = address() ?: return DnsTimings.failed
+                app.perfectdnsmanager.service.DnsVpnService.instance?.let { vpn ->
+                    // A fresh Socket needs a file descriptor before protect() on older Android.
+                    raw.bind(java.net.InetSocketAddress(0))
+                    if (!vpn.protect(raw)) throw java.io.IOException("Cannot protect DoT probe socket")
+                }
+                raw.connect(java.net.InetSocketAddress(peer, 853), 5000)
                 (sslFactory.createSocket(raw, hostname, 853, true) as javax.net.ssl.SSLSocket).use { socket ->
                     socket.soTimeout = 5000
                     TlsTrust.enableHostnameVerification(socket)

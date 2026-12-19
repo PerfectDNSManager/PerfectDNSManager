@@ -490,6 +490,7 @@
     <string name="speedtest_fast_urls_loaded_fmt">URLs de teste carregadas (%1$d)</string>
     <string name="speedtest_providers_count_fmt">Provedores (%1$d)</string>
     <string name="speedtest_cancelled">>> Cancelado.</string>
+    <string name="speedtest_shared_ipv6_failure">DNS clássico · IPv4 funcionou e IPv6 falhou com %1$d provedores.</string>
     <string name="speedtest_finished">Concluído.</string>
     <string name="speedtest_partial_count_fmt">%1$d/%2$d testados.</string>
     <string name="speedtest_best_dns">Melhores DNS</string>

@@ -490,6 +490,7 @@
     <string name="speedtest_fast_urls_loaded_fmt">已加载的测试网址 (%1$d)</string>
     <string name="speedtest_providers_count_fmt">服务商 (%1$d)</string>
     <string name="speedtest_cancelled">>> 已取消。</string>
+    <string name="speedtest_shared_ipv6_failure">普通 DNS · %1$d 家服务商的 IPv4 测试成功，IPv6 测试失败。</string>
     <string name="speedtest_finished">完成。</string>
     <string name="speedtest_partial_count_fmt">已测试 %1$d/%2$d。</string>
     <string name="speedtest_best_dns">最佳 DNS</string>
