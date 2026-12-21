@@ -3,6 +3,7 @@ package app.perfectdnsmanager.util
 import android.util.Log
 import app.perfectdnsmanager.data.BenchmarkProfiles
 import app.perfectdnsmanager.data.DnsType
+import app.perfectdnsmanager.service.DnsVpnService
 import app.perfectdnsmanager.service.DoH3Client
 import app.perfectdnsmanager.service.routeTo
 import java.util.concurrent.TimeUnit
@@ -25,7 +26,7 @@ object DnsTester {
     private fun buildQuery(domain: String): ByteArray = DnsWire.buildQuery(domain, rng.nextInt(65536))
 
     private fun prepareProbe(socket: java.net.DatagramSocket): Boolean =
-        app.perfectdnsmanager.service.DnsVpnService.instance?.protect(socket) ?: true
+        DnsVpnService.instance?.protect(socket) ?: true
 
     // UDP connect selects a route without transmitting a packet. Do this on the
     // worker and outside our own TUN, even when it has a synthetic IPv6 route.
@@ -60,7 +61,9 @@ object DnsTester {
         val endpoint = target.address
         val domain = "google.com"
         val route = QuicProbe(target.allowIpv6)
-        var triedDot: InetAddress? = null
+        val dot = if (target.profile.type == DnsType.DOT) {
+            dotProbe(endpoint, target.allowIpv6, target.profile.isCustom)
+        } else null
         fun attempt(again: () -> Boolean): DnsTimings = when (target.profile.type) {
             DnsType.DOH -> {
                 val pool = okhttp3.ConnectionPool(1, 10, TimeUnit.SECONDS)
@@ -71,11 +74,7 @@ object DnsTester {
             }
             DnsType.DOH3 -> measureDoh3(endpoint, domain, route, again)
             DnsType.DOQ -> measureDoq(endpoint, domain, route, again)
-            DnsType.DOT -> measureDot(endpoint, domain, {
-                BootstrapAddresses.dotCandidate(
-                    InetAddress.getAllByName(endpoint).toList(), target.allowIpv6, triedDot
-                )?.also { triedDot = it }
-            }, again)
+            DnsType.DOT -> measureDot(endpoint, domain, checkNotNull(dot)::select, again)
             DnsType.DEFAULT -> DnsTimings.sample(again) { measureLatency(endpoint, domain) }
             DnsType.UNBOUND -> DnsTimings.failed
         }
@@ -171,9 +170,20 @@ object DnsTester {
         }
     }
 
+    // Bootstrap a preset on the same underlying network as its protected socket.
+    // Keep personal hostnames on the user's chosen resolver.
+    private fun dotProbe(host: String, allowIpv6: Boolean, custom: Boolean) = DotProbe(
+        allowIpv6,
+        physical = {
+            if (custom) emptyList()
+            else DnsVpnService.instance?.let { PhysicalDnsBootstrap.lookup(it, host) }.orEmpty()
+        },
+        system = { InetAddress.getAllByName(host).toList() }
+    )
+
     internal fun measureDot(
         hostname: String, domain: String,
-        address: () -> InetAddress? = { InetAddress.getByName(hostname) },
+        address: () -> InetAddress? = dotProbe(hostname, allowIpv6 = true, custom = false)::select,
         again: () -> Boolean
     ): DnsTimings {
         return try {
@@ -181,7 +191,7 @@ object DnsTester {
             var start = System.nanoTime()
             java.net.Socket().use { raw ->
                 val peer = address() ?: return DnsTimings.failed
-                app.perfectdnsmanager.service.DnsVpnService.instance?.let { vpn ->
+                DnsVpnService.instance?.let { vpn ->
                     // A fresh Socket needs a file descriptor before protect() on older Android.
                     raw.bind(java.net.InetSocketAddress(0))
                     if (!vpn.protect(raw)) throw java.io.IOException("Cannot protect DoT probe socket")

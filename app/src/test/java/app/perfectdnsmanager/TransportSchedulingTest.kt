@@ -3,6 +3,7 @@ package app.perfectdnsmanager
 import app.perfectdnsmanager.service.DnsQueryExecutor
 import app.perfectdnsmanager.service.QuicAttempts
 import app.perfectdnsmanager.util.BootstrapAddresses
+import app.perfectdnsmanager.util.DotProbe
 import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.security.cert.CertificateException
@@ -37,6 +38,40 @@ class TransportSchedulingTest {
         assertEquals(v6, BootstrapAddresses.dotCandidate(listOf(v6), true, null))
         assertNull(BootstrapAddresses.dotCandidate(listOf(v6), false, null))
         assertNull(BootstrapAddresses.dotCandidate(emptyList(), true, a))
+    }
+
+    @Test fun dotDoesNotDependOnTheActiveVpnOrASecondLookupForTheRetry() {
+        var physicalCalls = 0
+        var systemCalls = 0
+        val probe = DotProbe(true, physical = {
+            physicalCalls++
+            listOf(a, b)
+        }, system = {
+            systemCalls++
+            throw java.net.UnknownHostException()
+        })
+        assertEquals(a, probe.select())
+        assertEquals(b, probe.select())
+        assertEquals(1, physicalCalls)
+        assertEquals(0, systemCalls)
+    }
+
+    @Test fun dotCanResolveAgainWhenTheFirstLookupFailed() {
+        var calls = 0
+        val probe = DotProbe(true, physical = { emptyList() }, system = {
+            if (++calls == 1) throw java.net.UnknownHostException()
+            listOf(b)
+        })
+        assertNull(probe.select())
+        assertEquals(b, probe.select())
+    }
+
+    @Test fun dotFallsBackToUsableSystemAddressesAndHonorsIpv6Preference() {
+        val probe = DotProbe(false, physical = { listOf(v6) }, system = { listOf(a, v6) })
+        assertEquals(a, probe.select())
+        assertEquals(a, probe.select())
+        assertNull(DotProbe(false, { emptyList() }, { listOf(v6) }).select())
+        assertEquals(v6, DotProbe(true, { listOf(v6) }, { emptyList() }).select())
     }
 
     @Test fun anotherAddressGetsOnlyTheRemainingTimeAndNoThirdHandshake() {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.35-beta.1 — 21 décembre 2026
+
+- Gcore et les autres profils DoT intégrés. Quand le VPN de PDM est actif, le test de vitesse peut retrouver les adresses du fournisseur via le DNS du réseau sous-jacent, même si le DNS actif ne répond pas pour ce nom.
+- Si la première connexion échoue, PDM réutilise une autre adresse déjà trouvée quand elle est disponible. La deuxième tentative évite ainsi une nouvelle recherche du nom.
+- Les profils DoT personnels conservent le résolveur choisi. Le filtrage des applications, le réglage IPv6 et la vérification des certificats restent inchangés.
+
 ## 2.4.34-beta.1 — 20 décembre 2026
 
 - Gcore et test de vitesse. Si la première mesure DoT échoue, PDM essaie une autre adresse du même serveur quand elle est disponible. La sonde DoT évite de repasser par le VPN de PDM.
